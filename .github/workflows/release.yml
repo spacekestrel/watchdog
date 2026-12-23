@@ -1,0 +1,40 @@
+name: Publish signed Linux release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'spacekestrel/watchdog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the public source at the tagged commit
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+
+      - name: Rebuild the installer and verify its offline signature
+        run: |
+          set -euo pipefail
+          python3 -IB tools/release.py --signature .github/watchdog-desktop.zip.sig --out dist
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      - name: Publish the verified installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="Watchdog Desktop $(cat VERSION)"
+          if [[ "$GITHUB_REF_NAME" == v0.* ]]; then
+            title="$title · Public beta"
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --latest --title "$title" --notes-file .github/release-notes.md \
+            dist/watchdog-desktop.zip dist/watchdog-desktop.zip.sig dist/release.pub dist/SHA256SUMS

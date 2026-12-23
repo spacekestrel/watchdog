@@ -1,0 +1,30 @@
+[monitoring]
+check_interval = 30
+country_recheck = 600
+confirm_delay = 5
+wake_grace = 12
+
+[failover]
+strategy = "stable"
+standby_servers = 3
+standby_interval = 180
+standby_ttl = 1200
+max_consecutive_failures = 5
+failure_cooldown = 1800
+retry_after = 90
+
+[preferences]
+blocked_countries = []
+preferred_countries = []
+
+[notifications]
+enabled = true
+notify_on_switch = true
+notify_on_failure = true
+
+[history]
+retention_days = 30
+
+[refresh]
+minimum_percent = 80
+snapshots = 5
