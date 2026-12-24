@@ -1,6 +1,6 @@
 # Connect your own AI assistant
 
-[Watchdog Desktop](../README.md) · [Manual proxy setup](manual-setup.md) · [User guide](guide.md)
+[Watchdog](../README.md) · [Manual proxy setup](manual-setup.md) · [User guide](guide.md)
 
 > 🐕 “Finally. Another intelligent being on this computer.” — Cheems
 

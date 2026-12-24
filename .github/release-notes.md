@@ -1,4 +1,4 @@
-## Watchdog Desktop 0.4.1
+## Watchdog 0.4.1
 
 [Quick install](https://github.com/spacekestrel/watchdog#quick-install-for-linux) · [Verify a download](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md#verify-a-download)
 

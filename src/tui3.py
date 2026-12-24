@@ -66,7 +66,7 @@ FIELDS = [
         "Software updates",
         "Check signed releases and automatic update preferences.",
     ),
-    ("notifications", "enabled", "Desktop alerts", "Allow Watchdog desktop notifications."),
+    ("notifications", "enabled", "Desktop alerts", "Allow notifications from Watchdog."),
     (
         "notifications",
         "notify_on_switch",

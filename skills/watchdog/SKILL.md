@@ -1,9 +1,9 @@
 ---
 name: watchdog
-description: Help install and use spacekestrel's Watchdog Desktop, a proxy manager that automatically switches to a working backup. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
+description: Help install and use spacekestrel's Watchdog, a proxy manager that automatically switches to a working backup. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
 ---
 
-# Watchdog Desktop
+# Watchdog
 
 Use the local Watchdog MCP tools when present. Check available tools first. If a capability is missing, let the user enable it in `watchdog ai setup`. Never grant permissions yourself or work around a refusal.
 

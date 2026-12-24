@@ -167,7 +167,7 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
     if shutil.which("desktop-file-validate"):
         call("desktop-file-validate", entry)
     wrapper = tree / "usr/bin/watchdog-desktop"
-    assert "Open Watchdog Desktop first" in call(wrapper, "start", code=1)
+    assert "Open Watchdog first" in call(wrapper, "start", code=1)
     assert not root.exists()
     dialog(wrapper, env, [], [("Choose 1–6", "q")])
     assert dist.VERSION in call(boot, "version")

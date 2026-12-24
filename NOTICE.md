@@ -1,8 +1,8 @@
-# Watchdog Desktop licensing
+# Watchdog licensing
 
 ## Scope
 
-The [Mozilla Public License 2.0](LICENSE) (MPL-2.0) applies to Watchdog Desktop’s
+The [Mozilla Public License 2.0](LICENSE) (MPL-2.0) applies to Watchdog’s
 source code, including `install.sh`, the launchers, build tools, tests, configuration
 examples, documentation and assistant skill. The project includes these files in
 source form. Find the matching source for a release that includes this notice

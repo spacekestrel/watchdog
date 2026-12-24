@@ -69,6 +69,16 @@ class Setup(unittest.TestCase):
         policy.write(self.file, '{"permissions":["delete"]}')
         self.assertFalse(onboard.ai_policy())
 
+    def test_detach_codex_with_previous_watchdog_label(self):
+        original = 'model = "local"\n'
+        block = onboard.edit_client("codex", original)
+        self.assertIn("\n# Watchdog\n", block)
+        old = block.replace("# Watchdog\n", "# Watchdog Desktop\n")
+        record = {"parent": False, "existed": True}
+        self.assertEqual(onboard.edit_client("codex", old, record), original)
+        with self.assertRaises(ValueError):
+            onboard.edit_client("codex", old.replace("# Watchdog Desktop", "# Custom"), record)
+
     def test_preserve_client_settings_and_clean_detach(self):
         old = '# preserved\nmodel = "local"\n'
         policy.write(self.paths["codex"], old)

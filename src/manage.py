@@ -192,7 +192,7 @@ def dispatch(argv):
                 .lower()
                 == "q"
             ):
-                print("  Open Watchdog Desktop when you’re ready.")
+                print("  Open Watchdog when you’re ready.")
                 return
             return subprocess.call([str(dist.BOOT)])
         print("Run watchdog to add your first provider.")
@@ -244,7 +244,7 @@ def dispatch(argv):
     if args.command == "ports":
         return onboard.ports()
     if args.command == "version":
-        print("Watchdog Desktop", dist.VERSION)
+        print("Watchdog", dist.VERSION)
         return
     if args.command == "update":
         return update(args)

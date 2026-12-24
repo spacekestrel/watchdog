@@ -1,6 +1,6 @@
 # Set up Watchdog by hand
 
-[Watchdog Desktop](../README.md) · [User guide](guide.md) · [Optional assistant setup](assistants.md)
+[Watchdog](../README.md) · [User guide](guide.md) · [Optional assistant setup](assistants.md)
 
 You need a Linux desktop, a terminal and a proxy or subscription you already have. One proxy is enough to get started. Add a second working route for automatic failover. Watchdog provides the local proxy software. You supply the upstream accounts.
 
@@ -32,7 +32,7 @@ Continue only if OpenSSL reports **Signature Verified Successfully**. On failure
 
 ### Run the installer
 
-**Debian package** — Open the verified `.deb` with your package installer or run `sudo apt install ./watchdog-desktop_all.deb`. Open **Watchdog Desktop** from Applications or run `watchdog-desktop`. The package installs the menu and launcher system-wide. Your first launch creates your private copy of Watchdog. Existing accounts keep their settings and update through Watchdog.
+**Debian package** — Open the verified `.deb` with your package installer or run `sudo apt install ./watchdog-desktop_all.deb`. Open **Watchdog** from Applications or run `watchdog-desktop`. The package installs the menu and launcher system-wide. Your first launch creates your private copy of Watchdog. Existing accounts keep their settings and update through Watchdog.
 
 **Small or offline ZIP** — In the same terminal with `file` set above, run the following. Both use the same installer. The offline version automatically detects its bundled Xray.
 
@@ -80,7 +80,7 @@ Watchdog runs the selected executable as your user with its own ports and config
 
 ## Make your first connection
 
-Press **Enter** after installation or open **Watchdog Desktop** from the app menu. You can also run `~/.local/bin/watchdog`. If `~/.local/bin` is already on your PATH, `watchdog` is the short form.
+Press **Enter** after installation or open **Watchdog** from the app menu. You can also run `~/.local/bin/watchdog`. If `~/.local/bin` is already on your PATH, `watchdog` is the short form.
 
 | What you have | Select | What to enter |
 | --- | --- | --- |

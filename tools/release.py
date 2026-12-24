@@ -102,7 +102,7 @@ def release(key, out, supplied_signature=None):
         )
         for f in (bundle, signature, public_key, sums):
             os.replace(f, out / f.name)
-        print(f"Watchdog Desktop {dist.VERSION} · {out.resolve()}")
+        print(f"Watchdog {dist.VERSION} · {out.resolve()}")
 
 
 if __name__ == "__main__":

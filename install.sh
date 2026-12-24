@@ -8,7 +8,7 @@ ok() { printf '  ✓ %-18s %s\n' "$1" "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 printf '\n  /ᐠ •ᴥ• ᐟ\\   WATCHDOG   /   INSTALLATION\n\n'
-[ "$(uname -s)" = Linux ] || fail "Watchdog Desktop requires Linux."
+[ "$(uname -s)" = Linux ] || fail "Watchdog requires Linux."
 [ "$(id -u)" != 0 ] || fail "Run as your regular user, without sudo."
 [ -n "${HOME:-}" ] || fail "Set HOME to your home directory first."
 os=linux
@@ -46,7 +46,7 @@ if [ "${1:-}" = --download ]; then
     shift
     for target in "$HOME/.local/bin/watchdog" "$HOME/.local/share/watchdog-desktop"; do
         if [ -e "$target" ] || [ -L "$target" ]; then
-            fail "Existing launcher or installation found. Nothing changed. For Watchdog Desktop, use watchdog update."
+            fail "Existing launcher or installation found. Nothing changed. For Watchdog, use watchdog update."
         fi
     done
     work=$(mktemp -d)
@@ -58,7 +58,7 @@ if [ "${1:-}" = --download ]; then
 MCowBQYDK2VwAyEAvvylddUshXId48ob4k1li6xFpl6qjNAuLHn5RiAPmWk=
 -----END PUBLIC KEY-----
 KEY
-    printf '  · Downloading Watchdog Desktop…\n'
+    printf '  · Downloading Watchdog…\n'
     for asset in watchdog-desktop.zip watchdog-desktop.zip.sig; do
         curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 12582912 \
             -o "$work/$asset" "$feed/$asset" || fail "Download failed. Retry or use the signed offline package."

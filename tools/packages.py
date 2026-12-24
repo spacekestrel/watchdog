@@ -34,7 +34,7 @@ finish() {
 }
 if [ ! -e "$root" ] && [ ! -L "$root" ]; then
     if [ "$action" != open ]; then
-        echo "Open Watchdog Desktop first to set up your connection."
+        echo "Open Watchdog first to set up your connection."
         finish 1
     fi
     bindir=$(dirname "$(readlink -f "$0")")
@@ -64,7 +64,7 @@ def deb(bundle, destination):
         with zipfile.ZipFile(bundle) as z:
             z.extractall(payload)
         copyright_text = (
-            "Watchdog Desktop · spacekestrel\n"
+            "Watchdog · spacekestrel\n"
             "Source: https://github.com/spacekestrel/watchdog\n\n"
             + (payload / "NOTICE.md").read_text(encoding="utf-8")
             + "\n"
@@ -80,7 +80,7 @@ Maintainer: spacekestrel <spacekestrel@users.noreply.github.com>
 Homepage: https://github.com/spacekestrel/watchdog
 Depends: python3 (>= 3.11), openssl (>= 3), util-linux, ca-certificates
 Recommends: python3-gi, gsettings-desktop-schemas, libnotify-bin, x-terminal-emulator
-Description: Watchdog Desktop user installer and terminal dashboard launcher
+Description: Watchdog proxy manager with automatic failover and a terminal dashboard
  Switch automatically between working HTTP, HTTPS and SOCKS5 proxies.
  Optional Xray support adds VLESS subscriptions.
  Use watchdog uninstall to remove the current user's data and services.
@@ -191,7 +191,7 @@ def packages(out, amd64, arm64, key=None, signatures=None):
         (stage / "SHA256SUMS").write_text(sums)
         for f in stage.iterdir():
             os.replace(f, out / f.name)
-        print(f"Watchdog Desktop {dist.VERSION} · {out.resolve()}")
+        print(f"Watchdog {dist.VERSION} · {out.resolve()}")
 
 
 if __name__ == "__main__":

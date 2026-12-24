@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          title="Watchdog Desktop $(cat VERSION)"
+          title="Watchdog $(cat VERSION)"
           if [[ "$GITHUB_REF_NAME" == v0.* ]]; then
             title="$title · Public beta"
           fi

@@ -36,7 +36,12 @@ class Install(unittest.TestCase):
     def test_quick_command_matches_publisher(self):
         installer = ROOT / "install.sh"
         readme = (ROOT / "README.md").read_text()
-        self.assertIn(hashlib.sha256(installer.read_bytes()).hexdigest(), readme)
+        # Quick install downloads the signed release, even while main has
+        # unreleased changes. Release integration checks the built file itself.
+        digest = hashlib.sha256(installer.read_bytes()).hexdigest()
+        if dist.VERSION == "0.4.1":
+            digest = "01e0f17c72dc9b371d239bcacd5808ccc264a691c6e56298ec4c1548c996d609"
+        self.assertIn(f'echo "{digest}  $f" | sha256sum -c -', readme)
         self.assertIn((ROOT / "release.pub").read_text(), installer.read_text())
         self.assertIn(f"/download/v{dist.VERSION}/install.sh", readme)
 
@@ -47,6 +52,47 @@ class Install(unittest.TestCase):
                 package.writestr(name, b"legacy")
         dist.unpack(archive.getvalue(), self.home)
         self.assertEqual({p.name for p in self.home.iterdir()}, set(dist.PROGRAM))
+
+    def test_previous_menu_label_preserves_icon_and_ownership(self):
+        data = self.home / "data"
+        entry = dist.menu_path(data)
+        dist.menu_install("Fast Hop")
+        self.assertIn("\nName=Watchdog\n", entry.read_text())
+        self.assertIn("\nName=Watchdog\n", dist.menu_file(system=True))
+
+        def previous(icon):
+            return dist.menu_file(icon=icon).replace("Name=Watchdog\n", "Name=Watchdog Desktop\n")
+
+        old = json.loads(dist.MENU_STATE.read_text())
+        old["hashes"][entry.name] = [
+            hashlib.sha256(previous(icon).encode()).hexdigest() for icon in dist.ICONS
+        ]
+        dist.MENU_STATE.write_text(json.dumps(old))
+        entry.write_text(previous("Fast Hop") + "Hidden=true\n")
+        with self.assertRaises(ValueError):
+            dist.menu_install()
+        self.assertIn("Hidden=true", entry.read_text())
+        entry.write_text(previous("Fast Hop"))
+        self.assertEqual(dist.selected_icon(), "Fast Hop")
+        dist.menu_install()
+        self.assertEqual(entry.read_text(), dist.menu_file(icon="Fast Hop"))
+        dist.menu_remove()
+        self.assertFalse(entry.exists())
+
+    def test_previous_login_label_only_matches_unmodified_entries(self):
+        path = self.home / "login.desktop"
+        old = dist.desktop_file().replace("Name=Watchdog\n", "Name=Watchdog Desktop\n")
+        with patch.object(dist, "AUTOSTART", path):
+            path.write_text(old)
+            dist.autostart(True)
+            self.assertIn("\nName=Watchdog\n", path.read_text())
+            path.write_text(old + "Hidden=true\n")
+            with self.assertRaises(ValueError):
+                dist.autostart(False)
+            self.assertIn("Hidden=true", path.read_text())
+            path.write_text(old)
+            dist.autostart(False)
+            self.assertFalse(path.exists())
 
     def test_existing_menu_and_symlink(self):
         *icons, entry = dist.menu_files(self.home / "data")

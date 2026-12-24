@@ -1,4 +1,4 @@
-# Watchdog Desktop
+# Watchdog
 
 **Watchdog manages your proxies and automatically switches when one stops working.**
 
@@ -42,7 +42,7 @@ This shortcut trusts the command you copied. For an independent check, [verify t
 
 | If you prefer… | Download |
 | --- | --- |
-| A package installer on Ubuntu or Debian | [Watchdog Desktop .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) · Open **Watchdog Desktop** after installation. |
+| A package installer on Ubuntu or Debian | [Watchdog .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) |
 | Installing without a GitHub connection on the target PC | Offline ZIP with Xray for [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) or [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip) |
 | The small installer or a source checkout | [Manual setup](docs/manual-setup.md#install-watchdog) |
 
@@ -50,7 +50,7 @@ Get the matching `.sig` files on the [release page](https://github.com/spacekest
 
 ### Open Watchdog
 
-**Installed the `.deb`?** Open **Watchdog Desktop** from Applications once to finish installation.
+**Installed the `.deb`?** Search for **Watchdog** in Applications and open it once to finish setup.
 
 Run this to open the dashboard. The first time, Watchdog guides you through connecting a proxy.
 
@@ -79,7 +79,7 @@ If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` in its place.
 
 For VLESS, the wizard offers to install a verified copy of Xray or use an executable you already trust. You can mix VLESS and regular proxies in the same backup list. Your apps keep using the same local address.
 
-Choose **5** for [optional AI setup](#optional-ai-setup) or **6** to name providers and add backups. Let Watchdog test the connection. On GNOME, you can opt in to [desktop proxy setup](docs/manual-setup.md#gnome-proxy-setup). Otherwise, use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
+Choose **5** for [optional AI setup](#optional-ai-setup) or **6** to name providers and add backups. Let Watchdog test the connection. You can opt in to [GNOME proxy setup](docs/manual-setup.md#gnome-proxy-setup). Otherwise, use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
 
 **Pay per GB?** Choose Residential mode to skip speed tests, standby checks and bulk scans on those proxies. Active checks and failover still use data.
 
@@ -101,7 +101,7 @@ Access is off by default. You can start with read-only reports and grant permiss
 <summary>Use an existing assistant to install Watchdog</summary>
 
 ```text
-Install Watchdog Desktop for my user account from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
+Install Watchdog for my user account from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
 ```
 
 </details>
@@ -197,13 +197,13 @@ History defaults to the last 24 hours. `yesterday` runs from midnight to midnigh
 
 ## Privacy and network access
 
-Only apps using the local proxy directly or through desktop settings send traffic through Watchdog. Watchdog stores credentials in private plaintext files. [Read about network checks, storage and sharing](docs/guide.md#privacy-and-network-access).
+Only apps using the local proxy directly or through system proxy settings send traffic through Watchdog. Watchdog stores credentials in private plaintext files. [Read about network checks, storage and sharing](docs/guide.md#privacy-and-network-access).
 
 [Setup and troubleshooting](docs/manual-setup.md) · [Updates and removal](docs/guide.md#software-updates) · [Testing and releases](https://github.com/spacekestrel/watchdog/blob/main/docs/releasing.md)
 
 ## License
 
-Watchdog Desktop’s source code is available under the [Mozilla Public License 2.0](LICENSE).
+Watchdog’s source code is available under the [Mozilla Public License 2.0](LICENSE).
 You can use it commercially. If you distribute a modified version, share the source of the covered files, including your changes, with the people who receive it.
 
 See the [licensing notes](NOTICE.md) for the Cheems illustration, project name and Xray.

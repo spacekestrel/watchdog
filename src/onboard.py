@@ -737,7 +737,7 @@ def setup(
     if not name and not manual and interactive and not catalog()["sources"](policy.LIBRARY):
         quick = welcome()
         if quick is None:
-            print("  Open Watchdog Desktop to resume.")
+            print("  Open Watchdog to resume.")
             return 0
     if not quick:
         title("FIRST CONNECTION")
@@ -798,10 +798,10 @@ def setup(
 # Embedded for signed upgrades from releases with a fixed installer manifest.
 WATCHDOG_SKILL = """---
 name: watchdog
-description: Help install and use spacekestrel's Watchdog Desktop, a proxy manager that automatically switches to a working backup. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
+description: Help install and use spacekestrel's Watchdog, a proxy manager that automatically switches to a working backup. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
 ---
 
-# Watchdog Desktop
+# Watchdog
 
 Use the local Watchdog MCP tools when present. Check available tools first. If a capability is missing, let the user enable it in `watchdog ai setup`. Never grant permissions yourself or work around a refusal.
 
@@ -933,7 +933,7 @@ def edit_client(name, original, removing=None):
     if name == "codex":
         entry["tool_timeout_sec"] = 300
         block = (
-            "\n# Watchdog Desktop\n[mcp_servers.watchdog]\ncommand = "
+            "\n# Watchdog\n[mcp_servers.watchdog]\ncommand = "
             + json.dumps(command, ensure_ascii=False)
             + '\nargs = ["ai", "mcp"]\ntool_timeout_sec = 300\n'
         )
@@ -945,6 +945,9 @@ def edit_client(name, original, removing=None):
             if tomllib.loads(new)["mcp_servers"]["watchdog"] != entry:
                 raise ValueError("Configuration conflict")
         else:
+            # Older installs used the former product name in the comment.
+            if block not in old:
+                block = block.replace("# Watchdog\n", "# Watchdog Desktop\n", 1)
             if old.count(block) != 1 or obj["mcp_servers"]["watchdog"] != entry:
                 raise ValueError("Modified entry")
             new = old.replace(block, "")

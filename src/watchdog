@@ -1136,7 +1136,7 @@ def cmd_help(args):
     header("commands")
     for group, items in [
         (
-            "Watchdog Desktop",
+            "Watchdog",
             [
                 ("live", "Live traffic, backups and controls"),
                 ("standby", "Recently verified replacements"),

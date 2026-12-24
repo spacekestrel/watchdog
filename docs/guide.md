@@ -12,7 +12,7 @@ Watchdog checks the new route again after switching and tries to restore the pre
 
 ## Application menu
 
-New installations create a **Watchdog Desktop** shortcut that opens the terminal dashboard. On desktops supporting launcher actions, right-click for **Start monitoring**, **Stop proxy and monitoring** or **Run diagnostics**. Stop leaves app settings in place.
+New installations create a **Watchdog** shortcut that opens the terminal dashboard. On desktops supporting launcher actions, right-click for **Start monitoring**, **Stop proxy and monitoring** or **Run diagnostics**. Stop leaves app settings in place.
 
 Press <kbd>4</kbd> for Settings, then <kbd>I</kbd> for **App icon**. Use <kbd>←</kbd> or <kbd>→</kbd> to cycle through the four designs. **Night Shift** is the default. Each change saves immediately for your account. Your theme, Cheems’ personality and connection stay as they are.
 

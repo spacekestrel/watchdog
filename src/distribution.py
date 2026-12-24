@@ -128,7 +128,7 @@ def download(url, limit):
     if urllib.parse.urlsplit(url).scheme != "https":
         raise ValueError("Downloads require HTTPS")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), HTTPSOnly())
-    req = urllib.request.Request(url, headers={"User-Agent": "WatchdogDesktop/" + VERSION})
+    req = urllib.request.Request(url, headers={"User-Agent": "Watchdog/" + VERSION})
     with opener.open(req, timeout=45) as response:
         payload = response.read(limit + 1)
     if not payload or len(payload) > limit:
@@ -589,7 +589,21 @@ def exec_path(path):
 
 
 def desktop_file():
-    return f"[Desktop Entry]\nType=Application\nName=Watchdog Desktop\nExec={exec_path(BOOT)} start\nTerminal=false\n"
+    return f"[Desktop Entry]\nType=Application\nName=Watchdog\nExec={exec_path(BOOT)} start\nTerminal=false\n"
+
+
+def legacy_label(entry):
+    """Reproduce the exact launcher written before the rename."""
+    return entry.replace("\nName=Watchdog\n", "\nName=Watchdog Desktop\n", 1)
+
+
+def owned_autostart(path):
+    entry = desktop_file()
+    return (
+        not path.is_symlink()
+        and path.is_file()
+        and path.read_text() in (entry, legacy_label(entry))
+    )
 
 
 def icon_id(name):
@@ -603,7 +617,7 @@ def icon_id(name):
 def menu_file(system=False, *, icon=DEFAULT_ICON):
     command = "/usr/bin/watchdog-desktop" if system else exec_path(BOOT) + " desktop"
     entry = (
-        "[Desktop Entry]\nType=Application\nName=Watchdog Desktop\n"
+        "[Desktop Entry]\nType=Application\nName=Watchdog\n"
         "Comment=Monitor proxies and switch connections\n"
         f"Exec={command} open\nIcon={icon_id(icon)}\nTerminal=true\n"
         "Categories=Network;\nKeywords=Proxy;SOCKS;Xray;VLESS;\n"
@@ -644,22 +658,25 @@ def selected_icon():
         if MENU_STATE.exists():
             entry = policy.limited(menu_path(menu_data()))
             for name in ICONS:
-                if entry == menu_file(icon=name).encode():
+                body = menu_file(icon=name)
+                if entry in (body.encode(), legacy_label(body).encode()):
                     return name
     except (OSError, ValueError):
         pass
     return DEFAULT_ICON
 
 
-def menu_record(data, files):
+def menu_record(data, files, *, legacy=False):
     # Record all supported launcher variants once, so changing Icon= never
     # invalidates the ownership check for later removal or rollback.
     hashes = {
         path.name: [hashlib.sha256(body.encode()).hexdigest()] for path, body in files.items()
     }
-    hashes[menu_path(data).name] = [
-        hashlib.sha256(menu_file(icon=name).encode()).hexdigest() for name in ICONS
-    ]
+    entries = [menu_file(icon=name) for name in ICONS]
+    variants = [legacy_label(body) for body in entries]
+    if not legacy:
+        variants.extend(entries)
+    hashes[menu_path(data).name] = [hashlib.sha256(body.encode()).hexdigest() for body in variants]
     return {"directory": str(data), "hashes": hashes}
 
 
@@ -670,17 +687,21 @@ def menu_install(icon=None):
     record = menu_record(data, files)
     if MENU_STATE.exists():
         installed = json.loads(policy.limited(MENU_STATE))
-        if installed != record or not all(
+        if installed not in (record, menu_record(data, files, legacy=True)) or not all(
             not path.is_symlink()
             and path.is_file()
-            and hashlib.sha256(policy.limited(path)).hexdigest() in record["hashes"][path.name]
+            and hashlib.sha256(policy.limited(path)).hexdigest() in installed["hashes"][path.name]
             for path in files
         ):
             raise ValueError(
                 "Menu files changed. Check them before running watchdog desktop remove."
             )
-        if icon is not None:
-            policy.write(entry, files[entry])
+        # Record both labels first so an interrupted rename can be retried.
+        if installed != record:
+            policy.write(MENU_STATE, json.dumps(record))
+        desired = menu_file(icon=selected_icon()) if icon is None else files[entry]
+        if policy.limited(entry) != desired.encode():
+            policy.write(entry, desired)
         return
     created = []
     try:
@@ -731,7 +752,7 @@ def desktop(action):
         with runtime.lock("command.lock", True):
             if action == "install":
                 menu_install()
-                print("Watchdog Desktop is in your application menu.")
+                print("Watchdog is in your application menu.")
             else:
                 menu_remove()
                 print("Removed Watchdog’s personal shortcuts.")
@@ -744,9 +765,7 @@ def desktop(action):
 
 def autostart(enabled):
     file = AUTOSTART
-    if file.is_symlink() or (
-        file.exists() and (not file.is_file() or file.read_text() != desktop_file())
-    ):
+    if file.is_symlink() or (file.exists() and not owned_autostart(file)):
         raise ValueError("A different login entry exists. It was left alone.")
     if enabled:
         policy.write(file, desktop_file())
@@ -802,7 +821,7 @@ def install(archive=None):
     print(f"  ✓ Local ports      · SOCKS5 {ports[0]}  HTTP {ports[1]}")
     try:
         menu_install()
-        print("  ✓ Application menu · Watchdog Desktop")
+        print("  ✓ Application menu · Watchdog")
     except (OSError, ValueError) as exc:
         print("  ! Menu skipped ·", exc)
         print("    Retry with watchdog desktop install.")
@@ -847,11 +866,7 @@ def uninstall():
         menu_remove()
         runtime.stop()
         with runtime.lock("download.lock", True):
-            if (
-                AUTOSTART.is_file()
-                and not AUTOSTART.is_symlink()
-                and AUTOSTART.read_text() == desktop_file()
-            ):
+            if owned_autostart(AUTOSTART):
                 AUTOSTART.unlink()
             if (policy.STORE / "ai.json").exists():
                 import onboard
