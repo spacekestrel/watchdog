@@ -761,7 +761,7 @@ def setup(
 # Embedded for signed upgrades from releases with a fixed installer manifest.
 WATCHDOG_SKILL = """---
 name: watchdog
-description: Help install and operate spacekestrel's Watchdog Desktop for Linux Xray and proxy monitoring. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
+description: Help install and use spacekestrel's Watchdog Desktop, a proxy manager that automatically switches to a working backup. Use for checking status, finding slow or failed routes, comparing servers, switching exits and importing a private proxy list through Watchdog.
 ---
 
 # Watchdog Desktop

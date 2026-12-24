@@ -6,7 +6,7 @@ Add your proxies or subscription, choose a server and let Watchdog handle the re
 
 Want a faster server? A different country? Let Watchdog test your options and connect you to the best one.
 
-Supports **HTTP, HTTPS, SOCKS5 and VLESS** on Linux.
+Supports **HTTP, HTTPS, SOCKS5 and VLESS**.
 
 [**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
 
@@ -97,7 +97,7 @@ Access is off by default. You can start with read-only reports and grant permiss
 <summary>Use an existing assistant to install Watchdog</summary>
 
 ```text
-Install Watchdog Desktop for my Linux user from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
+Install Watchdog Desktop for my user account from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
 ```
 
 </details>
