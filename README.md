@@ -1,8 +1,12 @@
 # Watchdog Desktop
 
-Watchdog is a **Linux proxy manager with automatic failover**. Point your apps at one local address and choose which proxy handles their traffic. If that proxy fails, Watchdog tests your backups and switches to one that works, even with the dashboard closed.
+**Watchdog manages your proxies and automatically switches when one stops working.**
 
-Mix **HTTP, HTTPS, SOCKS5 and VLESS** across providers. Pick a server or country in the terminal dashboard, or let Watchdog test several servers and connect to the fastest one. Watchdog sets up Xray for you.
+Add your proxies or subscription, choose a server and let Watchdog handle the rest. If your connection breaks, Watchdog finds a working alternative and reconnects you in the background.
+
+Want a faster server? A different country? Let Watchdog test your options and connect you to the best one.
+
+Supports **HTTP, HTTPS, SOCKS5 and VLESS** on Linux.
 
 [**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
 
