@@ -1213,6 +1213,14 @@ def cmd_help(args):
     ]:
         section(group)
         for command, desc in items:
+            if policy.SNAPPED:
+                if command.startswith(("desktop ", "proxy ", "stop --direct")):
+                    continue
+                desc = {
+                    "xray": "VLESS component · sudo snap install watchdog+xray",
+                    "update": "Show Snap update instructions",
+                    "uninstall": "Show Snap removal instructions",
+                }.get(command, desc)
             if width() >= len(desc) + 27:
                 print("  " + cyan(command.ljust(25)) + desc)
             else:
@@ -1439,6 +1447,16 @@ def main():
         os.environ.pop(name, None)
     with cancel.handle(), contextlib.ExitStack() as stack:
         try:
+            if policy.SNAPPED:
+                import distribution
+
+                try:
+                    distribution.prepare_snap()
+                except ValueError as exc:
+                    raise SystemExit(str(exc)) from None
+                # Port constants were read before first-run allocation.
+                if (policy.SOCKS, policy.HTTP, policy.METRICS) != policy.ports():
+                    os.execv(sys.executable, [sys.executable, "-IB", *sys.argv])
             marker = policy.ROOT / "installed.json"
             if (
                 sys.argv[1:2] not in (["uninstall"], ["--observe"])

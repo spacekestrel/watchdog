@@ -119,7 +119,7 @@ def start():
     if needs_xray(json.loads(policy.limited(ACTIVE, 1 << 20))) and not os.access(
         policy.XRAY, os.X_OK
     ):
-        raise OSError("VLESS needs Xray. Run watchdog xray install or watchdog xray use PATH.")
+        raise OSError(policy.XRAY_HELP)
     if not ports_free():
         raise OSError("A local proxy port is in use. No existing program was stopped.")
     proc = subprocess.Popen(
@@ -203,9 +203,7 @@ def validate_profile(cfg, *, binary=None):
             capture_output=True,
         )
     except (FileNotFoundError, PermissionError):
-        raise ValueError(
-            "VLESS needs Xray. Run watchdog xray install or watchdog xray use PATH."
-        ) from None
+        raise ValueError(policy.XRAY_HELP) from None
     except subprocess.CalledProcessError:
         raise ValueError("Xray rejected a profile") from None
 
@@ -631,6 +629,8 @@ class Supervisor:
             ("refresh", 3600, [LIB / "xray-refresh.py"]),
             ("update", 86400, [policy.ROOT / "current" / "manage.py", "update", "--scheduled"]),
         ):
+            if policy.SNAPPED and name == "update":
+                continue
             if now < self.next_check.get(name, 0) or self.live(name):
                 continue
             stamp = policy.STORE / (name + "-status.json")

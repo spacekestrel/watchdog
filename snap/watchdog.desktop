@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Watchdog
+Comment=Manage proxies and switch to a working backup automatically
+Exec=watchdog
+Icon=${SNAP}/meta/gui/icon.svg
+Terminal=true
+Categories=Network;
+Keywords=Proxy;SOCKS;Xray;VLESS;

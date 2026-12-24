@@ -33,15 +33,19 @@ def program_file(name):
 VERSION = program_file("VERSION").read_text().strip()
 FEED = "https://github.com/spacekestrel/watchdog/releases/latest/download"
 ASSET = "watchdog-desktop.zip"
-CURRENT = policy.ROOT / "current"
+CURRENT = LIB if policy.SNAPPED else policy.ROOT / "current"
 PREVIOUS = policy.ROOT / "previous"
 VERSIONS = policy.ROOT / "versions"
-BOOT = policy.HOME / ".local/bin/watchdog"
+BOOT = Path("/snap/bin/watchdog") if policy.SNAPPED else policy.HOME / ".local/bin/watchdog"
 MARKER = policy.ROOT / "installed.json"
 AUTOSTART = (
     Path(os.environ.get("XDG_CONFIG_HOME") or policy.HOME / ".config")
     / "autostart/watchdog-desktop.desktop"
 )
+if policy.SNAPPED:
+    AUTOSTART = Path(os.environ["SNAP_USER_DATA"]) / ".config/autostart/watchdog.desktop"
+INSTALL_ID = {"application": "watchdog-snap" if policy.SNAPPED else "watchdog-desktop", "layout": 1}
+
 # Old updaters copy only PROGRAM. Keep the notices independent of the runtime.
 NOTICES = ("LICENSE", "NOTICE.md")
 PROGRAM = (
@@ -186,11 +190,15 @@ def xray_status():
     path = Path(policy.XRAY)
     if not path.is_file() or not os.access(path, os.X_OK):
         return "unavailable"
+    if policy.SNAPPED:
+        return "Snap component"
     return "external" if path.is_symlink() else "private"
 
 
 def configure_xray(*, external=None, archive=None):
     """Only explicit user actions can add an executable to an installed release."""
+    if policy.SNAPPED:
+        raise ValueError("Snap manages Xray. Use sudo snap install watchdog+xray.")
     import runtime
 
     with runtime.lock("update.lock", True):
@@ -589,6 +597,8 @@ def exec_path(path):
 
 
 def desktop_file():
+    if policy.SNAPPED:
+        return "[Desktop Entry]\nType=Application\nName=Watchdog\nExec=watchdog start\nTerminal=false\n"
     return f"[Desktop Entry]\nType=Application\nName=Watchdog\nExec={exec_path(BOOT)} start\nTerminal=false\n"
 
 
@@ -773,9 +783,43 @@ def autostart(enabled):
         file.unlink(missing_ok=True)
 
 
-def install(archive=None):
+def initialize_data(store):
     import runtime
 
+    library = store / "library"
+    (library / "profiles").mkdir(mode=0o700, parents=True)
+    policy.write(library / "providers.json", "{}")
+    policy.write(library / "pinned", "")
+    for offset in range(0, 20000, 100):
+        ports = [10808 + offset, 10809 + offset, 11111 + offset]
+        if runtime.ports_free(ports):
+            break
+    else:
+        raise ValueError("No free proxy ports found")
+    policy.write(store / "ports.json", json.dumps(ports))
+    policy.write(store / "settings.toml", policy.as_toml(policy.DEFAULTS))
+    return ports
+
+
+def prepare_snap():
+    """Initialize a user's private data once, including concurrent first launches."""
+    if not policy.SNAPPED or os.geteuid() == 0:
+        raise ValueError("Run the Watchdog snap as your regular user.")
+    root = policy.ROOT
+    if not root.exists():
+        with (root.parent / "setup.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not root.exists():
+                with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+                    stage = Path(tmp) / "new"
+                    stage.mkdir(mode=0o700)
+                    initialize_data(stage / "state")
+                    policy.write(stage / MARKER.name, json.dumps(INSTALL_ID))
+                    stage.rename(root)
+    require_install()
+
+
+def install(archive=None):
     requirements()
     if BOOT.exists() or BOOT.is_symlink():
         raise ValueError("~/.local/bin/watchdog already exists. No existing launcher was changed.")
@@ -786,17 +830,7 @@ def install(archive=None):
     policy.ROOT.mkdir(mode=0o700, parents=True)
     try:
         VERSIONS.mkdir(mode=0o700)
-        policy.PROFILES.mkdir(mode=0o700, parents=True)
-        policy.write(policy.PROVIDERS, "{}")
-        policy.write(policy.LIBRARY / "pinned", "")
-        for offset in range(0, 20000, 100):
-            ports = [10808 + offset, 10809 + offset, 11111 + offset]
-            if runtime.ports_free(ports):
-                break
-        else:
-            raise ValueError("No free proxy ports found")
-        policy.write(policy.STORE / "ports.json", json.dumps(ports))
-        policy.write(policy.SETTINGS, policy.as_toml(policy.DEFAULTS))
+        ports = initialize_data(policy.STORE)
         stage = VERSIONS / "stage"
         stage.mkdir(mode=0o700)
         for name in PROGRAM:
@@ -807,7 +841,7 @@ def install(archive=None):
         for name in ("watchdog", "launch"):
             (stage / name).chmod(0o700)
         activate(stage, archive)
-        policy.write(MARKER, json.dumps({"application": "watchdog-desktop", "layout": 1}))
+        policy.write(MARKER, json.dumps(INSTALL_ID))
         BOOT.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         BOOT.symlink_to(CURRENT / "launch")
     except BaseException:
@@ -836,7 +870,7 @@ def require_install():
         root.is_symlink()
         or root.stat().st_uid != os.getuid()
         or stat.S_IMODE(root.stat().st_mode) != 0o700
-        or json.loads(policy.limited(MARKER)) != {"application": "watchdog-desktop", "layout": 1}
+        or json.loads(policy.limited(MARKER)) != INSTALL_ID
     ):
         raise ValueError("Cannot verify installation ownership")
 

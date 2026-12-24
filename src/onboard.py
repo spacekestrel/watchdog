@@ -84,7 +84,10 @@ def read_list(file):
             if len(data) > limit:
                 raise ValueError
         else:
-            data = policy.limited(Path(file).expanduser(), limit)
+            path = Path(file)
+            if policy.SNAPPED and path.parts[:1] == ("~",):
+                path = policy.HOME.joinpath(*path.parts[1:])
+            data = policy.limited(path.expanduser(), limit)
         return data.decode("utf-8-sig")
     except (OSError, ValueError, RuntimeError):
         raise ValueError(
@@ -154,6 +157,8 @@ def ask_metered():
 def offer_xray():
     if distribution.xray_status() != "unavailable":
         return
+    if policy.SNAPPED:
+        raise ValueError(policy.XRAY_HELP)
     print("\n  VLESS needs Xray. Regular proxies work without it.")
     choice = (
         input("  [I] Install verified copy   [U] Use existing Xray   [Enter] Cancel  ")
@@ -520,6 +525,8 @@ def gnome_io(request):
 
 
 def gnome_session():
+    if policy.SNAPPED:
+        return False
     return "gnome" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":") and (
         bool(os.environ.get("DBUS_SESSION_BUS_ADDRESS"))
         or os.environ.get("GSETTINGS_BACKEND") == "keyfile"
@@ -1011,6 +1018,8 @@ def create_inbox():
 
 
 def enable_ai(targets, permissions, model):
+    if policy.SNAPPED and targets:
+        raise ValueError("Use manual MCP configuration for the Snap package.")
     if (policy.STORE / "ai.json").exists():
         raise ValueError("Run watchdog ai disable before setting up again.")
     if (
@@ -1089,26 +1098,38 @@ def ai_setup():
         raise ValueError("Already configured. Run watchdog ai disable before setting up again.")
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError("Open watchdog ai setup in your terminal.")
-    clients = ("codex", "claude", "gemini", "skill", "ollama")
-    for number, (key, label) in enumerate(
-        zip(
-            clients, ("Codex", "Claude Code", "Gemini CLI", "Watchdog skill", "Ollama"), strict=True
-        ),
-        1,
-    ):
-        detected = (
-            "available" if key == "skill" else ("detected" if shutil.which(key) else "not on PATH")
-        )
-        print(
-            f"  [{number}] {label:18} {detected:13} "
-            + ("~/" + AI_TARGETS[key] if key in AI_TARGETS else "local model")
-        )
-    print("\n  Close selected clients first. Use standard user paths shown above.")
-    choice = input("  Choose numbers separated by spaces, or Enter for manual MCP only  ")
-    indexes = choice.replace(",", " ").split()
-    if any(n not in ("1", "2", "3", "4", "5") for n in indexes):
-        raise ValueError("Choose 1 to 5")
-    targets = {clients[int(n) - 1] for n in indexes}
+    if policy.SNAPPED:
+        print("  Snap keeps other apps’ settings separate. For Codex, Claude or Gemini,")
+        print("  choose manual MCP and set the client command to /snap/bin/watchdog ai mcp.")
+        choice = input("  [Enter] Manual MCP    [5] Local Ollama    ").strip()
+        if choice not in ("", "5"):
+            raise ValueError("Choose Enter or 5.")
+        targets = {"ollama"} if choice else set()
+    else:
+        clients = ("codex", "claude", "gemini", "skill", "ollama")
+        for number, (key, label) in enumerate(
+            zip(
+                clients,
+                ("Codex", "Claude Code", "Gemini CLI", "Watchdog skill", "Ollama"),
+                strict=True,
+            ),
+            1,
+        ):
+            detected = (
+                "available"
+                if key == "skill"
+                else ("detected" if shutil.which(key) else "not on PATH")
+            )
+            print(
+                f"  [{number}] {label:18} {detected:13} "
+                + ("~/" + AI_TARGETS[key] if key in AI_TARGETS else "local model")
+            )
+        print("\n  Close selected clients first. Use standard user paths shown above.")
+        choice = input("  Choose numbers separated by spaces, or Enter for manual MCP only  ")
+        indexes = choice.replace(",", " ").split()
+        if any(n not in ("1", "2", "3", "4", "5") for n in indexes):
+            raise ValueError("Choose 1 to 5")
+        targets = {clients[int(n) - 1] for n in indexes}
     model = None
     if "ollama" in targets:
         targets.remove("ollama")

@@ -233,7 +233,10 @@ def doctor(wd):
         ("Settings", valid, "TOML"),
         (
             "Desktop alerts",
-            bool(shutil.which("notify-send") and os.getenv("DBUS_SESSION_BUS_ADDRESS")),
+            bool(
+                (policy.SNAPPED or shutil.which("notify-send"))
+                and os.getenv("DBUS_SESSION_BUS_ADDRESS")
+            ),
             "session bus",
         ),
         ("Active profile", wd.last_config() in wd.configs(), "on disk"),

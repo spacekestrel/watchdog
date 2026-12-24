@@ -64,7 +64,9 @@ FIELDS = [
         "providers",
         "update",
         "Software updates",
-        "Check signed releases and automatic update preferences.",
+        "Show Snap update instructions."
+        if policy.SNAPPED
+        else "Check signed releases and automatic update preferences.",
     ),
     ("notifications", "enabled", "Desktop alerts", "Allow notifications from Watchdog."),
     (
@@ -200,7 +202,9 @@ HELP = [
     " 3   History      ←→ Activity / Recent Events / Traffic   W Window",
     "                  / Search all events in this window",
     " 4   Settings     Enter Edit   Includes updates and services",
-    "                  T Theme   M Personality   I App icon   ←→ Change and save",
+    "                  T Theme   M Personality   ←→ Change and save"
+    if policy.SNAPPED
+    else "                  T Theme   M Personality   I App icon   ←→ Change and save",
     "",
     " H   Hop          Type 7 then Enter to race seven servers",
     "                  ↑↓ Choose field   ←→ Change value",
@@ -470,7 +474,7 @@ class ProxyForm:
 
 
 class App:
-    fields = FIELDS
+    fields = [f for f in FIELDS if f[1] not in ("direct", "icon")] if policy.SNAPPED else FIELDS
     modes = ("Fastest of N", "Stable first", "Quick hop")
     sorts = ("Score", "Speed", "Delay", "Name")
     windows = (1, 7, 30)
@@ -1278,7 +1282,7 @@ class App:
                         ],
                     )
             elif self.page == 3:
-                if k in ("t", "m", "i"):
+                if k in ("t", "m") or (k == "i" and not policy.SNAPPED):
                     key = {"t": "theme", "m": "personality", "i": "icon"}[k]
                     self.cursor = next(i for i, f in enumerate(self.fields) if f[1] == key)
                 elif k in ("left", "right") and self.fields[self.cursor][0] == "interface":

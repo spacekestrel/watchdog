@@ -180,6 +180,20 @@ def dispatch(argv):
     args = parser().parse_args(["version"] if argv == ["--version"] else argv)
     if os.geteuid() == 0:
         raise ValueError("Run Watchdog as a regular user without sudo")
+    if policy.SNAPPED:
+        if args.command == "update":
+            print("Snap manages automatic updates. To update now, run sudo snap refresh watchdog.")
+            print("If Snap reports Watchdog is running, quit the dashboard and run watchdog stop.")
+            print("Retry the update, then run watchdog start to reconnect.")
+            return
+        if args.command in ("install", "uninstall"):
+            raise ValueError(
+                "Snap manages this installation. To remove it, run sudo snap remove watchdog."
+            )
+        if args.command == "desktop":
+            raise ValueError("Snap manages menu shortcuts. Run watchdog directly.")
+        if args.command == "proxy":
+            raise ValueError("Set the proxy in your apps. Run watchdog ports for local addresses.")
     if args.command == "install":
         dist.install(args.xray_zip)
         print(
@@ -244,7 +258,8 @@ def dispatch(argv):
     if args.command == "ports":
         return onboard.ports()
     if args.command == "version":
-        print("Watchdog", dist.VERSION)
+        version = os.getenv("SNAP_VERSION", dist.VERSION) if policy.SNAPPED else dist.VERSION
+        print("Watchdog", version)
         return
     if args.command == "update":
         return update(args)

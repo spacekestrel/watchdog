@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MPL-2.0
+name: watchdog
+title: Watchdog
+version: '@VERSION@-beta.1'
+summary: Manage proxies and automatically switch to a working backup
+description: |
+  Add the proxies you already use, choose a server and point your apps
+  at Watchdog. When your proxy stops working, Watchdog tests your backups
+  and switches to one that works, even after you close the terminal.
+
+  Compare speed and latency, choose a country and see when your connection
+  changed. Run watchdog to open the dashboard or watchdog setup to start.
+
+  HTTP, HTTPS and SOCKS5 work out of the box. For VLESS, install the
+  optional Xray component with sudo snap install watchdog+xray.
+  Bring your own proxy or subscription. Only apps you configure use Watchdog.
+license: MPL-2.0
+base: core24
+grade: devel
+confinement: strict
+architectures: [@ARCH@]
+assumes: [snapd2.67]
+links:
+  website: [https://github.com/spacekestrel/watchdog]
+  source-code: [https://github.com/spacekestrel/watchdog]
+  issues: [https://github.com/spacekestrel/watchdog/issues]
+apps:
+  watchdog:
+    command: bin/watchdog
+    autostart: watchdog.desktop
+    plugs: [network, network-bind, home, desktop]
+components:
+  xray:
+    type: standard
+    summary: Optional Xray engine for VLESS profiles
+    description: Runs only when Watchdog uses a VLESS profile.

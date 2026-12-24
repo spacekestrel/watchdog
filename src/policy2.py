@@ -11,14 +11,32 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-HOME = Path.home()
-ROOT = HOME / ".local/share/watchdog-desktop"
+LIB = Path(__file__).resolve().parent
+# Another snap may have launched the standalone program. Check the code path too.
+SNAPPED = os.environ.get("SNAP_NAME") == "watchdog" and LIB.parent.parent == Path(
+    os.environ.get("SNAP", "")
+)
+HOME = Path(os.environ["SNAP_REAL_HOME"]) if SNAPPED else Path.home()
+ROOT = (
+    Path(os.environ["SNAP_USER_COMMON"]) / "watchdog"
+    if SNAPPED
+    else HOME / ".local/share/watchdog-desktop"
+)
 STORE = ROOT / "state"
 SETTINGS = STORE / "settings.toml"
 LIBRARY = STORE / "library"
 PROFILES = LIBRARY / "profiles"
 PROVIDERS = LIBRARY / "providers.json"
-XRAY = str(Path(__file__).resolve().parent / "xray")
+XRAY = str(
+    LIB.parents[2] / "components" / os.environ["SNAP_REVISION"] / "xray/xray"
+    if SNAPPED
+    else LIB / "xray"
+)
+XRAY_HELP = (
+    "VLESS needs Xray. Run sudo snap install watchdog+xray and reopen Watchdog."
+    if SNAPPED
+    else "VLESS needs Xray. Run watchdog xray install or watchdog xray use PATH."
+)
 PLAN = STORE / "plan.json"
 DEFAULTS = {
     "monitoring": dict(check_interval=30, country_recheck=600, confirm_delay=5, wake_grace=12),

@@ -297,7 +297,11 @@ def copy_report(text):
     except (OSError, subprocess.TimeoutExpired):
         pass
     policy.write(policy.STORE / "report.txt", text)
-    return "Clipboard unavailable · saved ~/.local/share/watchdog-desktop/state/report.txt"
+    return (
+        "Clipboard unavailable · saved ~/snap/watchdog/common/watchdog/state/report.txt"
+        if policy.SNAPPED
+        else "Clipboard unavailable · saved ~/.local/share/watchdog-desktop/state/report.txt"
+    )
 
 
 def inbox_text(filename):

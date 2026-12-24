@@ -18,6 +18,31 @@ def notify(opts, kind, message):
     if not settings["enabled"] or not settings["notify_on_" + kind]:
         return
     try:
+        if policy.SNAPPED:
+            # core24 supplies Python D-Bus bindings but no notify-send.
+            import dbus
+
+            try:
+                bus = dbus.SessionBus()
+                obj = bus.get_object(
+                    "org.freedesktop.Notifications",
+                    "/org/freedesktop/Notifications",
+                    introspect=False,
+                )
+                dbus.Interface(obj, "org.freedesktop.Notifications").Notify(
+                    "Watchdog",
+                    dbus.UInt32(0),
+                    "network-vpn",
+                    "Watchdog",
+                    html.escape(message),
+                    dbus.Array([], signature="s"),
+                    dbus.Dictionary({}, signature="sv"),
+                    dbus.Int32(-1),
+                    timeout=4,
+                )
+            except dbus.DBusException:
+                print("Desktop notification unavailable", flush=True)
+            return
         subprocess.run(
             [
                 "notify-send",
@@ -30,7 +55,7 @@ def notify(opts, kind, message):
             timeout=4,
             check=True,
         )
-    except (OSError, subprocess.SubprocessError) as e:
+    except (OSError, ImportError, subprocess.SubprocessError) as e:
         print("Desktop notification unavailable", type(e).__name__, flush=True)
 
 
