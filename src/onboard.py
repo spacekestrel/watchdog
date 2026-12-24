@@ -160,6 +160,7 @@ def providers(
     default_type=None,
     manual=False,
     metered=False,
+    first_kind=None,
 ):
     db = catalog()
     entries = db["sources"](policy.LIBRARY)
@@ -193,7 +194,15 @@ def providers(
         if action == "replace" and name not in entries:
             raise ValueError("Unknown provider")
         guided = not explicit and sys.stdin.isatty()
-        if guided:
+        if first_kind:
+            guided = True
+            manual = first_kind == "m"
+            proxy = first_kind == "p"
+            if first_kind == "f":
+                file = input("  TXT file path  ").strip()
+                if not file or file == "-":
+                    raise ValueError("Enter a TXT file path")
+        elif guided:
             manual, proxy, file, default_type = choose_source()
         if manual or file is not None or proxy or default_type:
             running = runtime.status().get("version")
@@ -209,6 +218,12 @@ def providers(
                 if not pipe:
                     print("  Paste one URL, e.g. socks5://user:password@host:1080#Office")
                 text = read_url(pipe, proxy=True)
+            if first_kind in ("p", "f") and any(
+                "://" not in line.strip()
+                for line in text.splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ):
+                default_type = choose_protocol()
             profiles = db["local_profiles"](text, default_type)
             if file is None and len(profiles) != 1:
                 raise ValueError("Use --file for more than one proxy")
@@ -418,13 +433,277 @@ def connect():
     runtime.start()
 
 
+def gnome_io(request):
+    """Run in the system Python with PyGObject, including on venv installations."""
+    from gi.repository import Gio, GLib
+
+    schema = "org.gnome.system.proxy"
+    source = Gio.SettingsSchemaSource.get_default()
+    if not source or not source.lookup(schema, True):
+        raise ValueError("Missing GNOME proxy schema")
+    settings = Gio.Settings.new(schema)
+    # Children created after delay() share the same pending transaction.
+    settings.delay()
+    fields = {"mode": (settings, "mode")}
+    for scheme in ("http", "https", "socks", "ftp"):
+        child = settings.get_child(scheme)
+        if not child.get_property("delay-apply"):
+            raise ValueError("Cannot batch GNOME edits")
+        for key in ("host", "port"):
+            fields[f"{scheme}.{key}"] = (child, key)
+
+    def snapshot():
+        return {
+            name: v.unpack() if (v := s.get_user_value(k)) is not None else None
+            for name, (s, k) in fields.items()
+        }
+
+    old = snapshot()
+    auth = fields["http.host"][0].get_boolean("use-authentication")
+    if not request:
+        return dict(values=old, mode=settings.get_string("mode"), auth=auth)
+    if auth or old != request["expected"] or set(request["target"]) != set(fields):
+        raise ValueError("GNOME settings changed")
+    for name, (s, key) in fields.items():
+        new = request["target"][name]
+        if new == old[name]:
+            continue
+        if not s.is_writable(key):
+            raise ValueError("GNOME setting locked")
+        if new is None:
+            s.reset(key)
+        elif not s.set_value(key, GLib.Variant(s.get_value(key).get_type_string(), new)):
+            raise ValueError("GNOME setting rejected")
+    if snapshot() != request["target"]:
+        raise ValueError("Incomplete GNOME transaction")
+    settings.apply()
+    Gio.Settings.sync()
+    return {}
+
+
+def gnome_session():
+    return "gnome" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":") and (
+        bool(os.environ.get("DBUS_SESSION_BUS_ADDRESS"))
+        or os.environ.get("GSETTINGS_BACKEND") == "keyfile"
+    )
+
+
+def gnome_call(**request):
+    # No proxy endpoints, snapshots or credentials in command arguments.
+    if not gnome_session():
+        raise ValueError(
+            "Use a terminal in your GNOME session or configure apps with watchdog ports."
+        )
+    command = [
+        "/usr/bin/python3",
+        "-IB",
+        "-c",
+        "import sys,json; sys.path.insert(0,sys.argv[1]); import onboard; "
+        "print(json.dumps(onboard.gnome_io(json.load(sys.stdin))))",
+        str(LIB),
+    ]
+    try:
+        proc = subprocess.run(
+            command,
+            input=json.dumps(request),
+            text=True,
+            capture_output=True,
+            timeout=10,
+            process_group=0,
+        )
+        if proc.returncode or "dconf-CRITICAL" in proc.stderr:
+            raise OSError
+        return json.loads(proc.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise ValueError(
+            "GNOME proxy settings unavailable or locked. Check PyGObject for /usr/bin/python3 and the desktop session."
+        ) from None
+
+
+def proxy_target():
+    result = {"mode": "manual", "ftp.host": "", "ftp.port": None}
+    for scheme in ("http", "https", "socks"):
+        result[scheme + ".host"] = "127.0.0.1"
+        result[scheme + ".port"] = policy.SOCKS if scheme == "socks" else policy.HTTP
+    return result
+
+
+def desktop_proxy(action):
+    backup = distribution.PROXY_BACKUP
+    paused = policy.STORE / "gnome-proxy.json"
+    if action == "forget":
+        if not backup.exists():
+            print("  No saved GNOME settings.")
+            return
+        if (
+            not sys.stdin.isatty()
+            or input("  Discard the saved settings and leave GNOME as it is? Type FORGET  ")
+            != "FORGET"
+        ):
+            raise ValueError("No changes.")
+        backup.unlink()
+        paused.unlink(missing_ok=True)
+        print("  Backup discarded. Review your GNOME proxy settings before stopping Watchdog.")
+        return
+    state = gnome_call()
+    current = state["values"]
+    target = proxy_target()
+    if action == "status":
+        print("  GNOME mode ·", state["mode"])
+        print("  Previous settings saved ·", "yes" if backup.exists() else "no")
+        print(
+            "  Watchdog endpoints active ·",
+            "yes" if current == target and not state["auth"] else "no",
+        )
+        return
+    if state["auth"]:
+        raise ValueError(
+            "GNOME proxy authentication is enabled. Left it untouched. Use per-app settings."
+            + (
+                " Review GNOME settings before using watchdog proxy forget."
+                if backup.exists()
+                else ""
+            )
+        )
+    if action == "enable":
+        if backup.exists() or paused.exists():
+            raise ValueError("A previous GNOME configuration is saved. Restore it first.")
+        if current == target:
+            print("  GNOME already uses these ports. No changes.")
+            return
+        if not sys.stdin.isatty() or not sys.stdout.isatty():
+            raise ValueError("Enable the GNOME proxy in your own terminal.")
+        print(f"\n  GNOME now uses {state['mode']} mode. Switch compatible apps to Watchdog?")
+        print(f"  HTTP and HTTPS → 127.0.0.1:{policy.HTTP}    SOCKS → 127.0.0.1:{policy.SOCKS}")
+        print("  Replaces manual or automatic settings and clears the FTP proxy.")
+        print("  Bypass rules stay in effect.")
+        print("  This persists across logins. When Watchdog is stopped, apps may lose access.")
+        print("  Undo with watchdog proxy restore. Previous settings are saved privately.")
+        if input("  Apply to GNOME? [y/N]  ").strip().lower() not in ("y", "yes"):
+            print("  GNOME unchanged.")
+            return
+        services = runtime.status()
+        if any(services.get(unit) != "active" for unit in runtime.UNITS):
+            raise ValueError("Start Watchdog before enabling GNOME integration.")
+        policy.write(backup, json.dumps(current))
+        try:
+            gnome_call(expected=current, target=target)
+            if gnome_call()["values"] != target:
+                raise ValueError("GNOME did not apply all changes")
+        except ValueError:
+            if gnome_call()["values"] == current:
+                backup.unlink()
+            raise ValueError(
+                "Could not confirm GNOME changes. Check watchdog proxy status and retry watchdog proxy restore."
+            ) from None
+        print("  ✓ GNOME uses Watchdog. Undo with watchdog proxy restore.")
+        return
+    if action != "restore" or not backup.exists():
+        raise ValueError("No saved GNOME proxy settings.")
+    previous = json.loads(policy.limited(backup))
+    if current != previous:
+        if current != target and not (paused.is_file() and current == dict(target, mode="none")):
+            raise ValueError(
+                "GNOME settings changed. Left them untouched. Review them before using watchdog proxy forget to discard the backup."
+            )
+        gnome_call(expected=current, target=previous)
+        if gnome_call()["values"] != previous:
+            raise ValueError("Restore failed. Backup retained. Retry watchdog proxy restore.")
+    paused.unlink(missing_ok=True)
+    backup.unlink()
+    print("  ✓ Restored previous GNOME proxy settings.")
+
+
+def welcome():
+    """Choose the input before asking for any credentials. Keep named setup under Advanced."""
+    while True:
+        title("WELCOME")
+        print("  What did your provider give you?\n")
+        print("  [1]  A proxy address         HTTP, HTTPS or SOCKS5")
+        print("  [2]  Separate fields         Host, port and optional login")
+        print("  [3]  A list of proxies       TXT file")
+        print("  [4]  A VLESS subscription    Private HTTPS link\n")
+        print("  [5]  Assistant setup         Optional · permissions off by default")
+        print("  [6]  Advanced setup          Name providers and add backups")
+        print("  [Q]  Finish later\n")
+        print("  Watchdog saves credentials in private plaintext files.")
+        answer = input("  Choose 1–6 [2]  ").strip().lower() or "2"
+        if answer == "q":
+            return None
+        if answer == "6":
+            return False
+        if answer == "5":
+            print("\n  Keep logins and subscription links out of chat.")
+            print("  An assistant can import a private TXT list if you allow it.")
+            if not ai_policy():
+                with runtime.lock("update.lock", True):
+                    ai_setup()
+            if "import" in ai_policy().get("permissions", []):
+                print(
+                    "  Put proxies.txt in ~/Downloads/Watchdog/ and ask your assistant to import it."
+                )
+                input("  Press Enter after importing, or to return to setup. ")
+                if catalog()["sources"](policy.LIBRARY):
+                    return True
+            else:
+                print("  Enter your first provider here. Assistant controls work after setup.")
+            continue
+        kind = {"1": "p", "2": "m", "3": "f", "4": "s", "p": "p", "m": "m", "f": "f", "s": "s"}.get(
+            answer
+        )
+        if kind:
+            try:
+                providers("add", "main", first_kind=kind)
+                return True
+            except ValueError as exc:
+                print("  !", exc)
+                if catalog()["sources"](policy.LIBRARY):
+                    return True
+
+
+def ready(quick):
+    if quick:
+        print("  One session allowed? Choose S to skip background backup checks.")
+        while True:
+            choice = (
+                input("  [Enter] Connect   [S] Single session   [A] Add backup   [Q] Later  ")
+                .strip()
+                .lower()
+            )
+            if choice == "a":
+                providers("add", input("  Short provider name  ").strip())
+            elif choice in ("", "s", "q"):
+                single = choice == "s"
+                start = choice != "q"
+                break
+    else:
+        single = input("  Disable standby checks for a single-session plan? [y/N] ").lower() in (
+            "y",
+            "yes",
+        )
+        start = input("  Start Watchdog now? [Y/n] ").lower() not in ("n", "no")
+    if single:
+        opts = policy.settings(strict=True)
+        opts["failover"]["standby_servers"] = 0
+        policy.write(policy.SETTINGS, policy.as_toml(opts))
+    if not start:
+        print("  Saved. Run watchdog setup to finish later.")
+    return start
+
+
 def setup(
     name=None, pipe=False, *, proxy=False, file=None, default_type=None, manual=False, metered=False
 ):
-    title("FIRST CONNECTION")
-    print("  1   Add a private provider")
-    print("      Enter a proxy by hand, paste a URL, import a list or use a VLESS subscription.")
-    print("      Watchdog saves credentials in your private folder in plaintext.\n")
+    interactive = sys.stdin.isatty() and not pipe and file != "-"
+    quick = False
+    if not name and not manual and interactive and not catalog()["sources"](policy.LIBRARY):
+        quick = welcome()
+        if quick is None:
+            print("  Open Watchdog Desktop to resume.")
+            return 0
+    if not quick:
+        title("FIRST CONNECTION")
+        print("  Watchdog saves credentials in your private folder in plaintext.\n")
     if manual and not name:
         if not sys.stdin.isatty():
             raise ValueError("Manual setup needs an interactive terminal")
@@ -447,30 +726,33 @@ def setup(
             )
         name = input("  Short provider name [main]  ").strip() or "main"
         providers("add", name)
-    else:
+    elif not quick:
         print("  Using your saved providers.")
-    if sys.stdin.isatty() and not pipe and file != "-":
+        if (
+            interactive
+            and not runtime.ACTIVE.exists()
+            and input("  [Enter] Retry   [P] Manage saved providers  ").lower() == "p"
+        ):
+            menu()
+    if interactive and not quick:
         while input("  Add another provider? [y/N] ").lower() == "y":
             providers("add", input("  Short provider name  ").strip())
-    print("\n  2   Check connectivity and start the local proxy")
-    print("      Watchdog checks three HTTPS sites and looks up the exit country.")
-    print("      Backup checks can use an extra provider session.\n")
-    interactive = sys.stdin.isatty() and not pipe and file != "-"
-    if interactive:
-        if input("  Disable standby checks for a single-session plan? [y/N] ").lower() == "y":
-            opts = policy.settings(strict=True)
-            opts["failover"]["standby_servers"] = 0
-            policy.write(policy.SETTINGS, policy.as_toml(opts))
-        if input("  Start Watchdog now? [Y/n] ").lower() in ("n", "no"):
-            print("  Saved. Run watchdog setup to finish later.")
-            return 1
+    print("\n  Watchdog checks three HTTPS sites and looks up the exit country.")
+    if interactive and not ready(quick):
+        return 0 if quick else 1
     with runtime.lock("command.lock", True):
         connect()
-    print("\n  3   Point your apps at Watchdog\n")
+    print("\n  ✓ Ready · Point your apps at Watchdog\n")
     ports()
     if interactive:
         if input("\n  Start on desktop login? [y/N] ").lower() == "y":
             distribution.autostart(True)
+        if gnome_session() and not distribution.PROXY_BACKUP.exists():
+            try:
+                with runtime.lock("command.lock", True):
+                    desktop_proxy("enable")
+            except (OSError, ValueError) as exc:
+                print("  !", exc)
         input("  Ready. Press Enter to continue. ")
     return 0
 

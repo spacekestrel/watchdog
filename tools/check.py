@@ -36,9 +36,13 @@ def main():
             ["tests/integration/local.py", archive, "--dashboard"],
             ["tests/integration/manual.py", archive],
             ["tests/integration/assistant.py", archive],
+            ["tests/integration/desktop.py", archive],
             ["tests/integration/gnome.py"],
         ):
-            if step[0] == "tests/integration/gnome.py" and not args.gnome:
+            if (
+                step[0] in ("tests/integration/gnome.py", "tests/integration/desktop.py")
+                and not args.gnome
+            ):
                 continue
             print("Running", step[0], flush=True)
             subprocess.run(

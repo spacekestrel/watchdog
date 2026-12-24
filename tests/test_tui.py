@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import distribution as dist
 import jobs3
 import policy2 as policy
 import records2 as rec
@@ -21,6 +22,9 @@ from tests.test_v2 import Fixture, module
 class Dashboard(Fixture):
     def setUp(self):
         super().setUp()
+        self.enterContext(patch.object(dist, "MENU_STATE", self.base / "menu.json"))
+        self.enterContext(patch.object(dist, "BOOT", self.base / "bin/watchdog"))
+        self.enterContext(patch.dict(os.environ, XDG_DATA_HOME=str(self.base / "data")))
         self.cli = module("watchdog", "main")
         self.wd.BLOCKED_COUNTRIES = {"RU"}
         self.wd.network_ready.return_value = True
@@ -65,6 +69,42 @@ class Dashboard(Fixture):
         self.press("left", "enter", " ")
         self.assertEqual(tui3.theme_preference(), "Amber")
         self.a.start.assert_not_called()
+
+    def test_icon_shortcut_persistence_and_independent_preferences(self):
+        self.press("4", "I")
+        self.assertEqual(self.a.fields[self.a.cursor][1], "icon")
+        self.assertEqual(self.a.icon, "Night Shift")
+        self.assertFalse(dist.MENU_STATE.exists())
+        for key, name in [
+            ("left", "Unhinged"),
+            ("right", "Night Shift"),
+            ("right", "Fast Hop"),
+            ("enter", "One Eye Open"),
+            (" ", "Unhinged"),
+        ]:
+            self.press(key)
+            self.assertEqual(self.a.icon, name)
+            self.a.geometry = (42, 16)
+            shown = "\n".join(screen.render(self.a, *self.a.geometry).plain())
+            self.assertIn(f"‹ {name} ›", shown)
+            self.assertIn("I Icon", shown)
+            self.assertIn("menu icon · autosaved", shown)
+            self.assertEqual(tui3.App(self.cli).icon, name)
+        self.assertEqual(self.a.theme, "Amber")
+        self.assertEqual(self.a.voice.mode, "Cheems")
+        self.press("m", "right", "t", "right")
+        self.assertEqual(tui3.App(self.cli).icon, "Unhinged")
+        self.assertFalse(policy.SETTINGS.exists())
+        self.a.start.assert_not_called()
+
+    def test_icon_shortcut_respects_launcher_edits(self):
+        self.press("4", "i", "right")
+        entry = dist.menu_path(self.base / "data")
+        entry.write_text("custom launcher")
+        self.press("right")
+        self.assertIn("Menu files changed", self.a.flash)
+        self.assertEqual(self.a.icon, "Fast Hop")
+        self.assertEqual(entry.read_text(), "custom launcher")
 
     def test_theme_file_fallback_and_save_failure(self):
         policy.write(policy.STORE / "theme", "bogus")

@@ -15,6 +15,7 @@ import tty
 from pathlib import Path
 
 import console2 as ui
+import distribution as dist
 import jobs3
 import personality3
 import policy2 as policy
@@ -50,6 +51,7 @@ FIELDS = [
     ),
     ("interface", "personality", "Personality", "←→ Change personality · autosaved"),
     ("interface", "theme", "Theme", "←→ Amber or Classic · autosaved"),
+    ("interface", "icon", "App icon", "←→ Change menu icon · autosaved"),
     (
         "providers",
         "providers",
@@ -192,7 +194,7 @@ HELP = [
     " 3   History      ←→ Activity / Recent Events / Traffic   W Window",
     "                  / Search all events in this window",
     " 4   Settings     Enter Edit   Includes updates and services",
-    "                  T Theme   M Personality   ←→ Change and save",
+    "                  T Theme   M Personality   I App icon   ←→ Change and save",
     "",
     " H   Hop          Type 7 then Enter to race seven servers",
     "                  ↑↓ Choose field   ←→ Change value",
@@ -473,6 +475,7 @@ class App:
         self.wd.log = lambda *args: None
         self.page = self.cursor = self.section = self.window = 0
         self.theme = theme_preference()
+        self.icon = dist.selected_icon()
         self.voice = personality3.Personality()
         self.quip = ""
         self.mood = None
@@ -693,7 +696,7 @@ class App:
 
     def value(self, group, key):
         if group == "interface":
-            value = self.theme if key == "theme" else self.voice.mode
+            value = {"theme": self.theme, "personality": self.voice.mode, "icon": self.icon}[key]
             return f"‹ {value} ›"
         if group in ("subscription", "services", "providers"):
             return "Open  ›"
@@ -725,9 +728,9 @@ class App:
             else "←→ View  ↑↓ Scroll  Enter Info  ? Help"
             if brief
             else "←→ View   ↑↓ Scroll   Enter Details   ? Help",
-            "↑↓ Move  T Theme  M Personality"
+            "↑↓  T Theme  M Personality  I Icon"
             if brief
-            else "↑↓ Browse   T Theme   M Personality   ? Help",
+            else "↑↓ Browse   T Theme   M Personality   I Icon   ? Help",
         ][self.page]
 
     def keys(self):
@@ -780,6 +783,13 @@ class App:
             theme = THEMES[(THEMES.index(self.theme) + step) % len(THEMES)]
             policy.write(policy.STORE / "theme", theme + "\n")
             self.theme = theme
+            return
+        if key == "icon":
+            icons = tuple(dist.ICONS)
+            icon = icons[(icons.index(self.icon) + step) % len(icons)]
+            with runtime.lock("command.lock", True):
+                dist.menu_install(icon)
+            self.icon = icon
             return
         if key == "personality":
             self.voice.cycle(step)
@@ -1262,8 +1272,8 @@ class App:
                         ],
                     )
             elif self.page == 3:
-                if k in ("t", "m"):
-                    key = "theme" if k == "t" else "personality"
+                if k in ("t", "m", "i"):
+                    key = {"t": "theme", "m": "personality", "i": "icon"}[k]
                     self.cursor = next(i for i, f in enumerate(self.fields) if f[1] == key)
                 elif k in ("left", "right") and self.fields[self.cursor][0] == "interface":
                     self.change_setting(1 if k == "right" else -1)

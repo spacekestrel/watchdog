@@ -135,6 +135,7 @@ def wizard(boot, home, env, secret, call, *, single=False):
         )
         try:
             for prompt, answer in [
+                ("Choose 1–6", "6"),
                 ("Short provider name", "one"),
                 ("Source [M]", "p" if single else "s"),
                 *(

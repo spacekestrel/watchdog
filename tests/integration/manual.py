@@ -46,7 +46,10 @@ def dialog(boot, env, args, steps, rc=0):
                 position = log.find(needle, position) + len(needle)
                 if "(hidden)" in prompt:
                     assert not termios.tcgetattr(slave)[3] & termios.ECHO
-                os.write(master, b"\x04" if answer is None else (answer + "\n").encode())
+                if isinstance(answer, bytes):
+                    os.write(master, answer)  # Raw keys in the full-screen dashboard.
+                else:
+                    os.write(master, b"\x04" if answer is None else (answer + "\n").encode())
             assert proc.wait(timeout=20) == rc
             while select.select([master], [], [], 0)[0]:
                 log.extend(os.read(master, 65536))
@@ -86,14 +89,11 @@ def exercise(work, state, call, start_provider, url, env, server):
         env,
         ["setup"],
         [
-            ("Short provider name", "home"),
-            ("Source [M]", ""),
+            ("Choose 1–6", "2"),
             *fields,
             ("Password (hidden)", unquote(first.password)),
             ("Residential or pay per GB?", "y"),
-            ("Add another", "n"),
-            ("Disable standby", "y"),
-            ("Start Watchdog now", "y"),
+            ("Single session", "s"),
             ("desktop login", "n"),
             ("Ready. Press Enter", ""),
         ],

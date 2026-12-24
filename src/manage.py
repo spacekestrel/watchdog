@@ -81,7 +81,8 @@ def update(args):
             print("Automatic software updates " + args.auto)
             return
         if args.rollback:
-            print(dist.rollback() + " · restart services to use the restored version")
+            with runtime.lock("command.lock", True):
+                print(dist.rollback() + " · restart services to use the restored version")
             return
         if args.scheduled and off.exists():
             return
@@ -158,6 +159,12 @@ def parser():
     group.add_argument("--menu", action="store_true", help=argparse.SUPPRESS)
     sub.add_parser("uninstall").add_argument("--yes", action="store_true")
     sub.add_parser("ports")
+    sub.add_parser("desktop").add_argument(
+        "action", choices=("install", "remove", "open", "start", "stop", "doctor")
+    )
+    sub.add_parser("proxy").add_argument(
+        "action", choices=("status", "enable", "restore", "forget"), nargs="?", default="status"
+    )
     sub.add_parser("version")
     return p
 
@@ -169,12 +176,19 @@ def dispatch(argv):
     if os.geteuid() == 0:
         raise ValueError("Run Watchdog as a regular user without sudo")
     if args.command == "install":
-        onboard.title("LINUX DESKTOP   /   " + dist.VERSION)
         dist.install(args.xray_zip)
         print(
             "  Daily signed software updates are on while running. Change with watchdog update --auto off."
         )
         if not args.no_setup and sys.stdin.isatty() and sys.stdout.isatty():
+            if (
+                input("\n  [Enter] Set up your first connection    [Q] Finish later  ")
+                .strip()
+                .lower()
+                == "q"
+            ):
+                print("  Open Watchdog Desktop when you’re ready.")
+                return
             return subprocess.call([str(dist.BOOT)])
         print("Run watchdog to add your first provider.")
         return
@@ -209,6 +223,11 @@ def dispatch(argv):
                 raise ValueError("Use providers add NAME or providers replace NAME")
             return onboard.menu()
         return onboard.providers(args.action, args.name, args.stdin, **options)
+    if args.command == "desktop":
+        return dist.desktop(args.action)
+    if args.command == "proxy":
+        with runtime.lock("command.lock", True):
+            return onboard.desktop_proxy(args.action)
     if args.command == "ports":
         return onboard.ports()
     if args.command == "version":

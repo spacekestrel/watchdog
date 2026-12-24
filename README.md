@@ -4,7 +4,7 @@ Watchdog monitors **HTTP, HTTPS, SOCKS5 and VLESS** connections from a Linux ter
 
 Add a single proxy, a residential gateway, a TXT list or a VLESS subscription. You can mix providers. Watchdog sets up Xray for you.
 
-[**Manual setup**](docs/manual-setup.md) · [Download the Linux beta](https://github.com/spacekestrel/watchdog/releases/latest) · [Install with AI](#install-with-ai) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
+[**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
 
 ![Watchdog’s live dashboard with an HTTPS connection in Warsaw and SOCKS5, HTTPS and HTTP backups in three other cities.](docs/overview.png)
 
@@ -12,49 +12,85 @@ Add a single proxy, a residential gateway, a TXT list or a VLESS subscription. Y
 
 > 🐕 “Warsaw went bonk. We’re in Frankfurt now. Go back to sleemp, fren.” — Cheems, 03:17
 
-## Ask Watchdog
-
-After your first connection, run `watchdog ai setup` to connect Codex, Claude Code, Gemini CLI or a local Ollama model. Assistant access is off by default. You can start with read-only access and grant testing, switching and imports separately.
-
-| Ask your assistant | What Watchdog does |
-| --- | --- |
-| “How was my connection yesterday?” | Reports latency, failed checks, DNS problems and traffic for the previous calendar day. |
-| “Check three German proxies without switching.” | Tests up to three unmetered alternatives and checks their exit countries. |
-| “Try three alternatives and connect to the fastest.” | Tests speed (up to 64 MiB per server) and verifies the winner again when switching. |
-| “Import proxies.txt as residential SOCKS5.” | Tests the local list and saves working entries without switching. |
-
-For imports, put `proxies.txt` in `~/Downloads/Watchdog/` and give the assistant only the filename. Keep credentials out of chat.
-
-With Ollama configured, you can ask directly in the terminal.
-
-```sh
-watchdog ai ask "How was my connection yesterday?"
-```
-
-[Assistant setup and permissions](docs/assistants.md) · [Manual client configuration](docs/assistants.md#manual-client-setup)
-
 ## Install
 
-### Manual setup
+### Quick install for Linux
 
-1. [Download, verify and install](docs/manual-setup.md#install-watchdog) as your regular Linux user. No sudo, AI account or existing Xray installation required.
-2. Run `watchdog`. Give your provider a name and choose what you have. For separate fields, you can jump straight to `watchdog setup --manual`.
+Copy the whole block into a terminal as your regular user. It checks the installer against the hash below, verifies the signed Watchdog release and downloads the matching Xray build. No sudo or existing Xray installation required.
+
+```sh
+(
+  set -e
+  f=$(mktemp)
+  trap 'rm -f -- "$f"' EXIT
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$f" \
+    https://github.com/spacekestrel/watchdog/releases/download/v0.4.1/install.sh
+  echo "01e0f17c72dc9b371d239bcacd5808ccc264a691c6e56298ec4c1548c996d609  $f" | sha256sum -c -
+  sh "$f" --download
+)
+```
+
+This shortcut trusts the command you copied. For an independent check, [verify the download with a trusted public key](docs/manual-setup.md#verify-a-download). The installer checks dependencies and leaves existing installations alone.
+
+### Other ways to install
+
+| If you prefer… | Download |
+| --- | --- |
+| A package installer on Ubuntu or Debian | [Watchdog Desktop .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) · Open **Watchdog Desktop** after installation. First launch downloads Xray. |
+| Installing without a GitHub connection on the target PC | Offline ZIP with Xray for [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) or [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip) |
+| The small installer or a source checkout | [Manual setup](docs/manual-setup.md#install-watchdog) |
+
+Get the matching `.sig` files on the [release page](https://github.com/spacekestrel/watchdog/releases/latest). [Installation instructions and requirements](docs/manual-setup.md)
+
+### Open Watchdog
+
+**Installed the `.deb`?** Open **Watchdog Desktop** from Applications once to finish installation.
+
+Run this to open the dashboard. The first time, Watchdog guides you through connecting a proxy.
+
+```sh
+watchdog
+```
+
+To resume setup or add another provider, run the setup wizard directly.
+
+```sh
+watchdog setup
+```
+
+Use `watchdog setup --manual` to enter the host, port and login separately. Run `watchdog status` to check your connection.
+
+If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` in its place.
+
+### First connection
 
 | What your provider gave you | Choose |
 | --- | --- |
-| Host, port and optional login | **M** · Enter each field separately |
-| One proxy address | **P** · Paste it into a hidden prompt |
-| A list of servers | **F** · Import a TXT file |
-| A VLESS subscription | **S** · Enter the private HTTPS feed URL |
+| One proxy address | **1** · Paste at the hidden prompt |
+| Host, port and optional login | **2** · Enter each field separately |
+| A list of servers | **3** · Import a TXT file |
+| A VLESS subscription | **4** · Enter the private HTTPS feed URL |
 
-Let Watchdog test the connection. Use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
+Choose **5** for [optional AI setup](#optional-ai-setup) or **6** to name providers and add backups. Let Watchdog test the connection. On GNOME, you can opt in to [desktop proxy setup](docs/manual-setup.md#gnome-proxy-setup). Otherwise, use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
 
 **Pay per GB?** Choose Residential mode to skip speed tests, standby checks and bulk scans on those proxies. Active checks and failover still use data.
 
-### Install with AI
+### Optional AI setup
+
+Watchdog works without AI. You can connect **your own assistant** such as Codex, Claude Code, Gemini CLI or a local Ollama model. Watchdog doesn’t include a model or AI credits. Your provider may charge for usage.
+
+Run this in your terminal to choose an assistant and its permissions.
+
+```sh
+watchdog ai setup
+```
+
+Access is off by default. You can start with read-only reports and grant permission to test, switch or import proxies separately. Keep passwords and subscription links out of chat.
+
+[Example requests and permissions](docs/assistants.md) · [Manual client setup](docs/assistants.md#manual-client-setup)
 
 <details>
-<summary>Copy a setup prompt for your desktop assistant</summary>
+<summary>Use an existing assistant to install Watchdog</summary>
 
 ```text
 Install Watchdog Desktop for my Linux user from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
@@ -77,6 +113,7 @@ Press **2 → A**. Paste one address or a list, or press **Ctrl+F** for separate
 | Connect to the fastest of five | **H** → **5** → **Enter** |
 | Find out why a connection changed | **3** opens History |
 | Change backups, themes or Cheems’ personality | **4** opens Settings |
+| Pick a [launcher icon](docs/guide.md#application-menu) | **4** → **I** → **←** or **→** to switch and save |
 
 [Compare servers](docs/guide.md#compare-servers) · [Provider formats and refresh rules](docs/guide.md#providers)
 
@@ -148,6 +185,6 @@ History defaults to the last 24 hours. `yesterday` runs from midnight to midnigh
 
 ## Privacy and network access
 
-Only apps configured to use Watchdog send traffic through it. Watchdog stores credentials in private plaintext files. [Read about network checks, storage and sharing](docs/guide.md#privacy-and-network-access).
+Only apps using the local proxy directly or through desktop settings send traffic through Watchdog. Watchdog stores credentials in private plaintext files. [Read about network checks, storage and sharing](docs/guide.md#privacy-and-network-access).
 
 [Setup and troubleshooting](docs/manual-setup.md) · [Updates and removal](docs/guide.md#software-updates) · [Testing and releases](https://github.com/spacekestrel/watchdog/blob/main/docs/releasing.md)

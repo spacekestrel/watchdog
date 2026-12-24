@@ -20,11 +20,18 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
 
-      - name: Rebuild the installer and verify its offline signature
+      - name: Rebuild each installer and verify its offline signature
         run: |
           set -euo pipefail
-          python3 -IB tools/release.py --signature .github/watchdog-desktop.zip.sig --out dist
+          version=$(head -n1 src/xray.lock)
+          for name in Xray-linux-64.zip Xray-linux-arm64-v8a.zip; do
+            curl -qfsSL --retry 3 --proto '=https' --proto-redir '=https' \
+              "https://github.com/XTLS/Xray-core/releases/download/$version/$name" -o "$name"
+          done
+          python3 -IB tools/packages.py --signatures .github --out dist \
+            --amd64 Xray-linux-64.zip --arm64 Xray-linux-arm64-v8a.zip
           (cd dist && sha256sum -c SHA256SUMS)
+          python3 -IB tests/integration/installer.py dist Xray-linux-64.zip
 
       - name: Publish the verified installer
         env:
@@ -37,4 +44,4 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --latest --title "$title" --notes-file .github/release-notes.md \
-            dist/watchdog-desktop.zip dist/watchdog-desktop.zip.sig dist/release.pub dist/SHA256SUMS
+            dist/*

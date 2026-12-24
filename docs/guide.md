@@ -10,6 +10,20 @@ By default, Watchdog checks three HTTPS sites through the active route every 30 
 
 Watchdog checks the new route again after switching and tries to restore the previous configuration if verification fails. Active calls and downloads can briefly disconnect. If all your routes use one provider, a provider-wide outage can affect every backup.
 
+## Application menu
+
+New installations create a **Watchdog Desktop** shortcut that opens the terminal dashboard. On desktops supporting launcher actions, right-click for **Start monitoring**, **Stop proxy and monitoring** or **Run diagnostics**. Stop leaves app settings in place.
+
+Press <kbd>4</kbd> for Settings, then <kbd>I</kbd> for **App icon**. Use <kbd>←</kbd> or <kbd>→</kbd> to cycle through the four designs. **Night Shift** is the default. Each change saves immediately for your account. Your theme, Cheems’ personality and connection stay as they are.
+
+![Watchdog launcher icons at three sizes. From left to right, Night Shift, Fast Hop, One Eye Open and Unhinged.](icons.png)
+
+The icon appears in your application menu. If your dock caches icons, it may take a moment to refresh. An open terminal window may still show your terminal’s own icon.
+
+Upgraded from an earlier version? Use `watchdog desktop install` for personal shortcuts and `watchdog desktop remove` to remove them. Choosing an icon also creates the personal shortcut if you don’t have one. Watchdog leaves unrelated or modified entries alone. The Debian package has its own system launcher.
+
+[GNOME proxy setup and restoration](manual-setup.md#gnome-proxy-setup) are optional. No proxy settings are changed by an upgrade.
+
 ## Everyday controls
 
 Run `watchdog` to open the dashboard. Press <kbd>?</kbd> for help. Desktop alerts let you know when Watchdog switches servers, even with the dashboard closed.
@@ -24,7 +38,7 @@ Run `watchdog` to open the dashboard. Press <kbd>?</kbd> for help. Desktop alert
 | <kbd>D</kbd> Doctor | Check the setup. Press `C` to copy a report without provider links or server names. |
 | <kbd>Q</kbd> Quit | Close the dashboard. Use `watchdog stop` to stop both Xray and monitoring. |
 
-In Settings, <kbd>T</kbd> switches between **Amber** and **Classic**. Press <kbd>M</kbd> to change the dog’s personality. **Cheems** is the default. **Professional** sticks to the facts. **Unhinged** has opinions about packet loss.
+In Settings, press <kbd>T</kbd> for the theme (**Amber** or **Classic**) or <kbd>M</kbd> for the dog’s personality. Use the left and right arrows to change the selected option. **Cheems** is the default. **Professional** sticks to the facts. **Unhinged** has opinions about packet loss.
 
 <details>
 <summary>Terminal commands, alerts and startup</summary>
@@ -179,7 +193,7 @@ The 0.x series is the public beta. Reopen the dashboard to load new interface co
 | `watchdog update --auto off` | Disable daily software updates. Use `on` to re-enable. |
 | `watchdog update --rollback` | Restore the previous installed version and pause automatic updates. |
 
-If assistant access is enabled, run `watchdog ai disable` before rolling back to 0.3.0 or earlier. To roll back to 0.2.0, switch away from dashboard-added and metered profiles, remove those groups or replace metered sources with unmetered ones, then run `watchdog refresh`. Keep a private copy of the original addresses if you plan to import them again. To roll back to the subscription-only 0.1.0 release, switch to a subscription, remove local providers and run `watchdog refresh` first.
+Before rolling back below 0.4.1, run `watchdog proxy restore` if you enabled GNOME integration. A rollback to an older version removes the personal app menu shortcuts. If assistant access is enabled, run `watchdog ai disable` before rolling back to 0.3.0 or earlier. To roll back to 0.2.0, switch away from dashboard-added and metered profiles, remove those groups or replace metered sources with unmetered ones, then run `watchdog refresh`. Keep a private copy of the original addresses if you plan to import them again. To roll back to the subscription-only 0.1.0 release, switch to a subscription, remove local providers and run `watchdog refresh` first.
 
 </details>
 
@@ -195,7 +209,9 @@ Check `watchdog providers list` and run `watchdog refresh --dry` to validate the
 <details>
 <summary>How do I uninstall Watchdog?</summary>
 
-Undo any proxy settings you added to your apps. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, Xray, credentials, settings and history. Your original TXT lists, downloaded ZIP, source folder and manually added assistant entries stay in place.
+Undo any proxy settings you added to your apps. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, Xray, credentials, settings and history. Watchdog also restores any saved GNOME proxy settings and removes its unmodified personal shortcuts. If GNOME settings have changed, [review your choices](manual-setup.md#gnome-proxy-setup) and retry. Your original TXT lists, downloaded ZIP, source folder and manually added assistant entries stay in place.
+
+**Debian package users** can remove the shared launcher separately with `sudo apt remove watchdog-desktop`. It never removes personal files or stops user services. Each user should run `~/.local/bin/watchdog uninstall` for their own account first.
 
 </details>
 

@@ -41,32 +41,40 @@ ruff check src src/watchdog tests tools
 
 ## Build and sign
 
-1. During the public beta, use patch versions for fixes (e.g. `0.2.1`), minor versions for new features (e.g. `0.3.0`), and `1.0.0` for the first stable release. After 1.0, bump the major version for incompatible changes. Provider refreshes and server switches leave the software version alone. Never reuse a published version with different files.
-2. Review `distribution.PROGRAM`. The signed ZIP keeps the runtime flat and adds the installer and offline guides, screenshots and skill listed in `tools/release.py`. Older updaters extract their own allowlist. If a new file becomes mandatory, maintain a compatible bootstrap for users skipping intermediate versions.
-3. Review any change to `src/xray.lock` against the [official Xray releases](https://github.com/XTLS/Xray-core/releases). Match the release tag, asset names and SHA-256 digests, including architecture suffixes in `distribution.MACHINES`. Re-run the parser and connection checks before signing.
-4. Sign from a trusted checkout. Use the existing Ed25519 key matching `release.pub`. Keep it outside the checkout with mode `0600` and maintain a separate private backup. Anyone with this key could sign code for installed clients. The builder verifies the signature before writing the release files.
+During the beta, fixes and installation improvements can use a patch version such as 0.4.1. Reserve minor versions for larger feature updates. Never reuse a published version with different files. Provider refreshes and server switches leave the software version alone.
+
+1. Review `distribution.PROGRAM`. Older updaters extract only the existing list. Keep the runtime flat and test upgrades across skipped versions. The four SVG icons and menu template live in `src/distribution.py` so installations from an older signed release also receive them.
+2. Check `src/xray.lock` against the [official Xray releases](https://github.com/XTLS/Xray-core/releases). Obtain both official Linux archives. The packaging tool checks their SHA-256 digests and copies the original files unchanged into the offline bundles with license and source information.
+3. Set `VERSION`. Update the versioned URL and `sha256sum install.sh` value in the README. Check that the installer pins the same publisher key as `release.pub`. New publishers must also change both download addresses, replace the public key and use their own signing key. Changing the key on an existing feed without an authenticated migration will break updates.
+4. Sign in a trusted checkout on Linux with `dpkg-deb` and OpenSSL 3+. Keep the Ed25519 signing key outside the checkout with mode `0600` and maintain a separate private backup. Anyone with this key could sign updates for installed clients.
 
 ```sh
-python3 -IB tools/release.py --key /private/path/to/signing-key.pem --out dist/release
-cd dist/release
-sha256sum -c SHA256SUMS
-openssl pkeyutl -verify -rawin -pubin -inkey release.pub \
-  -in watchdog-desktop.zip -sigfile watchdog-desktop.zip.sig
+version=$(head -n 1 src/xray.lock)
+mkdir -p dist
+for file in Xray-linux-64.zip Xray-linux-arm64-v8a.zip; do
+  curl -qfsSL --proto '=https' --proto-redir '=https' \
+    "https://github.com/XTLS/Xray-core/releases/download/$version/$file" -o "dist/$file"
+done
+python3 -IB tools/packages.py --key /private/path/to/signing-key.pem --out dist/release \
+  --amd64 dist/Xray-linux-64.zip --arm64 dist/Xray-linux-arm64-v8a.zip
+(cd dist/release && sha256sum -c SHA256SUMS)
+python3 -IB tests/integration/installer.py dist/release dist/Xray-linux-64.zip
 ```
 
-A new independent publisher must generate their own key pair before the first release, set the correct feed in `src/distribution.py` and replace the bundled public key. An existing installation trusts its installed public key. Replacing the key without an authenticated migration will break updates.
+The installer check stubs curl, verifies the real signatures, rejects tampered downloads, exercises an interactive first launch, unpacks the Debian package without sudo and supplies its first launch with the local Xray archive. The GNOME suite checks that GIO resolves all four icon choices across dashboard restarts. It also covers opt-in, private backups, conflicting edits, pause, restore and removal. For only the small ZIP, `tools/release.py` still accepts `--key` or `--signature`.
 
 ## Distribution
 
-From the source root, copy only the detached signature into the checkout. Verify a fresh build against that signature before committing the release.
+Copy only the detached signatures into the checkout. Verify a fresh build before committing the release.
 
 ```sh
-cp dist/release/watchdog-desktop.zip.sig .github/watchdog-desktop.zip.sig
-python3 -IB tools/release.py --signature .github/watchdog-desktop.zip.sig --out dist/rebuilt
+cp dist/release/*.sig .github/
+python3 -IB tools/packages.py --signatures .github --out dist/rebuilt \
+  --amd64 dist/Xray-linux-64.zip --arm64 dist/Xray-linux-arm64-v8a.zip
 diff -r dist/release dist/rebuilt
 ```
 
-Commit the reviewed source, version and signature together. Push the commit to `main` and then tag that commit with `v` followed by the contents of `VERSION`. Pushing the tag triggers the release workflow on `spacekestrel/watchdog`. It checks the tag, rebuilds the exact archive from the tagged files and verifies the signature before uploading `watchdog-desktop.zip`, `watchdog-desktop.zip.sig`, `release.pub` and `SHA256SUMS`. A regular branch push never publishes a release. The ZIP uses uncompressed entries for identical bytes across compression library versions.
+Commit the reviewed source, version and signatures together. Push the commit to `main` and then tag that commit with `v` followed by the contents of `VERSION`. The tag starts the public release workflow on `spacekestrel/watchdog`. It checks the tag, rebuilds every package, verifies all five signatures and runs the installer test before publishing. A regular branch push never publishes a release. The ZIP entries and Debian tar members use fixed times and no compression for reproducibility.
 
 The 0.x releases are labeled public beta and published in the latest channel used by the updater. Publish the public key fingerprint through a separate trusted channel so first-time users can authenticate it. A checksum downloaded alongside the archive can detect corruption but does not establish who signed it.
 

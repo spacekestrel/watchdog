@@ -22,6 +22,7 @@ EXTRAS = (
     "docs/overview.png",
     "docs/servers.png",
     "docs/hop.png",
+    "docs/icons.png",
     "docs/guide.md",
     "docs/assistants.md",
     "skills/watchdog/SKILL.md",

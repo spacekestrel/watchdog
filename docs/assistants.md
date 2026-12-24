@@ -1,10 +1,18 @@
-# Ask Watchdog
+# Connect your own AI assistant
 
 [Watchdog Desktop](../README.md) · [Manual proxy setup](manual-setup.md) · [User guide](guide.md)
 
 > 🐕 “Finally. Another intelligent being on this computer.” — Cheems
 
-Run **`watchdog ai setup`** in your own terminal. It checks which clients are on your PATH, shows the files it can edit and asks for permission. Close the clients you select, choose numbers such as `1 4` for Codex and the skill, then review and confirm. Restart those clients afterwards. Press Enter at the client choice for manual tool access only.
+Assistant access is optional and off by default. Watchdog connects to an assistant you already use. It includes no AI model or credits. Your provider’s pricing applies.
+
+Run this command in your terminal.
+
+```sh
+watchdog ai setup
+```
+
+The wizard checks which clients are on your PATH, shows the files it can edit and asks for permission. Close the clients you select, choose numbers such as `1 4` for Codex and the skill, then review and confirm. Restart those clients afterwards. Press Enter at the client choice for manual tool access only.
 
 Try these in your assistant once you’ve enabled the relevant tools.
 
@@ -15,7 +23,7 @@ Try these in your assistant once you’ve enabled the relevant tools.
 | “Connect to the fastest of three German alternatives.” | Races the candidates, then rechecks the winner during the switch. Speed tests can use up to 64 MiB per server. |
 | “Import proxies.txt as residential SOCKS5. Keep only the working ones.” | Checks the private file and reports passed, failed, duplicate and saved counts. Your selection stays in place. |
 
-**Start read-only.** AI access starts off. The wizard suggests statistics and diagnosis. Testing, switching and imports need separate grants. A speed race with a switch needs both testing and switching. AI tests and switches skip profiles **marked** metered. Watchdog cannot detect your billing plan. Configure and start the first connection in the dashboard.
+**Start read-only.** The wizard suggests statistics and diagnosis. Testing, switching and imports need separate grants. A speed race with a switch needs both testing and switching. AI tests and switches skip profiles **marked** metered. Watchdog cannot detect your billing plan. Configure and start the first connection in the dashboard.
 
 **Keep passwords local.** Enabling imports creates `~/Downloads/Watchdog` with private permissions. Place `proxies.txt` there yourself, one proxy per line. Only give the assistant the filename. Use a regular UTF-8 file up to 4 MiB and 512 entries. Links and nested paths are refused. A malformed entry stops the import. Connection failures and duplicates are skipped. Imports default to metered, skip speed samples and use the dashboard’s shared proxy group. Remove the original file yourself when you’re done with it.
 

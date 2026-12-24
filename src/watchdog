@@ -1162,6 +1162,9 @@ def cmd_help(args):
                 ("providers add NAME --proxy", "Paste a private proxy"),
                 ("providers add NAME --file FILE", "Import a TXT proxy list"),
                 ("ports", "Show local proxy addresses"),
+                ("desktop install|remove", "Add or remove app menu shortcuts"),
+                ("proxy status", "Check GNOME proxy integration"),
+                ("proxy enable|restore", "Route GNOME apps or restore previous settings"),
                 ("update", "Check for and install signed releases"),
                 ("autostart on|off", "Start on desktop login"),
                 ("uninstall", "Remove this personal installation"),
@@ -1325,6 +1328,8 @@ def dispatch():
             "setup",
             "providers",
             "ports",
+            "desktop",
+            "proxy",
             "update",
             "uninstall",
             "autostart",
@@ -1414,7 +1419,7 @@ def dispatch():
             import manage
 
             result = manage.main(["setup"])
-            if result:
+            if result or not runtime.ACTIVE.is_file():
                 return result
         import tui3
 
