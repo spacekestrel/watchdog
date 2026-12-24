@@ -1,26 +1,32 @@
-## Bring your own proxy
+## Set up your proxy, field by field
 
-Watchdog Desktop 0.2.0 adds **HTTP CONNECT, HTTPS and SOCKS5** with optional username and password. Mix them with VLESS in one server list. Watchdog checks, ranks and benchmarks them together and can switch between protocols when a route fails. Your apps keep using the same local proxy address.
+Give Watchdog an HTTP, HTTPS or SOCKS5 proxy using `watchdog setup --manual`. Follow the [manual setup guide](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md) to connect your apps. The same fields are available under **M** at first launch or with `watchdog providers add NAME --manual`. Choose Residential mode for pay-per-GB proxies. Watchdog still accepts TXT lists, full proxy addresses and VLESS subscriptions.
 
-> 🐕 “Main proxy went bonk. Backup got dis.” — Cheems
+## Ask Watchdog what happened
 
-### Already using the public beta?
+> 🐕 “Finally. Another intelligent being on this computer.” — Cheems
 
-Run the following when you can briefly interrupt your connection.
+Run `watchdog ai setup` to connect an assistant or install the Watchdog skill. Assistant access stays off by default. Existing installations and the dashboard work without AI.
 
-```sh
-watchdog update
-watchdog stop && watchdog start
-```
+- Ask for yesterday’s failed checks, compare servers or diagnose the current connection. Scripts can use `--json` on `status`, `rank`, `history` and `doctor`.
+- Choose separate permissions for statistics, diagnosis, tests, switching and imports. MCP clients share your grants. Use `watchdog ai disable` to revoke access.
+- Drop a list in `~/Downloads/Watchdog/proxies.txt` after enabling imports. Watchdog checks it locally and returns counts. Mark residential plans as metered to skip automatic races.
+- Use `watchdog ai ask --preview "Connect to the fastest of three German alternatives"` with a configured local Ollama model to review a proposed command.
 
-Reopen Watchdog. Your existing subscriptions and settings stay in place. Go to **Settings → Manage providers → Add** to paste a proxy privately or import a TXT file. The [provider guide](https://github.com/spacekestrel/watchdog/blob/v0.2.0/README.md#providers) covers mixed lists, bare addresses and credentials.
+See [assistant setup and privacy](https://github.com/spacekestrel/watchdog#ask-watchdog). Keep credentials out of prompts and use client confirmation for actions. The tool permissions do not limit separate shell access.
 
-### First installation
+### Also included since 0.2.0
 
-Download **watchdog-desktop.zip** and its detached signature below. Follow the [verification and installation guide](https://github.com/spacekestrel/watchdog/blob/v0.2.0/README.md#install). Install as a regular Linux user with Python 3.11+, OpenSSL 3+ and util-linux. The installer downloads a checksum-pinned Xray build for your CPU.
+Press **2 → A**, paste one proxy or a list, then press **Enter** to test. Watchdog checks the routes while your existing connection stays active. Press **S** to save only the working entries or **Enter** to save them and connect to the highlighted one.
 
-### Before connecting
+- **Ctrl+F** opens separate host, port and login fields. Full URLs select their own protocol. Choose one with **← →** for bare addresses.
+- **Ctrl+R** enables Residential mode before import. This skips speed downloads, routine standby checks and bulk scans on those entries. Active checks and failover still use data.
+- Watchdog skips duplicate accounts, masks credentials and generates names when needed. It saves dashboard additions in a shared group. Removing the group removes all its entries.
 
-- Subscriptions refresh hourly. TXT files import once, so replace a list when you edit it.
-- Regular proxies carry TCP traffic only. HTTPS verifies the proxy certificate. Plain HTTP and SOCKS5 can expose passwords on the network. Watchdog keeps credentials in private files in plaintext.
-- This beta was tested on Ubuntu x86-64 with Python 3.11 and 3.14 using local servers. Provider-specific options and other platforms may need further testing.
+### Upgrading
+
+Run `watchdog update` followed by `watchdog stop && watchdog start` when a short interruption is convenient. Reopen Watchdog before adding proxies. Subscriptions, TXT imports and existing settings stay in place.
+
+### New to Watchdog?
+
+See the [installation guide](https://github.com/spacekestrel/watchdog#install) and [proxy instructions](https://github.com/spacekestrel/watchdog#add-a-proxy-in-the-dashboard). Linux users need Python 3.11+, OpenSSL 3+ and util-linux. Credentials are stored in private files in plaintext. HTTP and SOCKS5 can expose logins on the network. Use a trusted provider and verified HTTPS where available.

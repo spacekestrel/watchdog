@@ -11,17 +11,29 @@ import zipfile
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SOURCE))
+sys.path.insert(0, str(SOURCE / "src"))
 import distribution as dist
 
-CONTENTS = (*dist.PROGRAM, "install.sh", "README.md")
+# Ship the illustrated guides for offline installs. Only PROGRAM goes into the runtime.
+EXTRAS = (
+    "install.sh",
+    "README.md",
+    "docs/manual-setup.md",
+    "docs/overview.png",
+    "docs/servers.png",
+    "docs/hop.png",
+    "docs/guide.md",
+    "docs/assistants.md",
+    "skills/watchdog/SKILL.md",
+)
+CONTENTS = (*dist.PROGRAM, *EXTRAS)
 
 
 def archive(destination):
     dist.version_number(dist.VERSION)
     with zipfile.ZipFile(destination, "w") as package:
         for name in sorted(CONTENTS):
-            src = SOURCE / name
+            src = dist.program_file(name) if name in dist.PROGRAM else SOURCE / name
             if src.is_symlink() or not src.is_file() or src.stat().st_size > 2 << 20:
                 raise ValueError(f"Bad release input {name}")
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))

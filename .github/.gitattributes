@@ -1,0 +1,2 @@
+# Keep the detached release signature byte-for-byte identical on checkout.
+*.sig binary

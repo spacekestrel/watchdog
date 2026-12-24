@@ -28,14 +28,17 @@ def main():
         }
         for step in (
             ["-m", "unittest", "discover"],
-            ["checks/terminal.py"],
-            ["checks/profiles.py", archive],
-            ["checks/release.py", archive],
-            ["checks/local.py", archive],
-            ["checks/local.py", archive, "--proxies"],
-            ["checks/gnome.py"],
+            ["tests/integration/terminal.py"],
+            ["tests/integration/profiles.py", archive],
+            ["tests/integration/release.py", archive],
+            ["tests/integration/local.py", archive],
+            ["tests/integration/local.py", archive, "--proxies"],
+            ["tests/integration/local.py", archive, "--dashboard"],
+            ["tests/integration/manual.py", archive],
+            ["tests/integration/assistant.py", archive],
+            ["tests/integration/gnome.py"],
         ):
-            if step[0] == "checks/gnome.py" and not args.gnome:
+            if step[0] == "tests/integration/gnome.py" and not args.gnome:
                 continue
             print("Running", step[0], flush=True)
             subprocess.run(
