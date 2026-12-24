@@ -1,73 +1,126 @@
 # Watchdog Desktop
 
-**Public beta** · [Download for Linux](https://github.com/spacekestrel/watchdog/releases/latest) · [Install](#install) · [Everyday controls](#everyday-controls)
+**Stop babysitting your proxy.**
 
-A Linux terminal dashboard that keeps a local Xray proxy running, checks whether traffic actually gets through, and finds a working backup when a route fails. Bring your own VLESS subscription.
+Watchdog is a Linux terminal app for Xray. Give it your VLESS subscription and point your apps at one local address. If your server stops passing traffic, Watchdog tests alternatives and switches when it finds one that works. Your apps keep the same settings.
 
-```text
- /ᐠ •ᴥ• ᐟ\   WATCHDOG                                      14:32
+[**Download the Linux beta**](https://github.com/spacekestrel/watchdog/releases/latest) · [Install](#install) · [Supported subscriptions](#providers) · [Privacy](#privacy-and-network-access)
 
- [1] Overview       [2] Servers       [3] History       [4] Settings
- ────────────────────────────────────────────────────────────────
- PT   Lisbon · main                                   ● CONNECTED
-      GRPC / REALITY                                  Session 54m
+![Watchdog in the Amber theme. Warsaw is connected, with live latency and traffic charts and three recently tested backups in Frankfurt, Amsterdam and Stockholm.](https://raw.githubusercontent.com/spacekestrel/watchdog/main/docs/overview.png)
 
- LATENCY                  176 ms    TRAFFIC            1.9 GiB 24h
- ▁▁▂▁▂▁▁▁▅▂▁▁▃▁▁▁▂▁▁▁▁▁▂▁▂▁▁▂▂▁    ↓  5.9 KiB/s     ▁▂▃▁▅▃▂▂▅▃▂▁
-                                    ↑  4.9 KiB/s     ▁▂▁▂▂▃▂▁▁▃▁▁
+*Amber theme, sample data. Press <kbd>Q</kbd> to close the dashboard. The dog stays on duty.*
 
- [H] Hop      [B] Benchmark       [D] Doctor      [?] Help   [Q] Quit
-```
+## What if Warsaw goes down?
 
-*Illustrative data.* Watchdog is a local HTTP and SOCKS5 proxy. Only applications configured to use it send traffic through it. There is no system-wide VPN, DNS enforcement or kill switch.
+In this example, Warsaw is carrying your traffic. Watchdog checked Frankfurt a minute ago. Amsterdam and Stockholm are on standby too.
+
+Even when Xray says it’s connected, pages can stop loading. By default, Watchdog sends HTTPS requests to three sites every 30 seconds. If fewer than two respond as expected, it retries and checks whether your own network is down.
+
+**If the problem is the proxy, Watchdog tests a backup before switching.** It checks the new route again after the switch and tries to restore the previous configuration if verification fails. Active calls or downloads can briefly disconnect.
+
+The three standby slots can draw from different providers. Watchdog refreshes your server list **every hour** while running. If a provider sends an empty or suspiciously short list, Watchdog keeps the last good one.
+
+## Slow connection? Race five servers.
+
+Press <kbd>H</kbd> <kbd>5</kbd> <kbd>Enter</kbd> to try five alternatives and connect to the fastest one that passes. Your current route stays active during testing. Just curious? Finish with <kbd>T</kbd> to see the results without switching.
+
+![Watchdog's Hop dialog showing five servers, the country selector, estimated time, maximum download and Test only option.](https://raw.githubusercontent.com/spacekestrel/watchdog/main/docs/hop.png)
+
+On a metered connection, try a smaller number. Speed tests can download up to 64 MiB per server.
+
+<details>
+<summary><strong>Prefer to pick a server yourself?</strong> Compare Frankfurt and Amsterdam</summary>
+
+Frankfurt passed **22 of 22** checks and had the lower delay. Amsterdam had the faster download at **75.2 Mbit/s**. You might pick Frankfurt for a video call and Amsterdam for a 10 GB download.
+
+![The Servers tab compares two providers by exit country, successful checks, download speed, delay and overall score.](https://raw.githubusercontent.com/spacekestrel/watchdog/main/docs/servers.png)
+
+Press <kbd>2</kbd>, find a server with <kbd>/</kbd>, highlight it, press <kbd>Enter</kbd> and confirm. To compare just your favorites, mark them with <kbd>Space</kbd> and press <kbd>B</kbd>.
+
+</details>
 
 ## Install
 
-Use a regular Linux desktop account with Python 3.11 or newer, OpenSSL 3+, `setpriv` from util-linux, CA certificates and a UTF-8 terminal. The home filesystem must allow executables, local sockets, file locks and atomic directory exchanges (`renameat2`). The kernel needs `/proc` and `memfd_create`. No administrator access, Python packages or system service setup is needed.
+The installer sets up Xray in your home directory. **No sudo, pip or system service required.** Tested on Ubuntu x86-64 with Python 3.11 and 3.14.
 
-1. Get `watchdog-desktop.zip` and `watchdog-desktop.zip.sig` from the [latest release](https://github.com/spacekestrel/watchdog/releases/latest). Verify them before running the installer. With an independently trusted copy of `release.pub`, the following command must succeed.
+Bring an [HTTPS VLESS subscription](#providers), Python 3.11+, OpenSSL 3+, `setpriv` from util-linux, CA certificates and a UTF-8 terminal.
 
-   ```sh
-   openssl pkeyutl -verify -rawin -pubin -inkey release.pub \
-       -in watchdog-desktop.zip -sigfile watchdog-desktop.zip.sig
-   ```
+**1. Download and verify.** Save the [installer ZIP](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop.zip) and [signature](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop.zip.sig) in a fresh directory. Verify them with a copy of [`release.pub`](https://raw.githubusercontent.com/spacekestrel/watchdog/main/release.pub) you trust independently.
 
-2. Extract into a fresh directory, then run the installer. From a trusted source checkout, run just the last line.
+```sh
+openssl pkeyutl -verify -rawin -pubin -inkey release.pub \
+  -in watchdog-desktop.zip -sigfile watchdog-desktop.zip.sig
+```
 
-   ```sh
-   python3 -m zipfile -e watchdog-desktop.zip watchdog-desktop
-   cd watchdog-desktop
-   sh install.sh
-   ```
+**2. Install after verification succeeds.** From a trusted source checkout, run just the last line.
 
-3. Give your provider a short name like `main`. Paste the private HTTPS subscription URL at the **hidden** prompt and press Enter. Add another provider if desired. Disable standby probes if your plan limits simultaneous sessions.
-4. Choose whether to start now and whether to start on desktop login. Watchdog checks prospective servers, starts the first working route and shows the addresses to use. The installer leaves browser, desktop proxy, firewall and network settings alone.
-5. In your browser or application, choose SOCKS5 at `127.0.0.1` and the port shown by `watchdog ports`. Enable remote DNS for SOCKS5 if supported. Alternatively set the displayed HTTP proxy for HTTP and HTTPS. Check that the application uses the expected exit.
+```sh
+python3 -m zipfile -e watchdog-desktop.zip watchdog-desktop
+cd watchdog-desktop
+sh install.sh
+```
 
-The installer downloads a private copy of [Xray-core](https://github.com/XTLS/Xray-core/releases/tag/v26.12.22) for your CPU. It checks the archive against the SHA-256 digest in `xray.lock` before extracting Xray. To supply the matching official Linux archive yourself, use `sh install.sh --xray-zip /path/to/Xray-linux-64.zip` on x86-64. Add `--no-setup` to postpone the wizard until the first interactive launch.
+**3. Paste your subscription URL** at the hidden prompt. The wizard finds a working route and offers to start Watchdog at login. On a single-session plan, disable standby checks.
 
-Run `~/.local/bin/watchdog` if `~/.local/bin` is outside your PATH or another command has the same name. The installer refuses to overwrite an existing launcher or application directory. It selects alternative ports when the default ones are occupied. Existing Xray installations remain separate.
+**4. Set your app’s proxy.** Run `watchdog ports` to see the addresses. Choose SOCKS5 with remote DNS if available, or use the HTTP proxy for both HTTP and HTTPS.
+
+> Watchdog only handles traffic from apps configured to use its proxy. It leaves system routing and firewall settings alone. There’s no system-wide VPN, DNS enforcement or kill switch.
+
+<details>
+<summary>Already running Xray, installing offline or using another Linux distribution?</summary>
+
+Watchdog installs to `~/.local/share/watchdog-desktop`. It refuses to overwrite an existing launcher or application directory and picks alternative ports when the default ones are busy. Run `~/.local/bin/watchdog` if `~/.local/bin` is outside your PATH or another command has the same name.
+
+The installer downloads [Xray-core](https://github.com/XTLS/Xray-core/releases/tag/v26.12.22) for your CPU and verifies its SHA-256 digest against `xray.lock`. To supply the matching official archive yourself on x86-64, use `sh install.sh --xray-zip /path/to/Xray-linux-64.zip`. Add `--no-setup` to postpone the wizard until the first interactive launch.
+
+Your home filesystem must support executables, local sockets, file locks and atomic directory exchanges (`renameat2`). The kernel needs `/proc` and `memfd_create`. Other Linux platforms and provider-specific options may need further testing.
+
+</details>
 
 ## Everyday controls
 
-Run `watchdog` in a terminal to open the dashboard. Press **?** for shortcuts. Closing the dashboard with **Q** leaves the proxy and monitor running. Use `watchdog stop` to stop both, and `watchdog start` to resume.
+Run `watchdog` to open the dashboard. Press <kbd>?</kbd> for help. Desktop alerts let you know when Watchdog switches servers, even with the dashboard closed.
 
-| Key | What it does |
+| Key | What you can do |
 | --- | --- |
-| **1** | See your route, latency, traffic and standby servers. |
-| **2** | Search with **/**, sort with **S**, highlight a server and press **Enter** to connect. |
-| **Space** | Mark several servers in the list. **B** tests them. **Enter** opens a race. |
-| **H** | Type a number, then **Enter** to try that many servers and connect to the fastest. **T** tests only. |
-| **3** | Use **← →** for activity, recent events and traffic. |
-| **4** | Manage subscriptions, view ports, configure updates, change failover rules and control services. |
-| **T** / **M** in Settings | Switch between Amber and Classic or choose Cheems, Professional or Unhinged. |
-| **D** | Run diagnostics. Press **C** to copy a report without provider links or server names. |
+| <kbd>1</kbd> Overview | Watch latency, traffic and standby checks in real time. |
+| <kbd>2</kbd> Servers | Search with `/`, sort with `S`, connect with `Enter` or mark several with `Space`. |
+| <kbd>3</kbd> History | Use `←` and `→` to see switches, recovery times and traffic. |
+| <kbd>4</kbd> Settings | Manage providers, view ports and configure backups, updates and services. |
+| <kbd>H</kbd> Hop | Type a server count. Use `C` and a country code such as `DE` to require a verified exit there. |
+| <kbd>D</kbd> Doctor | Check the setup. Press `C` to copy a report without provider links or server names. |
+| <kbd>Q</kbd> Quit | Close the dashboard. Use `watchdog stop` to stop both Xray and monitoring. |
 
-`watchdog help` gives a short overview. `watchdog help --all` lists advanced commands. For example, `watchdog hop --best 5 --preview` tests five servers without switching. Speed tests can download up to 64 MiB per server.
+In Settings, <kbd>T</kbd> switches between **Amber** and **Classic**. Press <kbd>M</kbd> to change the dog’s personality. **Cheems** is the default. **Professional** sticks to the facts. **Unhinged** has opinions about packet loss.
 
-### Providers
+<details>
+<summary>Terminal commands, alerts and startup</summary>
 
-Choose **Settings → Manage providers**, or use the following commands. Enter the URL only at the hidden prompt. Treat it as a password.
+```sh
+watchdog status
+watchdog hop --best 5 --preview
+watchdog doctor
+watchdog report
+watchdog stop
+watchdog start
+watchdog autostart on
+watchdog autostart off
+```
+
+Run `watchdog help` for a quick introduction or `watchdog help --all` for advanced commands. Desktop alerts use `notify-send` and a desktop session bus. Login startup is optional and uses XDG autostart.
+
+On GNOME, `watchdog stop --direct` can temporarily pause a matching manual proxy. This exposes your regular network address. `watchdog start` restores the saved mode if the settings still match. A plain `watchdog stop` leaves desktop proxy preferences in place.
+
+</details>
+
+## Providers
+
+Watchdog reads **HTTPS subscriptions** with one `vless://` link per line, in plain UTF-8 or Base64. It supports common TCP/RAW, WebSocket, gRPC and XHTTP configurations, including TLS and REALITY. Provider-specific options can vary. Proprietary app links, YAML and JSON feeds aren’t supported.
+
+Go to **Settings → Manage providers** to add another subscription. A provider name appears beside every server so you can tell two identically named locations apart. Treat each subscription URL like a password.
+
+<details>
+<summary>Managing subscriptions, automatic refresh and rollback</summary>
 
 ```sh
 watchdog providers list
@@ -76,41 +129,50 @@ watchdog providers replace backup
 watchdog providers remove backup
 ```
 
-- Supported feeds are HTTPS responses with one `vless://` link per line in UTF-8, either plain or Base64 encoded. Common TCP/RAW, WebSocket, gRPC and XHTTP settings are supported, including TLS and REALITY. Compatibility depends on provider options. Proprietary app links, YAML, arbitrary JSON and other protocols are outside the importer.
-- Names have 1–24 lowercase ASCII letters, digits or underscores and start with a letter or digit. There is a limit of 32 providers, 512 entries or 4 MiB per response, and 2,048 combined profiles. Provider names distinguish identical server labels.
+- Use 1–24 lowercase ASCII letters, digits or underscores for names. Start with a letter or digit. The limits are 32 providers, 512 entries or 4 MiB per response, and 2,048 combined profiles.
 - For automation, pipe a URL from a secret manager to `watchdog setup --name main --stdin` or `watchdog providers add backup --stdin`. Keep it out of command arguments and shell history.
-- While running, Watchdog refreshes the catalog hourly. A failed download, invalid profile or drop below 80% of a provider's previous count holds back the whole refresh. A changed active profile stays in use until you switch. Switch to another provider before removing the active one.
-- `watchdog refresh --dry` previews a refresh. `watchdog refresh` applies it. `watchdog refresh --rollback` restores the previous catalog. Up to five snapshots are retained by default. Editing provider accounts clears old catalog snapshots.
+- A failed download, invalid profile or drop below 80% of a provider's previous count holds back the whole refresh by default. A changed active profile stays in use until you switch. Switch to another provider before removing the active one.
+- `watchdog refresh --dry` previews a refresh. `watchdog refresh` applies it. `watchdog refresh --rollback` restores the previous catalog. Watchdog retains up to five snapshots by default. Editing provider accounts clears old catalog snapshots.
 
-### What runs in the background
+</details>
 
-Watchdog checks connectivity every 30 seconds by default. Two of three HTTPS checks must pass. If a failure persists and the local network is working, Watchdog tests alternatives before switching. If a new route fails verification, it tries to restore the previous configuration. A switch can interrupt active connections.
+<details>
+<summary>Single-session plans and unverified countries</summary>
 
-**Unverified** means traffic passed but the exit country could not be established. With the default settings no countries are blocked. A country filter on a manual hop needs a confirmed match. Geographic preferences are routing aids and cannot guarantee location or anonymity.
+Watchdog checks up to three standby servers by default. Set **Standby servers** to zero to disable routine backup checks. Manual tests and failover can still open additional sessions.
 
-Three backup slots are enabled by default. Standby probes, manual tests and failover can open additional sessions. Set **Standby servers** to zero to disable routine background backup checks. Desktop alerts use `notify-send` and a desktop session bus when available. Start at login is optional on desktops supporting XDG autostart.
+**Unverified** means the traffic checks passed but Watchdog couldn't establish the exit country. No countries are blocked by default. A country filter on a manual hop needs a confirmed match. Geographic preferences cannot guarantee location or anonymity.
 
-```sh
-watchdog status
-watchdog ports
-watchdog doctor
-watchdog report
-watchdog autostart on
-watchdog autostart off
-```
+</details>
 
-### Privacy and network access
+## Privacy and network access
 
-- The application directory is `~/.local/share/watchdog-desktop`. It includes local settings, subscription links, Xray profiles, snapshots, rollback data and SQLite history. Directory permissions restrict access to your account. Files are stored in plaintext. Keep backups private. Do not share the state folder. History defaults to 30 days.
-- Subscription requests and GitHub downloads use direct HTTPS. For connectivity checks, Watchdog contacts Google, Cloudflare and Apple through the proxy. It uses ipify to obtain the exit IP and may send that address directly to ipinfo.io for a country lookup. Those services see the requesting IP. Direct network and DNS checks help distinguish a local outage from proxy failure. Speed tests use Cloudflare.
-- By default all proxy and metrics listeners bind to loopback. Other local users on a shared machine can reach loopback ports. Use a trusted desktop. **LAN sharing is optional**. `watchdog share` enables password-protected SOCKS and HTTP on all IPv4 interfaces and prints the password. Use only on trusted networks because client-to-proxy authentication can travel in cleartext. Sharing persists across switches. `watchdog share --rotate` replaces the password. `watchdog share --disable` removes the network listeners.
-- `watchdog stop` leaves desktop proxy preferences in place. On GNOME, `watchdog stop --direct` can temporarily pause a matching manual proxy. This exposes your regular network address. `watchdog start` restores the saved mode if the settings still match.
+Watchdog stores your subscription links, Xray profiles, snapshots, rollback data, settings and history in **plaintext** under `~/.local/share/watchdog-desktop`. Directory permissions restrict access to your account. Keep backups private and never share the state folder. History defaults to 30 days.
+
+<details>
+<summary>Which sites does Watchdog contact?</summary>
+
+Subscription requests and GitHub downloads use direct HTTPS. Watchdog checks Google, Cloudflare and Apple through the proxy. It uses ipify to obtain the exit IP and may send that address directly to ipinfo.io for a country lookup. Those services see the requesting IP. Direct network and DNS checks help distinguish a local outage from proxy failure. Speed tests use Cloudflare.
+
+</details>
+
+<details>
+<summary>Local access and optional LAN sharing</summary>
+
+By default, all proxy and metrics listeners bind to loopback. Other users on a shared machine can reach loopback ports.
+
+`watchdog share` enables password-protected SOCKS and HTTP on all IPv4 interfaces and prints the password. Use only on trusted networks because client-to-proxy authentication can travel in cleartext. Sharing persists across switches. `watchdog share --rotate` replaces the password. `watchdog share --disable` removes the network listeners.
+
+</details>
 
 ## Software updates
 
-Automatic updates are enabled by default while Watchdog runs. Once a day it tries to fetch a signed ZIP from [spacekestrel/watchdog releases](https://github.com/spacekestrel/watchdog/releases/latest). The 0.x series is the public beta. An unavailable feed leaves the installed version in place.
+Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/releases/latest) daily while running. The running proxy keeps its current version until you restart it.
 
-Before activating a newer version, Watchdog checks the Ed25519 signature with its installed public key and tests the staged code, Xray and active configuration. A signed release can change the pinned Xray version. Reopen the dashboard to load new interface code. Running services keep their existing version until the next start. To apply immediately, run `watchdog stop && watchdog start` when a short interruption is convenient.
+<details>
+<summary>Check, install, pause or roll back an update</summary>
+
+The 0.x series is the public beta. Reopen the dashboard to load new interface code. Before activating a newer version, Watchdog checks the Ed25519 signature with its installed public key and tests the staged code, Xray and active configuration. A signed release can change the pinned Xray version. An unavailable feed leaves the installed version in place.
 
 | Command | Purpose |
 | --- | --- |
@@ -120,12 +182,26 @@ Before activating a newer version, Watchdog checks the Ed25519 signature with it
 | `watchdog update --auto off` | Disable daily software updates. Use `on` to re-enable. |
 | `watchdog update --rollback` | Restore the previous installed version and pause automatic updates. |
 
+Run `watchdog stop && watchdog start` to apply the installed version when a short interruption is convenient.
+
+</details>
+
 ## Troubleshooting and removal
 
-If first connection fails, run `watchdog providers list`, check the subscription format and network, then retry `watchdog setup`. Use `watchdog refresh --dry` to check for feed errors. If a port is busy at startup, resolve the conflict before retrying. Watchdog never stops another program to free a port.
+<details>
+<summary>What if my first connection fails?</summary>
 
-To remove Watchdog, first undo any proxy settings you added to your applications. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, Xray, credentials, settings and history. The downloaded ZIP and source folder remain yours.
+Check `watchdog providers list` and run `watchdog refresh --dry` to validate the subscription. Retry `watchdog setup` once the feed and network are working. If a port is busy at startup, resolve the conflict before retrying. Watchdog never stops another program to free a port.
 
-## Project status
+</details>
 
-The Watchdog license is undecided. This distribution includes no Xray executable. The installer keeps the upstream license beside the downloaded executable as `XRAY-LICENSE`. The source checkout includes test and release instructions in `RELEASING.md`.
+<details>
+<summary>How do I uninstall Watchdog?</summary>
+
+Undo any proxy settings you added to your apps. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, Xray, credentials, settings and history. The downloaded ZIP and source folder remain yours.
+
+</details>
+
+---
+
+[Testing and release instructions](https://github.com/spacekestrel/watchdog/blob/main/RELEASING.md) · The Watchdog license is undecided. The installer stores Xray's upstream license beside the downloaded executable as `XRAY-LICENSE`.
