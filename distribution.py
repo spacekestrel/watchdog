@@ -271,6 +271,20 @@ def rollback():
     if not PREVIOUS.is_symlink() or PREVIOUS.resolve().parent != VERSIONS.resolve():
         raise ValueError("No previous release available")
     dest = PREVIOUS.resolve()
+    # Older builds only understand subscription URLs in providers.json.
+    if version_number(dest.name) < (0, 2, 0) and (
+        any(
+            not isinstance(value, str)
+            for value in json.loads(policy.limited(policy.PROVIDERS, 262144)).values()
+        )
+        or any(
+            json.loads(policy.limited(path, 1024 * 1024))["outbounds"][0]["protocol"] != "vless"
+            for path in policy.PROFILES.glob("*.json")
+        )
+    ):
+        raise ValueError(
+            "The previous version supports subscriptions only. Switch to a subscription, remove local providers and run watchdog refresh before rolling back."
+        )
     verify(dest)
     (policy.STORE / "auto-off").touch(mode=0o600)
     link_release(CURRENT, dest.name)

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Validate private HTTPS VLESS subscriptions and stage atomic profile updates."""
+"""Maintain a private, atomic catalog of VLESS feeds and local proxy lists."""
 
 import argparse
 import base64
 import collections
 import ctypes
 import fcntl
+import ipaddress
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -230,10 +232,153 @@ class UnsupportedTransport(ValueError):
     pass
 
 
-def build(uri):
+# Local input is explicit. Never reinterpret subscription URLs or arbitrary
+# provider response lines as HTTP proxies.
+PROXY_SCHEMES = ("http", "https", "socks5")
+
+
+def decoded(value):
+    if re.search(r"%(?![0-9a-fA-F]{2})", value):
+        raise ValueError("Invalid escape")
+    text = up.unquote(value, errors="strict")
+    if not text or not all(c.isprintable() for c in text):
+        raise ValueError("Invalid field")
+    return text
+
+
+def proxy_host(host):
+    if not host or "%" in host:
+        raise ValueError("Invalid proxy host")
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        pass
+    host = host.encode("idna").decode("ascii").lower().rstrip(".")
+    if (
+        len(host) > 253
+        or re.fullmatch(r"[0-9.]+", host)
+        or any(
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in host.split(".")
+        )
+    ):
+        raise ValueError("Invalid proxy host")
+    return host
+
+
+def proxy_profile(uri, index):
+    parts = up.urlsplit(uri)
+    kind = parts.scheme
+    if (
+        kind not in PROXY_SCHEMES
+        or parts.path not in ("", "/")
+        or "?" in uri.partition("#")[0]
+        or parts.netloc.count("@") > 1
+        or not parts.port
+        or any(c.isspace() or not c.isprintable() for c in uri)
+    ):
+        raise ValueError("Invalid proxy address")
+    authority = parts.netloc.rsplit("@", 1)[-1]
+    if not re.fullmatch(r"(?:\[[^\]]+\]|[^:\[\]]+):[0-9]+", authority):
+        raise ValueError("Invalid proxy authority")
+    host = proxy_host(parts.hostname)
+    if host in {"localhost", "127.0.0.1", "::1", "0.0.0.0", "::"} and parts.port in policy.ports():
+        raise ValueError("The proxy points back at Watchdog")
+    settings = {"address": host, "port": parts.port, "level": 8}
+    if parts.username is not None:
+        user, password = decoded(parts.username), decoded(parts.password or "")
+        if (kind == "socks5" and max(len(user.encode()), len(password.encode())) > 255) or (
+            kind != "socks5" and ":" in user
+        ):
+            raise ValueError("Invalid credentials")
+        settings.update(user=user, **{"pass": password})
+    # Never use the authority or raw input as a display name or filename.
+    label = decoded(parts.fragment) if parts.fragment else f"{kind.upper()} {index:02d}"
+    if "@" in label or "://" in label or "#" in label or not label.strip():
+        raise ValueError("Invalid label")
+    label = policy.safe_label(label.strip())
+    stream = {"network": "tcp", "security": "none"}
+    if kind == "https":
+        # CONNECT over a verified TLS connection to the proxy itself.
+        stream.update(security="tls", tlsSettings={"serverName": host, "alpn": ["http/1.1"]})
+    cfg = base_config(label)
+    # Keep target DNS names intact and never send unsupported UDP via a direct exit.
+    cfg.pop("dns")
+    cfg["routing"] = {
+        "domainStrategy": "AsIs",
+        "rules": [
+            {"inboundTag": ["metrics_in"], "outboundTag": "metrics_out"},
+            {"network": "udp", "outboundTag": "block"},
+        ],
+    }
+    cfg["inbounds"][0]["settings"]["udp"] = False
+    cfg["outbounds"] = [
+        {
+            "protocol": "socks" if kind == "socks5" else "http",
+            "settings": settings,
+            "streamSettings": stream,
+            "tag": "proxy",
+        },
+        TAIL_OUTBOUNDS[-1],
+    ]
+    return label, cfg, True
+
+
+def local_uri(line, default_type):
+    """Expand bare host:port and host:port:user:password only with an explicit type."""
+    if "://" in line:
+        return line
+    if default_type not in PROXY_SCHEMES:
+        raise ValueError("Choose a proxy type for bare addresses")
+    match = re.fullmatch(r"(\[[^\]]+\]|[^:@/\s]+):([0-9]+)(?::([^:]+):(.+))?", line)
+    if not match:
+        raise ValueError("Invalid proxy row")
+    host, port, user, password = match.groups()
+    auth = ""
+    if user:
+        auth = up.quote(user, safe="") + ":" + up.quote(password, safe="") + "@"
+    return f"{default_type}://{auth}{host}:{port}"
+
+
+def local_profiles(text, default_type=None):
+    """Parse a complete private import before taking locks or changing any files."""
+    if not text or len(text.encode("utf-8")) > 4 << 20:
+        raise ValueError("Use a nonempty TXT file up to 4 MiB")
+    entries = []
+    seen = set()
+    for number, raw in enumerate(text.removeprefix("\ufeff").split("\n"), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if len(entries) >= 512:
+            raise ValueError("Use at most 512 proxies per list")
+        try:
+            if len(line) > 8192 or not all(c.isprintable() for c in line):
+                raise ValueError
+            uri = local_uri(line, default_type)
+            label, cfg, ok = build(uri, len(entries) + 1)
+            if not ok or not label or not cfg:
+                raise ValueError
+        except (ValueError, TypeError, KeyError, IndexError, UnicodeError):
+            raise ValueError(
+                f"Invalid proxy on line {number}. Check the scheme, address, port and credentials."
+            ) from None
+        identity = json.dumps(cfg["outbounds"][0], sort_keys=True)
+        if identity in seen:
+            raise ValueError(f"Duplicate proxy on line {number}.")
+        seen.add(identity)
+        entries.append((label, cfg))
+    if not entries:
+        raise ValueError("No proxy entries found")
+    return entries
+
+
+def build(uri, index=1):
     """Turn one subscription line into (filename-slug, config, usable)."""
     scheme, rest = uri.split("://", 1)
     scheme = scheme.lower()
+    if scheme in PROXY_SCHEMES:
+        return proxy_profile(uri, index)
     frag = ""
     if "#" in rest:
         rest, frag = rest.split("#", 1)
@@ -316,7 +461,7 @@ SNAPSHOTS = policy.STORE / "snapshots"
 
 
 def usable(cfg):
-    return cfg["outbounds"][0]["protocol"] == "vless"
+    return bool(policy.outbound_mode(cfg["outbounds"][0]))
 
 
 def identity(cfg):
@@ -326,7 +471,7 @@ def identity(cfg):
         first["protocol"],
         endpoint["address"],
         endpoint["port"],
-        first["streamSettings"]["network"],
+        policy.outbound_mode(first),
         cfg.get("remarks"),
     )
 
@@ -342,11 +487,32 @@ def load(folder):
     return result
 
 
-def plan(entries, old, percent, provider=""):
+def assign_profiles(profiles, old, provider):
+    """Preserve profile filenames and identities across list reordering."""
     table = collections.defaultdict(list)
     for name in sorted(old):
         table[identity(old[name])].append(name)
     result = {}
+    for i, label, cfg in profiles:
+        if provider:
+            cfg["remarks"] = label[: 60 - len(provider)] + " · " + provider
+        ident = identity(cfg)
+        matches = table[ident]
+        if matches:
+            name = next((n for n in matches if old[n] == cfg), matches[-1])
+            matches.remove(name)
+        else:
+            name = f"{i:02d}_{slug(label)}.json"
+            suffix = 1
+            while name in old or name in result:
+                suffix += 1
+                name = f"{i:02d}_{slug(label)}_{suffix}.json"
+        result[name] = cfg
+    return result
+
+
+def plan(entries, old, percent, provider=""):
+    profiles = []
     skipped = collections.Counter()
     invalid = 0
     if len(entries) > 512:
@@ -362,26 +528,14 @@ def plan(entries, old, percent, provider=""):
             continue
         try:
             label, cfg, _ = build(uri)
-            if provider:
-                cfg["remarks"] = label[: 60 - len(provider)] + " · " + provider
-            ident = identity(cfg)
+            profiles.append((i, label, cfg))
         except UnsupportedTransport:
             skipped["VLESS settings"] += 1
             continue
         except (ValueError, TypeError, KeyError, IndexError):
             invalid += 1
             continue
-        matches = table[ident]
-        if matches:
-            name = next((n for n in matches if old[n] == cfg), matches[-1])
-            matches.remove(name)
-        else:
-            name = f"{i:02d}_{slug(label)}.json"
-            suffix = 1
-            while name in old or name in result:
-                suffix += 1
-                name = f"{i:02d}_{slug(label)}_{suffix}.json"
-        result[name] = cfg
+    result = assign_profiles(profiles, old, provider)
     for kind, n in skipped.items():
         print(f"Skipped {n} unsupported entries ({kind})")
     before = sum(map(usable, old.values()))
@@ -434,6 +588,17 @@ def active():
 def valid_source(name, url):
     if not re.fullmatch(r"[a-z0-9][a-z0-9_]{0,23}", name):
         raise ValueError("Use 1–24 lowercase letters, digits or underscores for the provider name.")
+    if isinstance(url, dict):
+        if (
+            set(url) == {"kind", "revision"}
+            and url["kind"] in ("proxy", "txt")
+            and isinstance(url["revision"], str)
+            and re.fullmatch(r"[a-f0-9]{32}", url["revision"])
+        ):
+            return
+        raise ValueError("Invalid local source")
+    if not isinstance(url, str):
+        raise ValueError("Invalid source type")
     try:
         parts = up.urlsplit(url)
         if parts.port == 0:
@@ -462,14 +627,20 @@ def sources(folder):
     return data
 
 
-def prepare(name, entries, old, percent):
+def prepare(name, entries, old, percent, *, local=False):
     """Match filenames only within this provider. Labels remain human-readable."""
     prefix = name + "--"
     previous = {k.removeprefix(prefix): cfg for k, cfg in old.items() if k.startswith(prefix)}
-    return {prefix + k: cfg for k, cfg in plan(entries, previous, percent, name).items()}
+    if local:
+        items = assign_profiles(
+            ((i, label, cfg) for i, (label, cfg) in enumerate(entries, 1)), previous, name
+        )
+    else:
+        items = plan(entries, previous, percent, name)
+    return {prefix + k: cfg for k, cfg in items.items()}
 
 
-def refresh(args, changes=None):
+def refresh(args, changes=None, imported=None):
     """Publish provider URLs, profiles and pin metadata in one directory exchange."""
     opts = policy.settings(strict=True)["refresh"]
     base = Path(CONFIG_DIR)
@@ -504,7 +675,11 @@ def refresh(args, changes=None):
         previous = {k: v for k, v in old.items() if k != pinned}
         for name, url in providers.items():
             valid_source(name, url)
-            if changes is not None and before.get(name) == url:
+            # Local providers are snapshots. Never re-open a path or fetch their endpoints.
+            if imported is not None and name == imported[0]:
+                new.update(prepare(name, imported[1], previous, 0, local=True))
+                continue
+            if isinstance(url, dict) or (changes is not None and before.get(name) == url):
                 new.update({k: v for k, v in previous.items() if k.startswith(name + "--")})
                 continue
             print(f"Checking {name}…", flush=True)
@@ -532,9 +707,21 @@ def refresh(args, changes=None):
         f"{len(providers)} providers · {sum(map(usable, new.values()))} usable · "
         f"{len(added)} new · {len(changed)} changed · {len(removed)} removed"
     )
-    validate_profiles(new)
+    # Periodic refreshes only need to validate fresh subscription data.
+    # An explicit dry run still checks every entry, including local snapshots.
+    validate_profiles(
+        {
+            k: v
+            for k, v in new.items()
+            if args.dry
+            or args.rollback
+            or k not in old
+            or old[k] != v
+            or isinstance(providers[k.partition("--")[0]], str)
+        }
+    )
     if args.dry:
-        print("Dry run · no subscription changes")
+        print("Dry run · no profile changes")
         return
     if not (added or changed or removed or providers != before or pin != pinned):
         print("Validated · already current")
@@ -575,10 +762,11 @@ def refresh(args, changes=None):
             shutil.rmtree(stage)
 
 
-def apply(args, action=None, name=None, url=None):
+def apply(args, action=None, name=None, url=None, *, local=None):
     with (policy.STORE / "download.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         changes = None
+        imported = None
         if action:
             changes = sources(Path(CONFIG_DIR).parent)
             if action == "add":
@@ -588,6 +776,14 @@ def apply(args, action=None, name=None, url=None):
                 raise ValueError("Unknown provider")
             if action == "remove":
                 changes.pop(name)
+            elif local is not None:
+                kind, entries = local
+                if not entries:
+                    raise ValueError("No proxy entries found")
+                marker = {"kind": kind, "revision": secrets.token_hex(16)}
+                valid_source(name, marker)
+                changes[name] = marker
+                imported = (name, entries)
             else:
                 valid_source(name, url)
                 if url in changes.values():
@@ -595,7 +791,7 @@ def apply(args, action=None, name=None, url=None):
                 changes[name] = url
         outcome = "failed"
         try:
-            refresh(args, changes)
+            refresh(args, changes, imported)
             outcome = "rollback" if args.rollback else "validated"
         finally:
             if not args.dry:

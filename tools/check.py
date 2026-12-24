@@ -32,6 +32,7 @@ def main():
             ["checks/profiles.py", archive],
             ["checks/release.py", archive],
             ["checks/local.py", archive],
+            ["checks/local.py", archive, "--proxies"],
             ["checks/gnome.py"],
         ):
             if step[0] == "checks/gnome.py" and not args.gnome:

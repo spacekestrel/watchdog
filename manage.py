@@ -28,7 +28,10 @@ def smoke():
     cfg = r["build"](
         "vless://c81e728d-9d4c-4f63-af06-7f89cc14862c@example.invalid:443?security=tls&type=tcp"
     )[1]
-    r["validate_profiles"]({"example": cfg})
+    samples = r["local_profiles"](
+        "\n".join(f"{kind}://example.invalid:8443" for kind in r["PROXY_SCHEMES"])
+    )
+    r["validate_profiles"]({"example": cfg, **dict(samples)})
     runpy.run_path(str(LIB / "xray-watchdog.py"))
 
 
@@ -91,8 +94,37 @@ def update(args):
                 )
 
 
+class PrivateParser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse reprints unexpected values, which may contain a pasted password.
+        self.print_usage(sys.stderr)
+        self.exit(
+            2,
+            "Invalid options. Use --help for syntax and enter credentials only at the hidden prompt or via a pipe.\n",
+        )
+
+
+def source_options(parser):
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--proxy", action="store_true", help="Prompt for a single proxy address")
+    source.add_argument(
+        "--file", metavar="PATH", help="Import a TXT snapshot or use - to read a list from a pipe"
+    )
+    parser.add_argument(
+        "--stdin",
+        action="store_true",
+        help="Read one subscription URL or --proxy address from a pipe",
+    )
+    parser.add_argument(
+        "--type",
+        choices=("http", "https", "socks5"),
+        dest="default_type",
+        help="Protocol for bare host:port entries, optionally with :user:password",
+    )
+
+
 def parser():
-    p = argparse.ArgumentParser(prog="watchdog", allow_abbrev=False)
+    p = PrivateParser(prog="watchdog", allow_abbrev=False)
     sub = p.add_subparsers(dest="command", required=True)
     install = sub.add_parser("install")
     install.add_argument(
@@ -100,12 +132,12 @@ def parser():
     )
     install.add_argument("--no-setup", action="store_true")
     setup = sub.add_parser("setup")
-    setup.add_argument("--name", help="Name for a new subscription")
-    setup.add_argument("--stdin", action="store_true", help="Read its secret URL from a pipe")
+    setup.add_argument("--name", help="Name for a new provider")
+    source_options(setup)
     feeds = sub.add_parser("providers")
     feeds.add_argument("action", nargs="?", choices=("add", "list", "replace", "remove"))
     feeds.add_argument("name", nargs="?")
-    feeds.add_argument("--stdin", action="store_true", help="Read its secret URL from a pipe")
+    source_options(feeds)
     sub.add_parser("autostart").add_argument("state", choices=("on", "off"))
     group = sub.add_parser("update").add_mutually_exclusive_group()
     group.add_argument("--check", action="store_true")
@@ -133,17 +165,23 @@ def dispatch(argv):
         )
         if not args.no_setup and sys.stdin.isatty() and sys.stdout.isatty():
             return subprocess.call([str(dist.BOOT)])
-        print("Run watchdog to add your first subscription.")
+        print("Run watchdog to add your first provider.")
         return
     dist.require_install()
-    if args.command == "setup":
-        if args.stdin and not args.name:
-            raise ValueError("Choose a provider name with --name")
-        return onboard.setup(args.name, args.stdin)
-    if args.command == "providers":
+    if args.command in ("setup", "providers"):
+        if args.stdin and args.file is not None:
+            raise ValueError("Use --file - to read a TXT list from a pipe")
+        options = dict(proxy=args.proxy, file=args.file, default_type=args.default_type)
+        explicit = bool(args.stdin or args.proxy or args.file is not None or args.default_type)
+        if args.command == "setup":
+            if explicit and not args.name:
+                raise ValueError("Choose a provider name with --name")
+            return onboard.setup(args.name, args.stdin, **options)
         if args.action is None:
+            if explicit:
+                raise ValueError("Use providers add NAME or providers replace NAME")
             return onboard.menu()
-        return onboard.providers(args.action, args.name, args.stdin)
+        return onboard.providers(args.action, args.name, args.stdin, **options)
     if args.command == "ports":
         return onboard.ports()
     if args.command == "version":

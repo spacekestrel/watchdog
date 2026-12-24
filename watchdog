@@ -1103,7 +1103,7 @@ def cmd_help(args):
         header("Desktop   ·   quick start")
         for command, desc in [
             ("watchdog", "Open the live dashboard"),
-            ("watchdog providers", "Manage private subscriptions"),
+            ("watchdog providers", "Manage subscriptions and proxies"),
             ("watchdog hop", "Switch to another working server"),
             ("watchdog start", "Start Xray and monitoring"),
             ("watchdog stop", "Stop Xray and monitoring"),
@@ -1140,7 +1140,9 @@ def cmd_help(args):
             "Installation",
             [
                 ("setup", "Connect the first working profile"),
-                ("providers", "List, add, replace or remove feeds"),
+                ("providers", "Manage subscriptions and proxies"),
+                ("providers add NAME --proxy", "Add a private proxy"),
+                ("providers add NAME --file FILE", "Import a TXT proxy list"),
                 ("ports", "Show local proxy addresses"),
                 ("update", "Check for and install signed releases"),
                 ("autostart on|off", "Start on desktop login"),

@@ -42,6 +42,8 @@ class Reply(http.server.BaseHTTPRequestHandler):
             code, body = 204, b""
         elif self.path == "/success":
             body = b"<body>Success</body>"
+        elif self.path == "/speed":
+            body = b"x" * 65536
         elif self.path == "/ip":
             body = b"192.0.2.1"
         elif self.path == "/192.0.2.1/json":
@@ -56,6 +58,18 @@ class Reply(http.server.BaseHTTPRequestHandler):
 
 def fixture_code(source, port):
     """Change destinations in the test copy, never in the release tree."""
+    # The pinned Xray uses its own root pool. Trust this ephemeral CA only
+    # inside the disposable copy, leaving hostname and chain verification on.
+    script = source / "xray-refresh.py"
+    original = script.read_text()
+    modified = original.replace(
+        '"serverName": host,',
+        '"serverName": host, "certificates": '
+        + repr([{"usage": "verify", "certificateFile": str(source.parent / "cert.pem")}])
+        + ",",
+    )
+    assert original != modified
+    script.write_text(modified)
     with socket.socket() as first, socket.socket() as second:
         first.bind(("127.0.0.1", 0))
         second.bind(("127.0.0.1", 0))
@@ -70,6 +84,7 @@ def fixture_code(source, port):
             "www.gstatic.com/generate_204": "127.0.0.1/first204",
             "cp.cloudflare.com/generate_204": "127.0.0.1/second204",
             "captive.apple.com/hotspot-detect.html": "127.0.0.1/success",
+            "speed.cloudflare.com/__down?bytes=67108864": "127.0.0.1/speed",
             "api.ipify.org": "127.0.0.1/ip",
             "https://ipinfo.io/": f"https://127.0.0.1:{port}/",
             'HTTPSConnection("ipinfo.io",': 'HTTPSConnection("127.0.0.1",' + str(port) + ",",
@@ -81,10 +96,11 @@ def fixture_code(source, port):
         }.items():
             text = text.replace(old, new)
         assert "https://www." not in text and "ipinfo.io" not in text and "0.0.0.0" not in text
+        assert "speed.cloudflare.com" not in text
         p.write_text(text)
 
 
-def wizard(boot, home, env, secret, call):
+def wizard(boot, home, env, secret, call, *, single=False):
     """Drive the first launch, including a real hidden terminal input."""
     master, slave = pty.openpty()
     termios.tcsetwinsize(slave, (40, 135))
@@ -117,7 +133,12 @@ def wizard(boot, home, env, secret, call):
         try:
             for prompt, answer in [
                 ("Short provider name", "one"),
-                ("URL (hidden)", secret),
+                ("Source [S]", "p" if single else "s"),
+                *(
+                    [("URLs only", ""), ("Proxy address (hidden)", secret)]
+                    if single
+                    else [("URL (hidden)", secret)]
+                ),
                 ("Add another", "n"),
                 ("Disable standby", "y"),
                 ("Start Watchdog now", "y"),
@@ -142,7 +163,7 @@ def wizard(boot, home, env, secret, call):
         os.close(master)
 
 
-def run(work, archive):
+def run(work, archive, proxies=False):
     home = work / "tester home"
     home.mkdir()
     source = work / "release"
@@ -216,6 +237,7 @@ def run(work, archive):
         )
         output = p.stdout + p.stderr
         assert "secret-one" not in output and "secret-two" not in output and UUID not in output
+        assert "private-user" not in output and "proxy-secret" not in output
         assert p.returncode == rc and "Traceback" not in output, (
             args,
             p.returncode,
@@ -261,10 +283,11 @@ def run(work, archive):
             ],
         }
 
-        def start_provider(listener):
-            cfg["inbounds"][0]["port"] = listener
+        def start_provider(listener, inbounds=None):
+            if inbounds is None:
+                cfg["inbounds"][0]["port"] = listener
             configuration = work / f"fixture-{listener}.json"
-            configuration.write_text(json.dumps(cfg))
+            configuration.write_text(json.dumps(dict(cfg, inbounds=inbounds or cfg["inbounds"])))
             process = stack.enter_context(
                 subprocess.Popen(
                     [root / "current/xray", "run", "-config", configuration],
@@ -285,6 +308,18 @@ def run(work, archive):
                 subprocess.run([boot, "stop"], env=env, cwd=work, capture_output=True, timeout=30)
 
         stack.callback(shutdown)
+        if proxies:
+            from proxy_pool import exercise
+
+            return exercise(
+                work,
+                state,
+                call,
+                start_provider,
+                proxy,
+                url,
+                lambda uri: wizard(boot, home, env, uri, call, single=True),
+            )
         wizard(boot, home, env, url + "secret-one", call)
         assert proxy.poll() is None
         print("Installed in a fresh home and connected through a local VLESS server", flush=True)
@@ -365,4 +400,4 @@ def run(work, archive):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        run(Path(tmp), Path(sys.argv[1]).resolve())
+        run(Path(tmp), Path(sys.argv[1]).resolve(), "--proxies" in sys.argv)

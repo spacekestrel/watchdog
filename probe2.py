@@ -132,8 +132,8 @@ class Client:
 def sidecar(path, guard=contextlib.nullcontext):
     data = json.loads(policy.limited(path, 1024 * 1024))
     out = data["outbounds"][0]
-    if out.get("protocol") != "vless":
-        raise ValueError("not VLESS")
+    if not policy.outbound_mode(out):
+        raise ValueError("Unsupported outbound")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]

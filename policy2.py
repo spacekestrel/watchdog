@@ -122,6 +122,20 @@ def as_toml(opts):
     )
 
 
+def outbound_mode(out):
+    """The same allowlist drives the catalog, monitor, trial process and dashboard."""
+    protocol = out.get("protocol")
+    stream = out.get("streamSettings", {})
+    if protocol == "vless":
+        return stream.get("network", "tcp")
+    security = stream.get("security", "none")
+    if protocol == "http" and security in ("none", "tls"):
+        return "https" if security == "tls" else "http"
+    if protocol == "socks" and security == "none":
+        return "socks5"
+    return None
+
+
 def fingerprint(path):
     return hashlib.sha256(limited(path, 1024 * 1024)).hexdigest()[:24]
 

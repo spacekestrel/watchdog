@@ -1,4 +1,4 @@
-"""Validate generated VLESS profiles using the official, pinned Xray parser only."""
+"""Validate generated upstream profiles using the official, pinned Xray parser only."""
 
 import base64
 import hashlib
@@ -39,7 +39,15 @@ def check(archive):
             print("Validating", transport, flush=True)
             cfg = catalog["build"](base + query)[1]
             catalog["validate_profiles"]({transport: cfg})
-        print("All five profiles accepted by the pinned Xray parser")
+        samples = "\n".join(
+            f"{scheme}://{auth}example.invalid:8443"
+            for scheme in ("http", "https", "socks5")
+            for auth in ("", "user:pass%3Aword@")
+        )
+        proxies = dict(catalog["local_profiles"](samples))
+        assert len(proxies) == 6
+        catalog["validate_profiles"](proxies)
+        print("All five VLESS and six proxy profiles accepted by the pinned Xray parser")
 
 
 if __name__ == "__main__":

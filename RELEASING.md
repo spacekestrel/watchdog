@@ -15,7 +15,7 @@ curl --fail --location --proto '=https' --proto-redir '=https' \
 python3 -IB tools/check.py dist/Xray-linux-64.zip
 ```
 
-The suite runs the Python unit tests, terminal controls and resize tests, Xray parser checks, installer collision checks, signed upgrade and rollback tests, and an end-to-end outage drill. The latter runs two temporary VLESS servers and a private HTTPS endpoint. It redirects the test copy's probes to loopback, uses a disposable home and disables software downloads. The signing test substitutes a local feed and disposable publisher key.
+The suite runs the Python unit tests, terminal controls and resize tests, Xray parser checks, installer collision checks, signed upgrade and rollback tests, and two end-to-end outage drills. The fixture runs temporary VLESS, HTTP CONNECT, HTTPS and SOCKS5 servers. It checks hidden input, TXT snapshots, authenticated and anonymous connections, mixed benchmarks, failed authentication, invalid certificates and automatic recovery across protocols. It redirects the test copy's probes to loopback, uses a disposable home and disables software downloads. The signing test substitutes a local feed and disposable publisher key.
 
 Add `--gnome` to test GNOME integration on a machine with `/usr/bin/gsettings`, desktop schemas and PyGObject for `/usr/bin/python3`. It uses a private GSettings backend. To run just the offline Python unit tests, use `HOME="$(mktemp -d)" python3 -B -m unittest discover`.
 
@@ -28,7 +28,7 @@ ruff check *.py watchdog tools/*.py checks/*.py
 
 ## Build and sign
 
-1. Start the public beta at `0.1.0`. Use `0.1.1` for fixes, `0.2.0` for new features, and `1.0.0` for the first stable release. After 1.0, bump the major version for incompatible changes. Provider refreshes and server switches leave the software version alone. Never reuse a published version with different files.
+1. During the public beta, use patch versions for fixes (e.g. `0.2.1`), minor versions for new features (e.g. `0.3.0`), and `1.0.0` for the first stable release. After 1.0, bump the major version for incompatible changes. Provider refreshes and server switches leave the software version alone. Never reuse a published version with different files.
 2. Review `distribution.PROGRAM`. The signed ZIP contains only that allowlist plus `install.sh` and `README.md`. Older updaters extract their own allowlist. If a new file becomes mandatory, maintain a compatible bootstrap for users skipping intermediate versions.
 3. Review any change to `xray.lock` against the [official Xray releases](https://github.com/XTLS/Xray-core/releases). Match the release tag, asset names and SHA-256 digests, including architecture suffixes in `distribution.MACHINES`. Re-run the parser and connection checks before signing.
 4. Sign from a trusted checkout. Use the existing Ed25519 key matching `release.pub`. Keep it outside the checkout with mode `0600` and maintain a separate private backup. Anyone with this key could sign code for installed clients. The builder verifies the signature before writing the release files.

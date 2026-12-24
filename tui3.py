@@ -54,7 +54,7 @@ FIELDS = [
         "providers",
         "providers",
         "Manage providers",
-        "List, add, replace or remove subscription URLs privately.",
+        "Manage subscriptions, single proxies and TXT lists.",
     ),
     ("providers", "ports", "Local proxy ports", "See the HTTP and SOCKS addresses for your apps."),
     (
@@ -80,13 +80,13 @@ FIELDS = [
         "subscription",
         "dry",
         "Check for updates",
-        "Fetch and validate without changing any profiles.",
+        "Check subscriptions and saved proxies without saving changes.",
     ),
     (
         "subscription",
         "refresh",
         "Update profiles",
-        "Validate, save a snapshot and apply provider changes.",
+        "Refresh subscriptions. Replace TXT lists in Manage providers.",
     ),
     (
         "subscription",

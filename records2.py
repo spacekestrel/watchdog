@@ -94,9 +94,9 @@ def inventory(wd):
         try:
             cfg = wd.read_config(path)
             out = cfg["outbounds"][0]
-            if out.get("protocol") != "vless":
+            transport = policy.outbound_mode(out)
+            if not transport:
                 continue
-            transport = out["streamSettings"]["network"]
             host = out["settings"]["address"]
             items[path] = dict(
                 id=policy.fingerprint(path),

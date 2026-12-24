@@ -2,9 +2,9 @@
 
 **Stop babysitting your proxy.**
 
-Watchdog is a Linux terminal app for Xray. Give it your VLESS subscription and point your apps at one local address. If your server stops passing traffic, Watchdog tests alternatives and switches when it finds one that works. Your apps keep the same settings.
+Watchdog is a Linux terminal app for Xray. Give it a VLESS subscription, an HTTP, HTTPS or SOCKS5 proxy, or a mix of all four. Point your apps at one local address. If your server stops passing traffic, Watchdog tests alternatives and switches when it finds one that works. Your apps keep the same settings.
 
-[**Download the Linux beta**](https://github.com/spacekestrel/watchdog/releases/latest) · [Install](#install) · [Supported subscriptions](#providers) · [Privacy](#privacy-and-network-access)
+[**Download the Linux beta**](https://github.com/spacekestrel/watchdog/releases/latest) · [Install](#install) · [Proxies and subscriptions](#providers) · [Privacy](#privacy-and-network-access)
 
 ![Watchdog in the Amber theme. Warsaw is connected, with live latency and traffic charts and three recently tested backups in Frankfurt, Amsterdam and Stockholm.](https://raw.githubusercontent.com/spacekestrel/watchdog/main/docs/overview.png)
 
@@ -20,7 +20,7 @@ Even when Xray says it’s connected, pages can stop loading. By default, Watchd
 
 **If the problem is the proxy, Watchdog tests a backup before switching.** It checks the new route again after the switch and tries to restore the previous configuration if verification fails. Active calls or downloads can briefly disconnect.
 
-The three standby slots can draw from different providers. Watchdog refreshes your server list **every hour** while running. If a provider sends an empty or suspiciously short list, Watchdog keeps the last good one.
+The three standby slots can draw from different providers. A SOCKS5 proxy can cover for a failed VLESS server and vice versa. Watchdog refreshes **subscriptions every hour** while running. Proxies you paste or import from TXT stay as you entered them. If a provider sends an empty or suspiciously short list, Watchdog keeps the last good one.
 
 ## Slow connection? Race five servers.
 
@@ -45,7 +45,7 @@ Press <kbd>2</kbd>, find a server with <kbd>/</kbd>, highlight it, press <kbd>En
 
 The installer sets up Xray in your home directory. **No sudo, pip or system service required.** Tested on Ubuntu x86-64 with Python 3.11 and 3.14.
 
-Bring an [HTTPS VLESS subscription](#providers), Python 3.11+, OpenSSL 3+, `setpriv` from util-linux, CA certificates and a UTF-8 terminal.
+Bring [one or more working proxies or a subscription](#providers), Python 3.11+, OpenSSL 3+, `setpriv` from util-linux, CA certificates and a UTF-8 terminal.
 
 **1. Download and verify.** Save the [installer ZIP](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop.zip) and [signature](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop.zip.sig) in a fresh directory. Verify them with a copy of [`release.pub`](https://raw.githubusercontent.com/spacekestrel/watchdog/main/release.pub) you trust independently.
 
@@ -62,7 +62,7 @@ cd watchdog-desktop
 sh install.sh
 ```
 
-**3. Paste your subscription URL** at the hidden prompt. The wizard finds a working route and offers to start Watchdog at login. On a single-session plan, disable standby checks.
+**3. Choose your source.** Paste a subscription or a single proxy at the hidden prompt, or give the wizard a TXT file path. The wizard finds a working route and offers to start Watchdog at login. On a single-session plan, disable standby checks.
 
 **4. Set your app’s proxy.** Run `watchdog ports` to see the addresses. Choose SOCKS5 with remote DNS if available, or use the HTTP proxy for both HTTP and HTTPS.
 
@@ -117,12 +117,48 @@ On GNOME, `watchdog stop --direct` can temporarily pause a matching manual proxy
 
 ## Providers
 
-Watchdog reads **HTTPS subscriptions** with one `vless://` link per line, in plain UTF-8 or Base64. It supports common TCP/RAW, WebSocket, gRPC and XHTTP configurations, including TLS and REALITY. Provider-specific options can vary. Proprietary app links, YAML and JSON feeds aren’t supported.
+Open **Settings → Manage providers → Add**. Give the source a short name like `home`. You’ll see that name beside each server in the dashboard. The wizard asks which kind of source you’re adding because both subscriptions and individual proxies can begin with `https://`.
 
-Go to **Settings → Manage providers** to add another subscription. A provider name appears beside every server so you can tell two identically named locations apart. Treat each subscription URL like a password.
+| Choose | What to provide | How it updates |
+| --- | --- | --- |
+| **S** · Subscription | Private HTTPS URL for a VLESS feed | Refreshes hourly |
+| **P** · Single proxy | One HTTP, HTTPS or SOCKS5 address, with optional username and password | Replace it when details change |
+| **F** · TXT file | A local UTF-8 list, one address per line. You can mix proxy types and `vless://` links. | Imports once. Replace the list to pick up edits. |
+
+**Example TXT file** with fictional addresses. Leave the default protocol blank for a list like this.
+
+```text
+# One address per line
+http://proxy.example:8080#Office
+https://alice:p%40ssword@secure.example:443#Frankfurt
+socks5://[2001:db8::1]:1080#Backup
+```
+
+The port is required for regular proxies. Add `#Name` if you want a recognizable label. Labels are visible, so keep secrets out of them. In URLs, encode special characters in usernames and passwords, such as `%40` for `@`, `%23` for `#` and `%25` for `%`. A blank line or a line beginning with `#` is ignored. A malformed or duplicate entry rejects the whole import and reports the line number.
+
+**Got a list of `host:port` or `host:port:user:password` rows?** Choose HTTP, HTTPS or SOCKS5 when asked about bare addresses. These rows use literal credentials. Lines with their own scheme keep it.
+
+**Choose a proxy you trust.** Regular proxy profiles carry TCP only. HTTP proxies must support CONNECT. [HTTPS](https://xtls.github.io/en/config/transports/tls.html) verifies the proxy certificate and encrypts the connection to it. Plain [HTTP](https://xtls.github.io/en/config/outbounds/http.html) and [SOCKS5](https://xtls.github.io/en/config/outbounds/socks.html) can expose login details on the way to the proxy. The destination site’s HTTPS connection is separate.
 
 <details>
-<summary>Managing subscriptions, automatic refresh and rollback</summary>
+<summary>Adding proxies from the command line</summary>
+
+```sh
+watchdog providers add office --proxy
+watchdog providers add pool --file proxies.txt
+watchdog providers replace pool --file updated.txt --type socks5
+```
+
+Use `watchdog setup --name main --file proxies.txt` for your first connection. For a secret manager, pipe a single address to `watchdog providers add office --proxy --stdin` or a list to `watchdog providers add pool --file -`. Keep private addresses out of command arguments and shell history.
+
+Watchdog copies the profiles into private storage. It never needs the original file again. Protect that file yourself. To switch now, open **Servers**, highlight a server, press **Enter** and confirm.
+
+</details>
+
+<details>
+<summary>VLESS subscriptions, automatic refresh and rollback</summary>
+
+Watchdog reads HTTPS feeds with one `vless://` link per line in plain UTF-8 or Base64. Common TCP/RAW, WebSocket, gRPC and XHTTP settings are supported, including TLS and REALITY. Provider-specific options can vary. Watchdog skips other protocols in remote feeds. Import regular proxies locally. Proprietary app links, YAML and JSON feeds aren’t supported.
 
 ```sh
 watchdog providers list
@@ -131,8 +167,8 @@ watchdog providers replace backup
 watchdog providers remove backup
 ```
 
-- Use 1–24 lowercase ASCII letters, digits or underscores for names. Start with a letter or digit. The limits are 32 providers, 512 entries or 4 MiB per response, and 2,048 combined profiles.
-- For automation, pipe a URL from a secret manager to `watchdog setup --name main --stdin` or `watchdog providers add backup --stdin`. Keep it out of command arguments and shell history.
+- Use 1–24 lowercase ASCII letters, digits or underscores for names. Start with a letter or digit. The limits are 32 providers, 512 entries and 4 MiB per list, and 2,048 combined profiles.
+- For automation, pipe a private subscription URL from a secret manager to `watchdog setup --name main --stdin` or `watchdog providers add backup --stdin`. Keep it out of command arguments and shell history.
 - A failed download, invalid profile or drop below 80% of a provider's previous count holds back the whole refresh by default. A changed active profile stays in use until you switch. Switch to another provider before removing the active one.
 - `watchdog refresh --dry` previews a refresh. `watchdog refresh` applies it. `watchdog refresh --rollback` restores the previous catalog. Watchdog retains up to five snapshots by default. Editing provider accounts clears old catalog snapshots.
 
@@ -149,7 +185,7 @@ Watchdog checks up to three standby servers by default. Set **Standby servers** 
 
 ## Privacy and network access
 
-Watchdog stores your subscription links, Xray profiles, snapshots, rollback data, settings and history in **plaintext** under `~/.local/share/watchdog-desktop`. Directory permissions restrict access to your account. Keep backups private and never share the state folder. History defaults to 30 days.
+Watchdog stores your subscription links, proxy usernames and passwords, Xray profiles, snapshots, rollback data, settings and history in **plaintext** under `~/.local/share/watchdog-desktop`. Directory permissions restrict access to your account. Keep backups private and never share the state folder. History defaults to 30 days.
 
 <details>
 <summary>Which sites does Watchdog contact?</summary>
@@ -169,7 +205,7 @@ By default, all proxy and metrics listeners bind to loopback. Other users on a s
 
 ## Software updates
 
-Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/releases/latest) daily while running. The running proxy keeps its current version until you restart it.
+Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/releases/latest) daily while running. The running proxy keeps its current version until you restart it. **Upgrading from 0.1.0?** Run `watchdog update` and then `watchdog stop && watchdog start` before adding regular proxies. This briefly interrupts traffic. Your subscriptions and settings stay in place.
 
 <details>
 <summary>Check, install, pause or roll back an update</summary>
@@ -184,7 +220,7 @@ The 0.x series is the public beta. Reopen the dashboard to load new interface co
 | `watchdog update --auto off` | Disable daily software updates. Use `on` to re-enable. |
 | `watchdog update --rollback` | Restore the previous installed version and pause automatic updates. |
 
-Run `watchdog stop && watchdog start` to apply the installed version when a short interruption is convenient.
+To roll back to the subscription-only 0.1.0 release, switch to a subscription, remove local providers and run `watchdog refresh` first.
 
 </details>
 
@@ -193,7 +229,7 @@ Run `watchdog stop && watchdog start` to apply the installed version when a shor
 <details>
 <summary>What if my first connection fails?</summary>
 
-Check `watchdog providers list` and run `watchdog refresh --dry` to validate the subscription. Retry `watchdog setup` once the feed and network are working. If a port is busy at startup, resolve the conflict before retrying. Watchdog never stops another program to free a port.
+Check `watchdog providers list` and run `watchdog refresh --dry` to validate the saved profiles and check subscriptions. For regular proxies, confirm the protocol, credentials and port. For HTTPS, use the hostname on the certificate. Retry `watchdog setup` once the source and network are working. If a port is busy at startup, resolve the conflict before retrying. Watchdog never stops another program to free a port.
 
 </details>
 
