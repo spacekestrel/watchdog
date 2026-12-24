@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Offline v2 integration checks. All catalogs, subscriptions and databases are disposable."""
 
 import contextlib

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Local Watchdog personality. Nothing here selects or changes a route."""
 
 import random

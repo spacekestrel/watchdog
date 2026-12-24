@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Run all desktop checks with a temporary home and a local, pinned Xray ZIP."""
 
 import argparse

@@ -217,4 +217,6 @@ Undo any proxy settings you added to your apps. Close the dashboard and run `wat
 
 ---
 
-[Testing and release instructions](https://github.com/spacekestrel/watchdog/blob/main/docs/releasing.md) · The Watchdog license is undecided. The installer stores Xray's upstream license beside the downloaded executable as `XRAY-LICENSE`.
+[Testing and release instructions](https://github.com/spacekestrel/watchdog/blob/main/docs/releasing.md) · [Mozilla Public License 2.0](../LICENSE) · [Artwork and third-party notices](../NOTICE.md)
+
+The installer stores Xray's upstream license beside the downloaded executable as `XRAY-LICENSE`.

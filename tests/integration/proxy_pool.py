@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Real upstream proxy tests called by tests/integration/local.py --proxies."""
 
 import contextlib

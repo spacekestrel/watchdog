@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Loopback-only acceptance test. Pass an official Linux Xray ZIP as the argument.
 
 A disposable desktop copy uses local addresses for every probe, including IP

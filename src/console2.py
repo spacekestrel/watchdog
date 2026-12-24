@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Command-line reports and non-interactive Watchdog views. Reports use fixed, non-identifying fields."""
 
 import collections

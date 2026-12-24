@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Exercise a signed release cycle with disposable keys and an offline test feed."""
 
 import hashlib
@@ -125,6 +126,8 @@ def run(work, archive):
     build(newer)
     assert newer in update("--scheduled")
     assert newer in call(boot, "version")
+    for name in ("LICENSE", "NOTICE.md"):
+        assert (root / "current" / name).read_bytes() == (SOURCE / name).read_bytes()
     assert original == cfg.read_bytes()
     assert binary == hashlib.sha256((root / "current/xray").read_bytes()).digest()
     assert json.loads((root / "state/update-status.json").read_text())["result"] == "checked"
@@ -155,8 +158,8 @@ def run(work, archive):
     call("sh", source / "install.sh", "--no-setup", "--xray-zip", archive)
     assert "--manual" in call(boot, "setup", "--help")
     assert "--metered" in call(boot, "providers", "--help")
-    for name in dist.PROGRAM:
-        path = dist.program_file(name).relative_to(SOURCE)
+    for name in (*dist.PROGRAM, *dist.NOTICES):
+        path = dist.program_file(name).relative_to(SOURCE) if name in dist.PROGRAM else name
         assert (root / "current" / name).read_bytes() == (source / path).read_bytes(), name
     assert not (root / "current/docs").exists()
     call(boot, "uninstall", "--yes")

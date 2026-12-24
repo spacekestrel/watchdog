@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Run dashboard jobs outside the drawing loop, using the existing Watchdog commands."""
 
 import argparse

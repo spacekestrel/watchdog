@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Offline hop regression checks. A fake deploy records every live change."""
 
 import argparse

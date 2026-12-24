@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """The isolated dashboard importer never contacts a real provider."""
 
 import contextlib

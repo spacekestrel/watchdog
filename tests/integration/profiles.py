@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Validate generated upstream profiles using the official, pinned Xray parser only."""
 
 import base64

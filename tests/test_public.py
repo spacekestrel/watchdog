@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Public distribution behavior. All accounts, files and services are synthetic."""
 
 import base64

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Run the unmodified watchdog CLI with private GNOME settings and fake service commands."""
 
 import os

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """Monitor the local proxy and rotate through verified alternatives."""
 
 import collections

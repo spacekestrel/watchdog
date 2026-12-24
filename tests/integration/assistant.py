@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Temporary desktop, local Xray, mock Ollama HTTP API and a real stdio client."""
 
 import contextlib

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Private first-run and provider management in an ordinary (echo-safe) terminal."""
 
 import argparse

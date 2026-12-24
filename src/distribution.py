@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Install immutable per-user releases. Verify every download before running code."""
 
 import fcntl
@@ -41,6 +42,8 @@ AUTOSTART = (
     Path(os.environ.get("XDG_CONFIG_HOME") or policy.HOME / ".config")
     / "autostart/watchdog-desktop.desktop"
 )
+# Old updaters copy only PROGRAM. Keep the notices independent of the runtime.
+NOTICES = ("LICENSE", "NOTICE.md")
 PROGRAM = (
     "VERSION",
     "launch",
@@ -250,7 +253,9 @@ def check_signature(data, signature):
 
 def unpack(data, stage):
     with zipfile.ZipFile(io.BytesIO(data)) as package:
-        for name in PROGRAM:
+        # A check for updates can still receive a signed archive from before MPL.
+        notices = [name for name in NOTICES if name in package.namelist()]
+        for name in (*PROGRAM, *notices):
             if package.getinfo(name).file_size > 2 << 20:
                 raise ValueError("Invalid Watchdog archive")
             (stage / name).write_bytes(package.read(name))
@@ -695,6 +700,9 @@ def install(archive=None):
         stage.mkdir(mode=0o700)
         for name in PROGRAM:
             shutil.copyfile(program_file(name), stage / name)
+        for name in NOTICES:
+            if (PROJECT / name).is_file():
+                shutil.copyfile(PROJECT / name, stage / name)
         for name in ("watchdog", "launch"):
             (stage / name).chmod(0o700)
         activate(stage, archive)

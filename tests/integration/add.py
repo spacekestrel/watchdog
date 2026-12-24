@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Drive the real Servers → Add proxy dialog on an isolated pseudo-terminal."""
 
 import json

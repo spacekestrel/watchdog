@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """Maintain a private, atomic catalog of VLESS feeds and local proxy lists."""
 
 import argparse

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Build the reproducible Linux installer and sign it with an offline Ed25519 key."""
 
 import argparse
@@ -14,8 +15,9 @@ SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE / "src"))
 import distribution as dist
 
-# Ship the illustrated guides for offline installs. Only PROGRAM goes into the runtime.
+# The offline guides stay in the archive alongside the installer.
 EXTRAS = (
+    *dist.NOTICES,
     "install.sh",
     "README.md",
     "docs/manual-setup.md",

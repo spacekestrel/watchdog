@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Exercise the application menu, quick setup and GNOME actions in a disposable session."""
 
 import json

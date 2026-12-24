@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Assistant tests use disposable homes. No actual provider, model or client settings."""
 
 import contextlib

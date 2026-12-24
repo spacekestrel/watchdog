@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Simulated observations, reports and worker events. No network or real preferences."""
 
 import json

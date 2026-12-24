@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Manual proxy entry and the examples in the offline setup guides."""
 
 import contextlib

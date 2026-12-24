@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Login-session observer. It never writes live Xray configuration or restarts services."""
 
 import concurrent.futures

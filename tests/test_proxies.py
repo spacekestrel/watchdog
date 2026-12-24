@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Offline upstream catalog tests. All accounts, addresses and providers are synthetic."""
 
 import contextlib

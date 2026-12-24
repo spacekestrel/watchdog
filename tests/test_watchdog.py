@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Offline regression tests. All switches use temporary files and fake restarts."""
 
 import importlib.util

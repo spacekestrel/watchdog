@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Pseudo-terminal integration check using a temporary catalog and simulated Xray."""
 
 import os

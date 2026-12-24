@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Make the uninstalled desktop modules available during unittest discovery."""
 
 import sys

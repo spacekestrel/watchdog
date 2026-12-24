@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Watchdog's interactive terminal, with the original CLI as the control layer."""
 
 import codecs

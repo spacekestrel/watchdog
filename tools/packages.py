@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Build the signed installer script, Debian launcher and two offline bundles."""
 
 import argparse
@@ -17,6 +18,7 @@ from release import SOURCE, dist
 
 DEB = "watchdog-desktop_all.deb"
 FRONTEND = """#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 set -eu
 [ "$(id -u)" != 0 ] || { echo "Open Watchdog as your regular user." >&2; exit 1; }
 action=${1:-open}
@@ -57,9 +59,17 @@ def deb(bundle, destination):
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp) / "tree"
         data = tree / "usr/share"
-        (data / "watchdog-desktop").mkdir(parents=True)
+        payload = data / "watchdog-desktop"
+        payload.mkdir(parents=True)
         with zipfile.ZipFile(bundle) as z:
-            z.extractall(data / "watchdog-desktop")
+            z.extractall(payload)
+        copyright_text = (
+            "Watchdog Desktop · spacekestrel\n"
+            "Source: https://github.com/spacekestrel/watchdog\n\n"
+            + (payload / "NOTICE.md").read_text(encoding="utf-8")
+            + "\n"
+            + (payload / "LICENSE").read_text(encoding="utf-8")
+        )
         files = {
             tree / "DEBIAN/control": f"""Package: watchdog-desktop
 Version: {dist.VERSION}
@@ -77,8 +87,7 @@ Description: Watchdog Desktop user installer and terminal dashboard launcher
 """,
             tree / "usr/bin/watchdog-desktop": FRONTEND,
             **dist.menu_files(data, system=True),
-            data
-            / "doc/watchdog-desktop/copyright": "Watchdog Desktop · spacekestrel\nSource: https://github.com/spacekestrel/watchdog\nNo Watchdog license has been selected. Xray is downloaded separately.\n",
+            data / "doc/watchdog-desktop/copyright": copyright_text,
         }
         for path, body in files.items():
             path.parent.mkdir(parents=True, exist_ok=True)

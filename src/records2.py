@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Private per-user database. Only the current user owns the history."""
 
 import collections

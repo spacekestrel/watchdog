@@ -188,3 +188,10 @@ History defaults to the last 24 hours. `yesterday` runs from midnight to midnigh
 Only apps using the local proxy directly or through desktop settings send traffic through Watchdog. Watchdog stores credentials in private plaintext files. [Read about network checks, storage and sharing](docs/guide.md#privacy-and-network-access).
 
 [Setup and troubleshooting](docs/manual-setup.md) · [Updates and removal](docs/guide.md#software-updates) · [Testing and releases](https://github.com/spacekestrel/watchdog/blob/main/docs/releasing.md)
+
+## License
+
+Watchdog Desktop’s source code is available under the [Mozilla Public License 2.0](LICENSE).
+You can use it commercially. If you distribute a modified version, share the source of the covered files, including your changes, with the people who receive it.
+
+See the [licensing notes](NOTICE.md) for the Cheems illustration, project name and Xray.

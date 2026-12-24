@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """First launch, menu ownership and desktop changes without accessing real settings."""
 
 import contextlib
@@ -8,6 +9,7 @@ import os
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -37,6 +39,14 @@ class Install(unittest.TestCase):
         self.assertIn(hashlib.sha256(installer.read_bytes()).hexdigest(), readme)
         self.assertIn((ROOT / "release.pub").read_text(), installer.read_text())
         self.assertIn(f"/download/v{dist.VERSION}/install.sh", readme)
+
+    def test_updater_can_read_archives_from_before_mpl(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as package:
+            for name in dist.PROGRAM:
+                package.writestr(name, b"legacy")
+        dist.unpack(archive.getvalue(), self.home)
+        self.assertEqual({p.name for p in self.home.iterdir()}, set(dist.PROGRAM))
 
     def test_existing_menu_and_symlink(self):
         *icons, entry = dist.menu_files(self.home / "data")

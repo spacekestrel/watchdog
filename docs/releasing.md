@@ -1,6 +1,6 @@
 # Preparing a Watchdog Desktop release
 
-The local release builder signs the Linux installer. Pushing a version tag to the public repository starts publication. The Watchdog license is undecided.
+The local release builder signs the Linux installer. Pushing a version tag to the public repository starts publication. Each installer bundle includes the [Mozilla Public License 2.0](../LICENSE) and [licensing notes](../NOTICE.md). Check the redistribution rights for artwork and third-party files before publishing.
 
 ## Source layout
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Verify every installer locally with fake downloads, a real pinned Xray and no sudo."""
 
 import hashlib
@@ -109,6 +110,9 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
         [("Set up your first connection", ""), ("Choose 1–6", "q")],
     )
     assert dist.VERSION in call(boot, "--version")
+    notices = {name: (SOURCE / name).read_bytes() for name in ("LICENSE", "NOTICE.md")}
+    for name, body in notices.items():
+        assert (root / "current" / name).read_bytes() == body
     assert "Existing launcher" in call("sh", installer, *quick, code=1)
     assert not (root / "state/active.json").exists()
     assert not (root / "state/ai.json").exists()
@@ -123,6 +127,8 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
     for arch, label in (("amd64", "64"), ("arm64", "arm64-v8a")):
         path = assets / f"watchdog-offline-{arch}.zip"
         with zipfile.ZipFile(path) as z:
+            for name, body in notices.items():
+                assert z.read(name) == body
             assert "XRAY-LICENSE" in z.namelist()
             assert (
                 hashlib.sha256(z.read("xray-offline.zip")).hexdigest()
@@ -146,6 +152,10 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
     tree = work / "unpacked"
     assert call("dpkg-deb", "-f", deb, "Version").strip() == dist.VERSION
     call("dpkg-deb", "-R", deb, tree)
+    copyright_text = (tree / "usr/share/doc/watchdog-desktop/copyright").read_bytes()
+    for name, body in notices.items():
+        assert body in copyright_text
+        assert (tree / "usr/share/watchdog-desktop" / name).read_bytes() == body
     assert {p.name for p in (tree / "DEBIAN").iterdir()} == {"control"}
     entry = tree / f"usr/share/applications/{dist.APP_ID}.desktop"
     system = dist.menu_files(tree / "usr/share", system=True)

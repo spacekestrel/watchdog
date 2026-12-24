@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Desktop UI tests. All connection and authentication operations use test doubles."""
 
 import argparse

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Install, configure and maintain the standalone Linux distribution."""
 
 import argparse

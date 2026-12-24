@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Watchdog's terminal views. Coordinates are display cells, including wide glyphs."""
 
 import datetime

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Enter a provider by hand in a real terminal and test the resulting loopback proxy."""
 
 import json

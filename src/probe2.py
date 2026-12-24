@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Single-use, authenticated, localhost-only Xray checks. No systemd changes."""
 
 import base64

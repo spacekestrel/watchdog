@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """One private process supervisor per Linux user. No system service or PID files."""
 
 import contextlib
