@@ -12,6 +12,8 @@ Watchdog is a Linux terminal app for Xray. Give it your VLESS subscription and p
 
 ## What if Warsaw goes down?
 
+> 🐕 “Warsaw went bonk. We’re in Frankfurt now. Go back to sleemp, fren.” — **Cheems, 03:17**
+
 In this example, Warsaw is carrying your traffic. Watchdog checked Frankfurt a minute ago. Amsterdam and Stockholm are on standby too.
 
 Even when Xray says it’s connected, pages can stop loading. By default, Watchdog sends HTTPS requests to three sites every 30 seconds. If fewer than two respond as expected, it retries and checks whether your own network is down.
