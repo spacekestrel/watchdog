@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Login-session observer. It never writes live Xray configuration or restarts services."""
+"""Login-session observer. It never writes live proxy configuration or restarts services."""
 
 import concurrent.futures
 import html
@@ -104,7 +104,7 @@ def tick(c, wd, items, opts, states, values, now):
     elif daemon != "active":
         status = "unmonitored"
     elif xray != "active":
-        status = "xray " + xray
+        status = "proxy " + xray
     elif data.get("config") != path:
         status = "pending"
     elif now - data.get("updated", 0) > max(120, opts["monitoring"]["check_interval"] + 60):
@@ -118,7 +118,8 @@ def tick(c, wd, items, opts, states, values, now):
         if status in (
             "down",
             "blocked",
-            "xray failed",
+            "proxy failed",
+            "proxy inactive",
             "stale",
             "rollback · retry pending",
             "offline",

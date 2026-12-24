@@ -7,13 +7,11 @@ import base64
 import collections
 import ctypes
 import fcntl
-import ipaddress
 import json
 import os
 import re
 import secrets
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -23,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import policy2 as policy
+import runtime
 
 CONFIG_DIR = str(policy.PROFILES)
 SURVEY_FILE = str(policy.STORE / "survey.json")
@@ -247,26 +246,6 @@ def decoded(value):
     return text
 
 
-def proxy_host(host):
-    if not host or "%" in host:
-        raise ValueError("Invalid proxy host")
-    try:
-        return str(ipaddress.ip_address(host))
-    except ValueError:
-        pass
-    host = host.encode("idna").decode("ascii").lower().rstrip(".")
-    if (
-        len(host) > 253
-        or re.fullmatch(r"[0-9.]+", host)
-        or any(
-            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
-            for label in host.split(".")
-        )
-    ):
-        raise ValueError("Invalid proxy host")
-    return host
-
-
 def proxy_profile(uri, index):
     parts = up.urlsplit(uri)
     kind = parts.scheme
@@ -282,7 +261,7 @@ def proxy_profile(uri, index):
     authority = parts.netloc.rsplit("@", 1)[-1]
     if not re.fullmatch(r"(?:\[[^\]]+\]|[^:\[\]]+):[0-9]+", authority):
         raise ValueError("Invalid proxy authority")
-    host = proxy_host(parts.hostname)
+    host = policy.proxy_host(parts.hostname)
     if host in {"localhost", "127.0.0.1", "::1", "0.0.0.0", "::"} and parts.port in policy.ports():
         raise ValueError("The proxy points back at Watchdog")
     settings = {"address": host, "port": parts.port, "level": 8}
@@ -552,14 +531,7 @@ def validate_profiles(profiles):
     for cfg in profiles.values():
         if not usable(cfg):
             continue
-        outcome = subprocess.run(
-            [policy.XRAY, "run", "-test", "-format", "json", "-config", "stdin:"],
-            input=json.dumps(cfg).encode(),
-            capture_output=True,
-            timeout=10,
-        )
-        if outcome.returncode:
-            raise ValueError("Xray rejected a profile")
+        runtime.validate_profile(cfg)
 
 
 def exchange(a, b):
@@ -817,13 +789,18 @@ def refresh(args, changes=None, imported=None, *, additions=None):
         new[current] = old[current]
         pin = current
         print("Keeping the active profile until the next switch")
-    changed = [name for name in new.keys() & old.keys() if new[name] != old[name]]
+    changed = {name for name in new.keys() & old.keys() if new[name] != old[name]}
     added = new.keys() - old.keys()
     removed = old.keys() - new.keys()
     print(
         f"{len(providers)} providers · {sum(map(usable, new.values()))} usable · "
         f"{len(added)} new · {len(changed)} changed · {len(removed)} removed"
     )
+    # Only a foreground import can offer Xray, after parsing valid VLESS input.
+    if getattr(args, "offer_xray", None) and any(
+        runtime.needs_xray(new[k]) for k in added | changed
+    ):
+        args.offer_xray()
     # Periodic refreshes only need to validate fresh subscription data.
     # An explicit dry run still checks every entry, including local snapshots.
     validate_profiles(
@@ -860,7 +837,7 @@ def refresh(args, changes=None, imported=None, *, additions=None):
                 raise ValueError("Selection or profiles changed during refresh")
             exchange(library, stage)
             try:
-                forget([str(base / n) for n in list(removed) + changed + list(added)])
+                forget([str(base / n) for n in removed | changed | added])
                 if before == providers and old:
                     stage.rename(SNAPSHOTS / f"saved-{time.time_ns()}")
             except Exception:
@@ -932,6 +909,7 @@ def main():
             (
                 "Incomplete subscription",
                 "Xray rejected",
+                "VLESS needs Xray",
                 "No snapshots",
                 "Selection or profiles",
                 "Unexpected file",

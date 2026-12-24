@@ -164,6 +164,27 @@ def run(work, archive):
     assert not (root / "current/docs").exists()
     call(boot, "uninstall", "--yes")
     print("Checkout and flat signed installer verified. Offline guides stay outside the runtime.")
+    # A proxy-only installation must never pull in Xray on updates. A linked
+    # installation should continue to use exactly the selected executable.
+    external = work / "separate xray"
+    with zipfile.ZipFile(archive) as z:
+        external.write_bytes(z.read("xray"))
+    external.chmod(0o700)
+    for linked in (False, True):
+        call("sh", unpacked / "install.sh", "--no-setup")
+        assert "unavailable" in call(boot, "xray")
+        if linked:
+            assert "external" in call(boot, "xray", "use", external)
+        assert newer in update()
+        if linked:
+            assert (root / "current/xray").resolve() == external
+        else:
+            assert not (root / "current/xray").exists()
+        assert previous in call(boot, "update", "--rollback")
+        assert ("external" if linked else "unavailable") in call(boot, "xray")
+        call(boot, "uninstall", "--yes")
+        assert external.is_file() and hashlib.sha256(external.read_bytes()).digest() == binary
+    print("Proxy-only and linked Xray installs survived upgrade and rollback.")
 
 
 if __name__ == "__main__":

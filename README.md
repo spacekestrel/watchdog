@@ -6,7 +6,7 @@ Add your proxies or subscription, choose a server and let Watchdog handle the re
 
 Want a faster server? A different country? Let Watchdog test your options and connect you to the best one.
 
-Supports **HTTP, HTTPS, SOCKS5 and VLESS**.
+Supports **HTTP, HTTPS, SOCKS5 and VLESS**. Regular proxies work out of the box. Only VLESS needs [Xray](docs/manual-setup.md#optional-xray-for-vless).
 
 [**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
 
@@ -18,9 +18,11 @@ Supports **HTTP, HTTPS, SOCKS5 and VLESS**.
 
 ## Install
 
+> **Source preview** · The built-in proxy is in this checkout. The published 0.4.1 downloads still use Xray for every protocol.
+
 ### Quick install for Linux
 
-Copy the whole block into a terminal as your regular user. It checks the installer against the hash below, verifies the signed Watchdog release and downloads the matching Xray build. No sudo or existing Xray installation required.
+Copy the whole block into a terminal as your regular user. It checks the installer against the hash below, verifies the signed Watchdog release and installs it for your account. No sudo or existing Xray installation required.
 
 ```sh
 (
@@ -40,7 +42,7 @@ This shortcut trusts the command you copied. For an independent check, [verify t
 
 | If you prefer… | Download |
 | --- | --- |
-| A package installer on Ubuntu or Debian | [Watchdog Desktop .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) · Open **Watchdog Desktop** after installation. First launch downloads Xray. |
+| A package installer on Ubuntu or Debian | [Watchdog Desktop .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) · Open **Watchdog Desktop** after installation. |
 | Installing without a GitHub connection on the target PC | Offline ZIP with Xray for [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) or [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip) |
 | The small installer or a source checkout | [Manual setup](docs/manual-setup.md#install-watchdog) |
 
@@ -74,6 +76,8 @@ If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` in its place.
 | Host, port and optional login | **2** · Enter each field separately |
 | A list of servers | **3** · Import a TXT file |
 | A VLESS subscription | **4** · Enter the private HTTPS feed URL |
+
+For VLESS, the wizard offers to install a verified copy of Xray or use an executable you already trust. You can mix VLESS and regular proxies in the same backup list. Your apps keep using the same local address.
 
 Choose **5** for [optional AI setup](#optional-ai-setup) or **6** to name providers and add backups. Let Watchdog test the connection. On GNOME, you can opt in to [desktop proxy setup](docs/manual-setup.md#gnome-proxy-setup). Otherwise, use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
 
@@ -158,7 +162,9 @@ You can combine flags. `watchdog hop --best 3 --country DE` picks the fastest ve
 | `watchdog update --check` | Check for a signed software update without installing it. |
 | `watchdog settings --edit` | Edit TOML settings and validate them before saving. |
 | `watchdog ai status` / `watchdog ai disable` | Review or revoke assistant access. |
-| `watchdog start` / `watchdog stop` | Start or stop both Xray and monitoring. |
+| `watchdog start` / `watchdog stop` | Start or stop the local proxy and monitoring. |
+| `watchdog xray` | Check whether VLESS support is available. |
+| `watchdog xray install` / `watchdog xray use PATH` | Install a verified copy or select a trusted Xray executable. |
 | `watchdog help --all` | Browse the full command list. |
 
 </details>

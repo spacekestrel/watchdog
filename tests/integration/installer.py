@@ -88,17 +88,15 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
     fake.chmod(0o700)
     assert "3.11" in call("sh", installer, "--check", code=1)
     fake.unlink()
-    quick = ["--download", "--xray-zip", str(archive)]
+    quick = ["--download"]
     for fail in (dist.ASSET, dist.ASSET + ".sig"):
         env["CORRUPT"] = fail
         assert "signature verification failed" in call("sh", installer, *quick, code=1)
         assert not root.exists() and not boot.exists()
-    # Exercise the actual copy/paste command with a local Xray archive.
+    # The standard installer no longer needs Xray.
     readme = (SOURCE / "README.md").read_text()
     block = readme.split("### Quick install for Linux")[1].split("```sh\n")[1].split("```")[0]
     assert block.count('sh "$f" --download') == 1
-    block = block.replace('sh "$f" --download', 'sh "$f" --download --xray-zip "$ARCHIVE"')
-    env["ARCHIVE"] = str(archive)
     env["CORRUPT"] = "install.sh"
     assert "FAILED" in call("/bin/sh", "-c", block, code=1)
     assert not root.exists()
@@ -110,6 +108,12 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
         [("Set up your first connection", ""), ("Choose 1–6", "q")],
     )
     assert dist.VERSION in call(boot, "--version")
+    assert not (root / "current/xray").exists()
+    assert "unavailable" in call(boot, "xray")
+    assert "checksum mismatch" in call(boot, "xray", "install", "--zip", installer, code=1)
+    assert not (root / "current/xray").exists()
+    assert "private" in call(boot, "xray", "install", "--zip", archive)
+    assert "private" in call(boot, "xray", "status")
     notices = {name: (SOURCE / name).read_bytes() for name in ("LICENSE", "NOTICE.md")}
     for name, body in notices.items():
         assert (root / "current" / name).read_bytes() == body
@@ -165,11 +169,10 @@ if [ "${CORRUPT:-}" = "${3##*/}" ]; then printf bad >> "$2"; fi
     wrapper = tree / "usr/bin/watchdog-desktop"
     assert "Open Watchdog Desktop first" in call(wrapper, "start", code=1)
     assert not root.exists()
-    # Supply the exact offline archive to the extracted Debian launcher.
-    shutil.copyfile(archive, tree / "usr/share/watchdog-desktop/xray-offline.zip")
     dialog(wrapper, env, [], [("Choose 1–6", "q")])
     assert dist.VERSION in call(boot, "version")
-    assert "Xray service" in call(wrapper, "doctor", code=1)
+    assert "Proxy service" in call(wrapper, "doctor", code=1)
+    assert not (root / "current/xray").exists()
     call(boot, "uninstall", "--yes")
     assert not root.exists() and wrapper.is_file()
     print("Debian package metadata, launcher, first run and user-only removal passed.", flush=True)

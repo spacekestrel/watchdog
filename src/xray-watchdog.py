@@ -514,14 +514,13 @@ def share_listening(creds):
     return True
 
 
-XRAY = policy.XRAY
 PENDING = BASE + "/pending.json"
 GOOD = BASE + "/good.json"
 
 
 def restart():
     if not runtime.request("restart").get("ok"):
-        raise subprocess.SubprocessError("Managed Xray restart failed")
+        raise subprocess.SubprocessError("Managed proxy restart failed")
 
 
 def restore():
@@ -558,13 +557,7 @@ def change_share(disable=False, rotate=False, force=False):
                 }
             cfg = with_share(cfg, creds)
         payload = json.dumps(cfg).encode()
-        subprocess.run(
-            [XRAY, "run", "-test", "-format", "json", "-config", "stdin:"],
-            input=payload,
-            check=True,
-            timeout=12,
-            capture_output=True,
-        )
+        runtime.validate_profile(cfg)
         atomic(BACKUP, pathlib.Path(ACTIVE_CONFIG).read_bytes())
         atomic(PENDING, pathlib.Path(STATE_FILE).read_bytes())
         try:
@@ -651,13 +644,8 @@ def rotate(current, only=None, expected_country=None, expected_id=None, force_co
                     continue
                 tmp = stage_config(path)
                 try:
-                    subprocess.run(
-                        [XRAY, "run", "-test", "-config", tmp],
-                        check=True,
-                        timeout=12,
-                        capture_output=True,
-                    )
                     payload = pathlib.Path(tmp).read_bytes()
+                    runtime.validate_profile(json.loads(payload))
                     if expected_id and policy.fingerprint(path) != expected_id:
                         log("candidate changed during validation")
                         continue
@@ -791,14 +779,14 @@ def main():
                     next_geo = 0
                 else:
                     if not healthy and now >= retry and xray_main_pid() is None:
-                        event("restart", "Xray stopped · restarting current profile")
+                        event("restart", "Proxy stopped · restarting current profile")
                         try:
                             restart()
                             time.sleep(SETTLE_DELAY)
                             healthy = probe()
                             next_geo = 0
                         except subprocess.SubprocessError:
-                            event("restart", "Current Xray profile could not restart")
+                            event("restart", "Current proxy profile could not restart")
                     if healthy and time.monotonic() >= next_geo:
                         _, country = exit_info()
                         next_geo = time.monotonic() + (

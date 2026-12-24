@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Validate generated upstream profiles using the official, pinned Xray parser only."""
+"""Validate generated upstream profiles using their respective engines."""
 
 import base64
 import hashlib
@@ -48,7 +48,9 @@ def check(archive):
         proxies = dict(catalog["local_profiles"](samples))
         assert len(proxies) == 6
         catalog["validate_profiles"](proxies)
-        print("All five VLESS and six proxy profiles accepted by the pinned Xray parser")
+        print(
+            "Xray accepted five VLESS profiles. Built-in validation accepted six regular proxies."
+        )
 
 
 if __name__ == "__main__":

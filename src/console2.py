@@ -219,7 +219,7 @@ def doctor(wd):
         last = rec.meta(c, "tick", 0)
         check = c.execute("PRAGMA quick_check").fetchone()[0] == "ok"
     return [
-        ("Xray service", xray == "active", xray),
+        ("Proxy service", xray == "active", runtime.active_engine() or xray),
         ("Watchdog service", daemon == "active", daemon),
         (
             "Monitor format",
@@ -228,7 +228,7 @@ def doctor(wd):
         ),
         ("Last health check", health in ("verified", "unverified"), health),
         ("Observer", 0 <= time.time() - last < 30, elapsed(last)),
-        ("Traffic counters", rec.counters() is not None, "local Xray metrics"),
+        ("Traffic counters", rec.counters() is not None, "local proxy metrics"),
         ("History", check, "SQLite"),
         ("Settings", valid, "TOML"),
         (

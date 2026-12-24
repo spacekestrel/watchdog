@@ -29,13 +29,12 @@ def smoke():
     for module in ("agent2", "console2", "jobs3", "records2", "tui3", "screen3", "personality3"):
         importlib.import_module(module)
     r = onboard.catalog()
-    cfg = r["build"](
-        "vless://c81e728d-9d4c-4f63-af06-7f89cc14862c@example.invalid:443?security=tls&type=tcp"
-    )[1]
     samples = r["local_profiles"](
         "\n".join(f"{kind}://example.invalid:8443" for kind in r["PROXY_SCHEMES"])
     )
-    r["validate_profiles"]({"example": cfg, **dict(samples)})
+    r["validate_profiles"](dict(samples))
+    if Path(policy.XRAY).is_file():
+        runtime.validate_profile(dist.vless_sample())
     runpy.run_path(str(LIB / "xray-watchdog.py"))
 
 
@@ -159,6 +158,11 @@ def parser():
     group.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
     group.add_argument("--menu", action="store_true", help=argparse.SUPPRESS)
     sub.add_parser("uninstall").add_argument("--yes", action="store_true")
+    xray = sub.add_parser("xray", help="Optional VLESS support")
+    actions = xray.add_subparsers(dest="action")
+    actions.add_parser("status")
+    actions.add_parser("install").add_argument("--zip", type=Path, help="Pinned offline Xray ZIP")
+    actions.add_parser("use").add_argument("path", type=Path, help="Trusted Xray executable")
     sub.add_parser("ports")
     sub.add_parser("desktop").add_argument(
         "action", choices=("install", "remove", "open", "start", "stop", "doctor")
@@ -229,6 +233,14 @@ def dispatch(argv):
     if args.command == "proxy":
         with runtime.lock("command.lock", True):
             return onboard.desktop_proxy(args.action)
+    if args.command == "xray":
+        if args.action == "install":
+            return dist.configure_xray(archive=args.zip)
+        if args.action == "use":
+            return dist.configure_xray(external=args.path)
+        print("HTTP, HTTPS and SOCKS5 · built in")
+        print("VLESS · Xray", dist.xray_status())
+        return
     if args.command == "ports":
         return onboard.ports()
     if args.command == "version":

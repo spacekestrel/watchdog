@@ -21,6 +21,8 @@ LOST = (
     "down",
     "offline",
     "DNS unavailable",
+    "proxy failed",
+    "proxy inactive",
     "xray failed",
     "xray inactive",
     "rollback · retry pending",

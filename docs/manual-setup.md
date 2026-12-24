@@ -13,7 +13,7 @@ Use a regular Linux desktop account. You need Python 3.11+, OpenSSL 3+, `setpriv
 ### Choose a download
 
 - **Ubuntu or Debian** — Choose `watchdog-desktop_all.deb` if your package manager can supply the dependencies. Installation requires administrator approval. Watchdog itself runs under your desktop account.
-- **Small ZIP** — Choose `watchdog-desktop.zip` for a per-user install on a supported Linux system. Xray downloads during installation.
+- **Small ZIP** — Choose `watchdog-desktop.zip` for a per-user install on a supported Linux system. HTTP, HTTPS and SOCKS5 work without extra downloads.
 - **Offline ZIP** — Check `uname -m`. Use `watchdog-offline-amd64.zip` for `x86_64` or `watchdog-offline-arm64.zip` for `aarch64`. Copy the file, signature and trusted public key to the target PC. These include the matching Xray archive. The system dependencies above must already be installed. Connecting to a provider still requires network access.
 - **Installer script** — Download `install.sh` and its signature for a verified online install without copying the quick command.
 
@@ -32,7 +32,7 @@ Continue only if OpenSSL reports **Signature Verified Successfully**. On failure
 
 ### Run the installer
 
-**Debian package** — Open the verified `.deb` with your package installer or run `sudo apt install ./watchdog-desktop_all.deb`. Open **Watchdog Desktop** from Applications or run `watchdog-desktop`. The package installs the menu and launcher system-wide. Your first launch downloads and checks Xray and creates your private copy. Existing accounts keep their settings and update through Watchdog.
+**Debian package** — Open the verified `.deb` with your package installer or run `sudo apt install ./watchdog-desktop_all.deb`. Open **Watchdog Desktop** from Applications or run `watchdog-desktop`. The package installs the menu and launcher system-wide. Your first launch creates your private copy of Watchdog. Existing accounts keep their settings and update through Watchdog.
 
 **Small or offline ZIP** — In the same terminal with `file` set above, run the following. Both use the same installer. The offline version automatically detects its bundled Xray.
 
@@ -50,7 +50,7 @@ Use `--no-setup` to leave provider setup for later or `sh install.sh --check` to
 
 From the root of a source checkout you already trust, run `sh install.sh --no-setup`. The same installer works in an extracted, verified release directory.
 
-For an offline install, get the official [Xray release](https://github.com/XTLS/Xray-core/releases/tag/v26.12.22) matching the target CPU and Watchdog’s lock file. The file is `src/xray.lock` in the checkout and `xray.lock` in the installer ZIP. For example, on x86-64 run the following from the checkout or extracted directory.
+To include VLESS support in a manual offline install, get the official [Xray release](https://github.com/XTLS/Xray-core/releases/tag/v26.12.22) matching the target CPU and Watchdog’s lock file. The file is `src/xray.lock` in the checkout and `xray.lock` in the installer ZIP. For example, on x86-64 run the following from the checkout or extracted directory.
 
 ```sh
 sh install.sh --no-setup --xray-zip /path/to/Xray-linux-64.zip
@@ -59,6 +59,24 @@ sh install.sh --no-setup --xray-zip /path/to/Xray-linux-64.zip
 The installer checks the archive against the pinned SHA-256 digest. The first connection still needs network access. The home filesystem must support executables, local sockets, file locks and atomic directory exchanges. Watchdog also uses `/proc` and `memfd_create`. Tests cover Ubuntu x86-64 with Python 3.11 and 3.14.
 
 </details>
+
+## Optional Xray for VLESS
+
+HTTP, HTTPS and SOCKS5 use Watchdog’s built-in proxy. Skip this step if those are all you use. The offline bundles also include a verified copy of Xray for VLESS.
+
+When you add your first VLESS subscription or file, choose **I** to download a private copy from the official Xray release and verify its checksum. Choose **U** to enter the path to an existing Xray executable you trust. Press **Enter** to cancel without saving the provider.
+
+For scripted imports, enable VLESS once before you send the subscription or list through stdin. Choose one command below.
+
+| What you have | Command |
+| --- | --- |
+| Internet access | `watchdog xray install` |
+| Xray installed in /usr/local/bin | `watchdog xray use /usr/local/bin/xray` |
+| Matching offline archive | `watchdog xray install --zip /path/to/Xray-linux-64.zip` |
+
+`watchdog xray` shows whether Watchdog has a private copy, uses an external executable or has no VLESS support yet. `watchdog status` shows the engine currently carrying traffic.
+
+Watchdog runs the selected executable as your user with its own ports and configuration. It checks the program’s version and tests VLESS settings before accepting it. You are responsible for trusting and updating an external executable. Its service and configuration stay untouched. Changes take effect the next time Watchdog starts a VLESS connection. If you move or remove the executable, select its new location or install a private copy.
 
 ## Make your first connection
 

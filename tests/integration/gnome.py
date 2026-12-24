@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as tmp:
 from pathlib import Path
 def status():
     return {name: Path(name).read_text() for name in ('xray','xray-watchdog')}
+def active_engine():
+    return "Built-in" if status()["xray"] == "active" else None
 def apply(action,state):
     if any(Path(f'deny-{action}-{unit}').exists() for unit in status()):
         raise OSError('fixture refused operation')

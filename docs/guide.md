@@ -36,7 +36,7 @@ Run `watchdog` to open the dashboard. Press <kbd>?</kbd> for help. Desktop alert
 | <kbd>4</kbd> Settings | Manage providers, view ports and configure backups, updates and services. |
 | <kbd>H</kbd> Hop | Type a server count. Use `C` and a country code such as `DE` to require a verified exit there. |
 | <kbd>D</kbd> Doctor | Check the setup. Press `C` to copy a report without provider links or server names. |
-| <kbd>Q</kbd> Quit | Close the dashboard. Use `watchdog stop` to stop both Xray and monitoring. |
+| <kbd>Q</kbd> Quit | Close the dashboard. Use `watchdog stop` to stop the local proxy and monitoring. |
 
 In Settings, press <kbd>T</kbd> for the theme (**Amber** or **Classic**) or <kbd>M</kbd> for the dog’s personality. Use the left and right arrows to change the selected option. **Cheems** is the default. **Professional** sticks to the facts. **Unhinged** has opinions about packet loss.
 
@@ -156,9 +156,15 @@ Watchdog checks up to three standby servers by default. Set **Standby servers** 
 
 </details>
 
+## How connections work
+
+Watchdog uses its built-in proxy for HTTP, HTTPS and SOCKS5, including quick checks and benchmarks. It starts [Xray for VLESS](manual-setup.md#optional-xray-for-vless). Automatic failover can switch between both engines. Apps keep the same local ports and may need to reopen existing connections after a switch.
+
+The built-in proxy forwards TCP traffic. Choose SOCKS5 with remote DNS in your app to pass destination names through to the upstream proxy. HTTP and SOCKS5 can expose logins on the link to your provider. HTTPS proxy connections verify the provider’s TLS certificate. If the chosen proxy refuses a connection, Watchdog returns an error to the app. It never retries that request over a direct connection.
+
 ## Privacy and network access
 
-Watchdog stores your subscription links, proxy usernames and passwords, Xray profiles, snapshots, rollback data, settings and history in **plaintext** under `~/.local/share/watchdog-desktop`. Directory permissions restrict access to your account. Keep backups private and never share the state folder. History defaults to 30 days.
+Watchdog stores your subscription links, proxy usernames and passwords, profiles, snapshots, rollback data, settings and history in **plaintext** under `~/.local/share/watchdog-desktop`. Directory permissions restrict access to your account. Keep backups private and never share the state folder. History defaults to 30 days.
 
 <details>
 <summary>Which sites does Watchdog contact?</summary>
@@ -183,7 +189,7 @@ Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/r
 <details>
 <summary>Check, install, pause or roll back an update</summary>
 
-The 0.x series is the public beta. Reopen the dashboard to load new interface code. Before activating a newer version, Watchdog checks the Ed25519 signature with its installed public key and tests the staged code, Xray and active configuration. A signed release can change the pinned Xray version. An unavailable feed leaves the installed version in place.
+The 0.x series is the public beta. Reopen the dashboard to load new interface code. Before activating a newer version, Watchdog checks the Ed25519 signature with its installed public key and tests the staged code, the active configuration and Xray when enabled. A signed release can change the pinned Xray version. An unavailable feed leaves the installed version in place.
 
 | Command | Purpose |
 | --- | --- |
@@ -209,7 +215,7 @@ Check `watchdog providers list` and run `watchdog refresh --dry` to validate the
 <details>
 <summary>How do I uninstall Watchdog?</summary>
 
-Undo any proxy settings you added to your apps. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, Xray, credentials, settings and history. Watchdog also restores any saved GNOME proxy settings and removes its unmodified personal shortcuts. If GNOME settings have changed, [review your choices](manual-setup.md#gnome-proxy-setup) and retry. Your original TXT lists, downloaded ZIP, source folder and manually added assistant entries stay in place.
+Undo any proxy settings you added to your apps. Close the dashboard and run `watchdog uninstall`. Confirm to stop the private processes and delete the managed launcher, matching login entry, installed versions, any private Xray copy, credentials, settings and history. Watchdog also restores any saved GNOME proxy settings and removes its unmodified personal shortcuts. If GNOME settings have changed, [review your choices](manual-setup.md#gnome-proxy-setup) and retry. Your original TXT lists, downloaded ZIP, source folder and manually added assistant entries stay in place.
 
 **Debian package users** can remove the shared launcher separately with `sudo apt remove watchdog-desktop`. It never removes personal files or stops user services. Each user should run `~/.local/bin/watchdog uninstall` for their own account first.
 

@@ -139,12 +139,17 @@ FIELDS = [
         "Retry delay",
         "Starting delay in seconds after a failed recovery.",
     ),
-    ("services", "start", "Start services", "Start Xray and Watchdog, restoring a paused proxy."),
+    (
+        "services",
+        "start",
+        "Start services",
+        "Start the proxy and monitor, restoring a paused proxy.",
+    ),
     (
         "services",
         "stop",
         "Stop services",
-        "Stop Xray and Watchdog. GNOME proxy settings stay as they are.",
+        "Stop the proxy and monitor. GNOME proxy settings stay as they are.",
     ),
     (
         "services",
@@ -162,9 +167,9 @@ FIELDS = [
         "services",
         "rotate",
         "Rotate LAN password",
-        "Enable LAN sharing with new credentials and restart Xray.",
+        "Enable LAN sharing with new credentials and restart the proxy.",
     ),
-    ("services", "unshare", "Disable LAN sharing", "Remove LAN listeners and restart Xray."),
+    ("services", "unshare", "Disable LAN sharing", "Remove LAN listeners and restart the proxy."),
 ]
 SECONDS = {
     "check_interval",
@@ -208,7 +213,7 @@ HELP = [
     " R   Servers      L Recent Events   V Service controls",
     " Tab Next page    PgUp/PgDn Scroll    Q Quit",
     "",
-    " Closing this app leaves Watchdog and Xray running.",
+    " Closing this app leaves the proxy and monitor running.",
     " All original commands are listed in watchdog help --all.",
 ]
 

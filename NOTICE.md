@@ -30,12 +30,12 @@ the illustration with artwork you can distribute.
 
 ## Third-party components
 
-Watchdog runs [Xray-core](https://github.com/XTLS/Xray-core) as a separate
+For VLESS, Watchdog runs [Xray-core](https://github.com/XTLS/Xray-core) as a separate
 executable. Xray-core is distributed by XTLS under its own
 [Mozilla Public License 2.0](https://github.com/XTLS/Xray-core/blob/main/LICENSE).
-The installed copy keeps that license in `XRAY-LICENSE`.
+A private copy keeps that license in `XRAY-LICENSE`.
 
-Online installations download Xray separately. Offline packages include the
+Users can download Xray separately or select an existing executable. Offline packages include the
 unchanged upstream archive, `XRAY-LICENSE` and `XRAY-SOURCE.txt`. The latter
 links to the exact upstream source and release. Third-party components and
 data files in that archive retain their own terms.

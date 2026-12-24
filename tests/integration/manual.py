@@ -67,9 +67,10 @@ def dialog(boot, env, args, steps, rc=0):
 
 def exercise(work, state, call, start_provider, url, env, server):
     endpoints, inbounds = listeners(work)
-    service = start_provider("manual", inbounds)
     boot = state.parents[2] / "bin/watchdog"
     first = urlsplit(endpoints["SecureAuth"])
+    service = start_provider("manual", [item for item in inbounds if item["port"] == first.port])
+    spare = start_provider("backup", [item for item in inbounds if item["port"] != first.port])
     fields = [
         ("Protocol", "2"),
         ("Host or IP (hidden)", first.hostname),
@@ -137,8 +138,23 @@ def exercise(work, state, call, start_provider, url, env, server):
         ("socks5", False),
     ]
     assert (state / "active.json").read_bytes() == chosen and server.samples == 0
+    call("providers", "remove", "office")
+    ports = call("ports")
+    service.terminate()
+    service.wait(timeout=5)
+    for _ in range(45):
+        status = json.loads(call("status", "--json"))
+        if "spare--" in (state / "state.json").read_text() and status["state"] == "verified":
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Native outage recovery failed")
+    assert status["engine"] == "Built-in" and status["xray"] == "inactive"
+    assert "unavailable" in call("xray") and ports == call("ports")
+    assert server.samples == 0
+    print("HTTPS outage recovered over SOCKS5 with no Xray installed in Watchdog.", flush=True)
     call("uninstall", "--yes")
-    assert service.poll() is None and not state.exists()
+    assert spare.poll() is None and not state.exists()
     print(
         "Manual connection, hidden fields, cancellation, authenticated HTTPS, SOCKS5 without login and metered imports passed.",
         flush=True,
@@ -147,4 +163,4 @@ def exercise(work, state, call, start_provider, url, env, server):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
-        local.run(Path(work), Path(sys.argv[1]).resolve(), dashboard=exercise)
+        local.run(Path(work), Path(sys.argv[1]).resolve(), dashboard=exercise, native=True)

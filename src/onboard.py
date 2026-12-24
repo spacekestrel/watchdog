@@ -151,6 +151,33 @@ def ask_metered():
     return answer in ("y", "yes")
 
 
+def offer_xray():
+    if distribution.xray_status() != "unavailable":
+        return
+    print("\n  VLESS needs Xray. Regular proxies work without it.")
+    choice = (
+        input("  [I] Install verified copy   [U] Use existing Xray   [Enter] Cancel  ")
+        .strip()
+        .lower()
+    )
+    external = None
+    if choice == "u":
+        external = input("  Trusted Xray executable path  ").strip()
+    if choice != "i" and not external:
+        raise ValueError("VLESS setup cancelled. No provider saved.")
+    try:
+        distribution.configure_xray(external=external)
+    except BlockingIOError:
+        raise
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        # Keep file paths and network errors out of the import transcript.
+        if external:
+            raise ValueError(
+                "VLESS setup failed. Check the trusted Xray path and version."
+            ) from exc
+        raise ValueError("VLESS setup failed. Retry with watchdog xray install.") from exc
+
+
 def providers(
     action,
     name=None,
@@ -256,8 +283,20 @@ def providers(
             if metered:
                 require_metering_support()
             db["apply"](
-                argparse.Namespace(dry=False, rollback=False), action, name, url, local=local
+                argparse.Namespace(
+                    dry=False,
+                    rollback=False,
+                    offer_xray=offer_xray
+                    if sys.stdin.isatty() and not pipe and file != "-"
+                    else None,
+                ),
+                action,
+                name,
+                url,
+                local=local,
             )
+    except (BlockingIOError, EOFError):
+        raise
     except Exception as exc:
         # Keep raw input and detailed transport exceptions out of the terminal.
         allowed = (
@@ -269,6 +308,9 @@ def providers(
             "That subscription",
             "Incomplete subscription",
             "Xray rejected",
+            "VLESS setup failed",
+            "VLESS needs Xray",
+            "VLESS setup cancelled",
             "Selection or profiles",
             "Too many profiles",
             "Restart Watchdog",
@@ -418,12 +460,7 @@ def connect():
             cfg = wd.read_config(path)
             if not cfg or wd.unsupported(path):
                 continue
-            subprocess.run(
-                [policy.XRAY, "run", "-test", "-config", path],
-                check=True,
-                timeout=12,
-                capture_output=True,
-            )
+            runtime.validate_profile(cfg)
             wd.save_state(path, test.get("country"))
             policy.write(runtime.ACTIVE, json.dumps(cfg))
             break
@@ -623,7 +660,7 @@ def welcome():
         print("  [1]  A proxy address         HTTP, HTTPS or SOCKS5")
         print("  [2]  Separate fields         Host, port and optional login")
         print("  [3]  A list of proxies       TXT file")
-        print("  [4]  A VLESS subscription    Private HTTPS link\n")
+        print("  [4]  A VLESS subscription    Private HTTPS link · uses Xray\n")
         print("  [5]  Assistant setup         Optional · permissions off by default")
         print("  [6]  Advanced setup          Name providers and add backups")
         print("  [Q]  Finish later\n")

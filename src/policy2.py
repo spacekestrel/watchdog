@@ -2,6 +2,7 @@
 """Small, validated data shared by the monitor and the user interface."""
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -121,6 +122,26 @@ def as_toml(opts):
         + "".join(f"{name} = {json.dumps(value)}\n" for name, value in fields.items())
         for key, fields in opts.items()
     )
+
+
+def proxy_host(host):
+    if not host or "%" in host:
+        raise ValueError("Invalid proxy host")
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        pass
+    host = host.encode("idna").decode("ascii").lower().rstrip(".")
+    if (
+        len(host) > 253
+        or re.fullmatch(r"[0-9.]+", host)
+        or any(
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in host.split(".")
+        )
+    ):
+        raise ValueError("Invalid proxy host")
+    return host
 
 
 def proxy_address(protocol, host, port, user="", password=""):

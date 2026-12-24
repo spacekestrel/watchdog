@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import policy2 as policy
+import runtime
 
 DAY = 86400
 SCHEMA = """
@@ -438,9 +439,12 @@ def machine_view(cli, name, options):
             "rollback · retry pending",
         )
         row = next((r for r in rows if r["path"] == current), None)
+        engine = runtime.active_engine()
         view = dict(
             state=state if state in allowed else "unknown",
-            xray=xray if xray in states else "unknown",
+            engine=engine,
+            proxy=xray if xray in states else "unknown",
+            xray="inactive" if engine == "Built-in" else xray if xray in states else "unknown",
             monitor=monitor if monitor in states else "unknown",
             selected_id=row["id"] if row else None,
             country=None if stale else exit_code(data.get("country")),

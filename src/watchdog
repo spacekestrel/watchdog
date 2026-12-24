@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Manual control for the xray watchdog: hop to another server on demand."""
+"""Manual control for Watchdog: hop to another server on demand."""
 
 import argparse
 import contextlib
@@ -247,7 +247,7 @@ def hop_failure(log, seconds):
         for pattern, message in (
             (r"Traceback|CalledProcessError.*restart.*returned", "Switch error · check --verbose"),
             (r"config validation failed", "Invalid configuration"),
-            (r"restart failed", "Xray restart failed"),
+            (r"restart failed", "Proxy restart failed"),
             (r"switch interrupted", "Network or port changed"),
             (r"SSL\w*Error|CertificateError", "Connection failed · TLS error"),
             (r"TimeoutError|timed out", "Connection failed · timeout"),
@@ -278,7 +278,7 @@ def check_switch_allowed():
     if "unknown" in states.values():
         raise SystemExit("Cannot read service states. No switch attempted.")
     if all(state in ("inactive", "failed") for state in states.values()):
-        raise SystemExit("Xray is stopped. Run watchdog start first.")
+        raise SystemExit("The proxy is stopped. Run watchdog start first.")
 
 
 def cmd_switch(args):
@@ -661,7 +661,7 @@ def cmd_jump(args, wd, current, attempt):
         return 1
 
     if wd.unsupported(path):
-        print(fail(f"{name(wd, path)} is not usable by stock xray"), file=sys.stderr)
+        print(fail(f"{name(wd, path)} uses an unsupported protocol"), file=sys.stderr)
         return 1
 
     squatter = wd.foreign_port_owner()
@@ -715,7 +715,7 @@ def cmd_ping(_args):
 
     squatter = wd.foreign_port_owner()
     if squatter:
-        print(fail(f"{squatter} is serving the proxy port — not our xray"), file=sys.stderr)
+        print(fail(f"{squatter} is already using the proxy port"), file=sys.stderr)
         return 1
 
     alive = wd.probe()
@@ -781,12 +781,12 @@ def duration(seconds):
 SERVICES = ("xray", "xray-watchdog")
 SERVICE_COMMANDS = [
     ("start", "Start both services and restore a paused GNOME proxy"),
-    ("stop", "Stop the watchdog, then Xray"),
+    ("stop", "Stop monitoring and the proxy"),
 ]
 PROXY_STATE = policy.STORE / "gnome-proxy.json"
 DIRECT_HELP = (
     "Stop both services and use direct internet in GNOME. Sites see your "
-    "public IP until Xray returns, including after a reboot."
+    "public IP until Watchdog reconnects, including after a reboot."
 )
 
 
@@ -806,7 +806,7 @@ def proxy_setting(key, protocol="", value=None):
 
 
 def xray_profile():
-    """Only take ownership of manual endpoints belonging to the local Xray."""
+    """Only take ownership of manual endpoints belonging to the local proxy."""
     endpoints = {}
     for scheme in ("http", "https", "socks", "ftp"):
         host = proxy_setting("host", scheme)
@@ -843,7 +843,7 @@ def pause_proxy(profile):
     PROXY_STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     load_watchdog().atomic(str(PROXY_STATE), json.dumps(profile).encode(), 0o600)
     proxy_setting("mode", value="none")
-    return "GNOME is direct. Sites can see your public IP until Xray returns."
+    return "GNOME is direct. Sites can see your public IP until Watchdog reconnects."
 
 
 def restore_proxy(*, automatic=False):
@@ -855,16 +855,16 @@ def restore_proxy(*, automatic=False):
     if mode in ("none", "manual") and saved and xray_profile() == saved:
         if mode == "none":
             if automatic:
-                # Type=simple can be active before Xray has bound its ports.
+                # Type=simple can be active before the proxy has bound its ports.
                 # Only test the local endpoints validated by xray_profile().
                 # A failure leaves the marker in place for the next start.
                 if service_states()[0]["xray"] != "active":
-                    raise OSError("Waiting for the Xray service to start.")
+                    raise OSError("Waiting for the proxy service to start.")
                 for host, port in set(map(tuple, saved.values())):
                     with socket.create_connection((host, int(port)), timeout=0.5):
                         pass
             proxy_setting("mode", value="manual")
-        message = "GNOME is using the Xray proxy."
+        message = "GNOME is using the Watchdog proxy."
     else:
         message = "Your GNOME proxy settings changed. Left them untouched."
         if mode == "none":
@@ -874,7 +874,7 @@ def restore_proxy(*, automatic=False):
 
 
 def automatic_proxy_restore():
-    """Login helper. Never start, stop or restart Xray."""
+    """Login helper. Never start, stop or restart the proxy."""
     if not PROXY_STATE.is_file():
         return 0
     with change_lock(), cancel.protect():
@@ -948,7 +948,8 @@ def cmd_service(args):
     if error:
         notice(fail(error))
     for unit in SERVICES if args.command == "start" else SERVICES[::-1]:
-        print("  " + (good if ok else dim)(f"{unit} {states[unit]}"))
+        label = "Proxy" if unit == "xray" else "Monitor"
+        print("  " + (good if ok else dim)(f"{label} {states[unit]}"))
     if desktop:
         print("  " + mark(desktop))
     return 0 if ok else 1
@@ -1016,8 +1017,11 @@ def cmd_status(args):
     ms = None if stale else data.get("latency")
     field("Last probe", age(data.get("probed")))
     field("Latency", cyan(f"{ms} ms") if ms is not None else "—")
-    for label, status in (("Xray", xray), ("Daemon", daemon)):
+    engine = runtime.active_engine()
+    for label, status in (("Proxy", xray), ("Daemon", daemon)):
         field(label, green("● active") if status == "active" else amber(status))
+    if engine:
+        field("Engine", engine)
     if PROXY_STATE.is_file():
         field("GNOME proxy", amber("Restore pending · on next start"))
     section("Past 24 hours")
@@ -1117,8 +1121,8 @@ def cmd_help(args):
             ("watchdog providers", "Manage proxies and subscriptions"),
             ("watchdog ai setup", "Optional assistant controls"),
             ("watchdog hop", "Switch to another working server"),
-            ("watchdog start", "Start Xray and monitoring"),
-            ("watchdog stop", "Stop Xray and monitoring"),
+            ("watchdog start", "Start the proxy and monitoring"),
+            ("watchdog stop", "Stop the proxy and monitoring"),
             ("watchdog help --all", "Show every command"),
         ]:
             if width() >= len(desc) + 25:
@@ -1158,6 +1162,7 @@ def cmd_help(args):
             [
                 ("setup", "Connect the first working profile"),
                 ("providers", "Manage subscriptions and proxies"),
+                ("xray", "Optional VLESS engine · status, install or use PATH"),
                 ("setup --manual", "First proxy, field by field"),
                 ("providers add NAME --manual", "Enter proxy fields, optionally --metered"),
                 ("providers add NAME --proxy", "Paste a private proxy"),
@@ -1239,7 +1244,7 @@ def cmd_sniff(args):
         f"{mark('current')}  {name(wd, current)}"
         + (f"  {dim('(' + os.path.basename(current) + ')')}" if current else "")
     )
-    print(dim(f"probing {len(pool)} servers on throwaway ports — live xray untouched"))
+    print(dim(f"probing {len(pool)} servers on throwaway ports — live proxy untouched"))
     if len(pool) > 8:
         print(dim(f"~{len(pool) * 6 // 60}–{len(pool) * 10 // 60} min"))
     print()
@@ -1327,6 +1332,7 @@ def dispatch():
             raise SystemExit("Run ./install.sh as your desktop user first.")
         if sys.argv[1:2] and sys.argv[1] in (
             "setup",
+            "xray",
             "providers",
             "ports",
             "desktop",
@@ -1340,9 +1346,7 @@ def dispatch():
             import manage
 
             return manage.main(sys.argv[1:])
-    parser = argparse.ArgumentParser(
-        prog="watchdog", description="Manual control for the xray watchdog."
-    )
+    parser = argparse.ArgumentParser(prog="watchdog", description="Manual control for Watchdog.")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="watchdog health and 24h statistics").set_defaults(
         func=cmd_status
@@ -1397,10 +1401,10 @@ def dispatch():
     share = sub.add_parser("share", help="enable authenticated LAN sharing for this managed proxy")
     actions = share.add_mutually_exclusive_group()
     actions.add_argument(
-        "--disable", action="store_true", help="remove the LAN listeners and restart Xray"
+        "--disable", action="store_true", help="remove the LAN listeners and restart the proxy"
     )
     actions.add_argument(
-        "--apply", action="store_true", help="force-reinject share inbounds and restart xray"
+        "--apply", action="store_true", help="force-reinject share inbounds and restart the proxy"
     )
     actions.add_argument(
         "--rotate", action="store_true", help="generate a new share password and reapply"

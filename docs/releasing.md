@@ -22,11 +22,11 @@ curl --fail --location --proto '=https' --proto-redir '=https' \
 python3 -IB tools/check.py dist/Xray-linux-64.zip
 ```
 
-The suite runs the Python unit tests, terminal controls and resize tests, Xray parser checks, installer collision checks, signed upgrade and rollback tests, and two end-to-end outage drills. The fixture runs temporary VLESS, HTTP CONNECT, HTTPS and SOCKS5 servers. It checks hidden input, TXT snapshots, authenticated and anonymous connections, mixed benchmarks, failed authentication, invalid certificates and automatic recovery across protocols. It redirects the test copy's probes to loopback, uses a disposable home and disables software downloads. The signing test substitutes a local feed and disposable publisher key.
+The suite runs the Python unit tests, terminal controls and resize tests, built-in forwarding and Xray parser checks, installer collision checks, signed upgrade and rollback tests, and outage drills with and without VLESS support. The mixed test starts Watchdog without Xray, tests regular proxy switches, verifies cancellation, then selects an external executable for VLESS. The fixture runs temporary VLESS, HTTP CONNECT, HTTPS and SOCKS5 servers. It checks hidden input, TXT snapshots, authenticated and anonymous connections, mixed benchmarks, failed authentication, invalid certificates and automatic recovery across protocols. It redirects the test copy's probes to loopback, uses a disposable home and disables software downloads. The signing test substitutes a local feed and disposable publisher key.
 
 The dashboard check also drives a pseudo-terminal through separate fields, masked paste, cancellation, multi-line review and a direct connection. It counts speed requests against the local endpoint to check Residential mode. Run just this check with `python3 -IB tests/integration/local.py dist/Xray-linux-64.zip --dashboard`.
 
-The manual setup check uses the real first connection wizard, covers cancellation during password entry and checks metered profiles after refresh. Run it alone with `python3 -IB tests/integration/manual.py dist/Xray-linux-64.zip`.
+The manual setup check uses the real first connection wizard, covers cancellation during password entry and checks metered profiles after refresh. It stops the selected HTTPS provider and verifies recovery over SOCKS5 with Xray absent from the Watchdog installation. Run it alone with `python3 -IB tests/integration/manual.py dist/Xray-linux-64.zip`.
 
 The assistant check runs the setup wizard, a simulated Ollama HTTP service and a real MCP client in a throwaway home. It verifies authenticated imports, metered exclusions, connection switching, revocation and cleanup. Run it alone with `python3 -IB tests/integration/assistant.py dist/Xray-linux-64.zip`. Keep the source skill in sync with the embedded version in `src/onboard.py`. The unit tests compare them byte for byte.
 
@@ -61,7 +61,7 @@ python3 -IB tools/packages.py --key /private/path/to/signing-key.pem --out dist/
 python3 -IB tests/integration/installer.py dist/release dist/Xray-linux-64.zip
 ```
 
-The installer check stubs curl, verifies the real signatures, rejects tampered downloads, exercises an interactive first launch, unpacks the Debian package without sudo and supplies its first launch with the local Xray archive. The GNOME suite checks that GIO resolves all four icon choices across dashboard restarts. It also covers opt-in, private backups, conflicting edits, pause, restore and removal. For only the small ZIP, `tools/release.py` still accepts `--key` or `--signature`.
+The installer check stubs curl, verifies the real signatures, rejects tampered downloads, exercises an interactive first launch, unpacks the Debian package without sudo and verifies that first launch works without Xray. The GNOME suite checks that GIO resolves all four icon choices across dashboard restarts. It also covers opt-in, private backups, conflicting edits, pause, restore and removal. For only the small ZIP, `tools/release.py` still accepts `--key` or `--signature`.
 
 ## Distribution
 

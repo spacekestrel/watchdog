@@ -81,8 +81,8 @@ Homepage: https://github.com/spacekestrel/watchdog
 Depends: python3 (>= 3.11), openssl (>= 3), util-linux, ca-certificates
 Recommends: python3-gi, gsettings-desktop-schemas, libnotify-bin, x-terminal-emulator
 Description: Watchdog Desktop user installer and terminal dashboard launcher
- Monitor HTTP, HTTPS, SOCKS5 and VLESS proxies and switch on failure.
- First launch downloads the verified Xray build for the current machine.
+ Switch automatically between working HTTP, HTTPS and SOCKS5 proxies.
+ Optional Xray support adds VLESS subscriptions.
  Use watchdog uninstall to remove the current user's data and services.
 """,
             tree / "usr/bin/watchdog-desktop": FRONTEND,

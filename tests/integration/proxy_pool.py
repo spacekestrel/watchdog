@@ -2,6 +2,7 @@
 """Real upstream proxy tests called by tests/integration/local.py --proxies."""
 
 import contextlib
+import json
 import socket
 import subprocess
 import time
@@ -77,13 +78,14 @@ def listeners(work):
     return endpoints, inbounds
 
 
-def exercise(work, state, call, start_provider, vless, url, first_launch):
+def exercise(work, state, call, start_provider, vless, url, first_launch, boot, env, provider):
+    from manual import dialog
+
     endpoints, inbounds = listeners(work)
     proxies = start_provider("regular", inbounds)
     first_launch(endpoints["SecureAuth"])
     assert "● VERIFIED" in call("status")
     print("Connected through an authenticated HTTPS proxy from hidden first-run input", flush=True)
-    call("providers", "add", "vless", "--stdin", secret=url + "secret-one\n")
     txt = work / "test list.txt"
     txt.write_text(
         "# disposable pool\n\n"
@@ -101,7 +103,41 @@ def exercise(work, state, call, start_provider, vless, url, first_launch):
     def active():
         return (state / "active.json").read_bytes()
 
+    for name in ("WebAuth", "SocksAuth", "SecureAuth"):
+        call("jump", name)
+        status = json.loads(call("status", "--json"))
+        assert status["engine"] == "Built-in" and status["xray"] == "inactive", status
+        assert status["proxy"] == "active" and status["state"] == "verified", status
+    assert "unavailable" in call("xray")
+    call("share")
+    assert len(json.loads(active())["inbounds"]) == 5
+    call("share", "--disable")
+    call("stop")
+    call("start")
+    assert "Built-in" in call("status")
     old = active()
+    assert "VLESS needs Xray" in call(
+        "providers", "add", "vless", "--stdin", secret=url + "secret-one\n", rc=1
+    )
+    assert "compatible" in call("xray", "use", "/usr/bin/true", rc=1)
+    prompts = [("Source [M]", "s"), ("URL (hidden)", url + "secret-one")]
+    dialog(
+        boot, env, ["providers", "add", "vless"], [*prompts, ("Install verified copy", "")], rc=1
+    )
+    assert "unavailable" in call("xray") and "vless" not in call("providers", "list")
+    assert old == active()
+    dialog(
+        boot,
+        env,
+        ["providers", "add", "vless"],
+        [*prompts, ("Install verified copy", "u"), ("Trusted Xray executable path", str(provider))],
+    )
+    assert "external" in call("xray") and old == active()
+    assert (state.parent / "current/xray").resolve() == provider
+    print(
+        "Native imports, switches, LAN sharing, restart, VLESS cancellation and external Xray selection passed",
+        flush=True,
+    )
     trial = call("hop", "--best", "6", "--country", "PT", "--preview", timeout=120)
     assert trial.count("Mbit/s · ") == 6, trial
     assert old == active()
@@ -113,9 +149,6 @@ def exercise(work, state, call, start_provider, vless, url, first_launch):
         "All six proxy variants, mixed VLESS benchmark, ranking and country selection passed",
         flush=True,
     )
-    for name in ("WebAuth", "SocksAuth", "SecureAuth"):
-        call("jump", name)
-        assert "● VERIFIED" in call("status")
     report = call("report")
     assert "✓ Traffic counters" in report and "SecureAuth" not in report
     old = active()
@@ -150,10 +183,12 @@ def exercise(work, state, call, start_provider, vless, url, first_launch):
         raise AssertionError(call("status"))
 
     outage(proxies, "vless")
+    assert json.loads(call("status", "--json"))["engine"] == "Xray"
     print("Loss of the HTTPS proxy automatically switched to the VLESS subscription", flush=True)
     restored = start_provider("restored", inbounds)
     call("settings", "failover.standby_servers", "1")
     outage(vless, "one")
+    assert json.loads(call("status", "--json"))["engine"] == "Built-in"
     assert restored.poll() is None
     print("Loss of VLESS automatically switched back to authenticated HTTPS", flush=True)
     call("providers", "remove", "vless")

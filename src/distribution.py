@@ -149,10 +149,14 @@ def xray_release(folder):
     return f"https://github.com/XTLS/Xray-core/releases/download/{version}/{filename}", pins[target]
 
 
-def install_xray(stage, archive=None):
+def install_xray(stage, archive=None, *, reuse=False):
     url, digest = xray_release(stage)
     if (
-        CURRENT.is_dir()
+        reuse
+        and archive is None
+        and (CURRENT / "xray").is_file()
+        and not (CURRENT / "xray").is_symlink()
+        and (CURRENT / "XRAY-LICENSE").is_file()
         and (CURRENT / "xray.lock").read_bytes() == (stage / "xray.lock").read_bytes()
     ):
         for name in ("xray", "XRAY-LICENSE"):
@@ -168,6 +172,71 @@ def install_xray(stage, archive=None):
                     raise ValueError("Invalid Xray archive")
                 (stage / dst).write_bytes(package.read(src))
     (stage / "xray").chmod(0o700)
+
+
+def vless_sample():
+    import onboard
+
+    return onboard.catalog()["build"](
+        "vless://c81e728d-9d4c-4f63-af06-7f89cc14862c@example.invalid:443?security=tls&type=tcp"
+    )[1]
+
+
+def xray_status():
+    path = Path(policy.XRAY)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        return "unavailable"
+    return "external" if path.is_symlink() else "private"
+
+
+def configure_xray(*, external=None, archive=None):
+    """Only explicit user actions can add an executable to an installed release."""
+    import runtime
+
+    with runtime.lock("update.lock", True):
+        if CURRENT.resolve() != LIB:
+            raise ValueError("Reopen Watchdog before configuring Xray.")
+        with tempfile.TemporaryDirectory(dir=LIB) as tmp:
+            stage = Path(tmp)
+            candidate = stage / "xray"
+            if external is not None:
+                # The user selects a trusted executable, never its service or config.
+                external = Path(external).expanduser().resolve(strict=True)
+                if (
+                    not external.is_file()
+                    or not os.access(external, os.X_OK)
+                    or external.is_relative_to(policy.ROOT)
+                ):
+                    raise ValueError("Choose a trusted executable outside Watchdog.")
+                result = subprocess.run(
+                    [external, "version"],
+                    capture_output=True,
+                    timeout=5,
+                    stdin=subprocess.DEVNULL,
+                )
+                if result.returncode or not re.match(
+                    rb"Xray [0-9]+[.][0-9]+[.][0-9]+", result.stdout
+                ):
+                    raise ValueError("Choose a compatible Xray executable.")
+                candidate.symlink_to(external)
+            else:
+                shutil.copyfile(LIB / "xray.lock", stage / "xray.lock")
+                install_xray(stage, archive)
+            runtime.validate_profile(vless_sample(), binary=candidate)
+            for path in policy.PROFILES.glob("*.json"):
+                cfg = json.loads(policy.limited(path, 1 << 20))
+                if runtime.needs_xray(cfg):
+                    runtime.validate_profile(cfg, binary=candidate)
+            # Never hold up outage recovery while downloading or testing the catalog.
+            with runtime.lock("switch.lock"):
+                if runtime.ACTIVE.is_file():
+                    cfg = json.loads(policy.limited(runtime.ACTIVE, 1 << 20))
+                    if runtime.needs_xray(cfg):
+                        runtime.validate_profile(cfg, binary=candidate)
+                if external is None:
+                    os.replace(stage / "XRAY-LICENSE", LIB / "XRAY-LICENSE")
+                os.replace(candidate, LIB / "xray")
+    print("  ✓ VLESS ready ·", xray_status(), "Xray")
 
 
 def verify(stage):
@@ -186,14 +255,11 @@ def verify(stage):
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
     )
-    active = policy.STORE / "active.json"
-    if active.is_file():
-        subprocess.run(
-            [str(stage / "xray"), "run", "-test", "-config", str(active)],
-            check=True,
-            timeout=15,
-            capture_output=True,
-        )
+    import runtime
+
+    if runtime.ACTIVE.is_file():
+        cfg = json.loads(policy.limited(runtime.ACTIVE, 1 << 20))
+        runtime.validate_profile(cfg, binary=stage / "xray")
 
 
 def link_release(link, version):
@@ -215,7 +281,13 @@ def activate(stage, archive=None):
             raise ValueError("This version already exists with different contents")
         verify(dest)
     else:
-        install_xray(stage, archive)
+        source = CURRENT / "xray"
+        if archive is not None:
+            install_xray(stage, archive)
+        elif source.is_symlink():
+            (stage / "xray").symlink_to(source.resolve(strict=True))
+        elif source.is_file():
+            install_xray(stage, reuse=True)
         verify(stage)
         stage.rename(dest)
     if CURRENT.is_dir():
@@ -312,6 +384,16 @@ def rollback():
         if previous < (0, 2, 0) and any(not isinstance(value, str) for value in sources):
             raise ValueError(
                 "The previous version supports subscriptions only. Remove local providers before rolling back."
+            )
+    if not (dest / "xray").is_file() and (CURRENT / "xray").is_file():
+        import runtime
+
+        if any(
+            runtime.needs_xray(json.loads(policy.limited(path, 1 << 20)))
+            for path in policy.PROFILES.glob("*.json")
+        ):
+            raise ValueError(
+                "Previous release has no Xray for your VLESS profiles. Rollback cancelled."
             )
     verify(dest)
     (policy.STORE / "auto-off").touch(mode=0o600)
@@ -714,7 +796,9 @@ def install(archive=None):
             BOOT.unlink()
         shutil.rmtree(policy.ROOT)
         raise
-    print("  ✓ Xray verified    ·", platform.machine())
+    print("  ✓ Built-in proxy   · HTTP, HTTPS and SOCKS5")
+    if archive is not None:
+        print("  ✓ Xray verified    ·", platform.machine())
     print(f"  ✓ Local ports      · SOCKS5 {ports[0]}  HTTP {ports[1]}")
     try:
         menu_install()
@@ -776,5 +860,5 @@ def uninstall():
             if owned(BOOT, CURRENT / "launch"):
                 BOOT.unlink()
             shutil.rmtree(policy.ROOT)
-    print("Watchdog removed, including its private Xray, subscriptions and history.")
+    print("Watchdog removed, including subscriptions, private components and history.")
     print("Remove any proxy settings you added to your own applications.")

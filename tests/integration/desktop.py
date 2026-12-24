@@ -146,4 +146,4 @@ print(app.get_icon().get_names()[0])
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
-        local.run(Path(work), Path(sys.argv[1]).resolve(), dashboard=exercise)
+        local.run(Path(work), Path(sys.argv[1]).resolve(), dashboard=exercise, native=True)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Single-use, authenticated, localhost-only Xray checks. No systemd changes."""
+"""Single-use, authenticated, localhost-only proxy checks. No systemd changes."""
 
 import base64
 import concurrent.futures
@@ -20,13 +20,13 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import policy2 as policy
+import runtime
 
 TESTS = (
     "https://www.gstatic.com/generate_204",
     "https://cp.cloudflare.com/generate_204",
     "https://captive.apple.com/hotspot-detect.html",
 )
-XRAY = policy.XRAY
 
 
 def reason(exc):
@@ -169,12 +169,7 @@ def sidecar(path, guard=contextlib.nullcontext):
                     "setpriv",
                     "--pdeathsig",
                     "KILL",
-                    XRAY,
-                    "run",
-                    "-format",
-                    "json",
-                    "-config",
-                    "stdin:",
+                    *runtime.proxy_command(cfg),
                 ],
                 stdin=f,
                 stdout=subprocess.DEVNULL,

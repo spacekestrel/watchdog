@@ -8,6 +8,7 @@ is redirected to a local HTTPS test endpoint. No desktop settings are used.
 
 import base64
 import contextlib
+import hashlib
 import http.server
 import json
 import os
@@ -22,6 +23,7 @@ import tempfile
 import termios
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[2]
@@ -146,7 +148,7 @@ def wizard(boot, home, env, secret, call, *, single=False):
                         ("Residential or pay per GB?", "n"),
                     ]
                     if single
-                    else [("URL (hidden)", secret)]
+                    else [("URL (hidden)", secret), ("Install verified copy", "i")]
                 ),
                 ("Add another", "n"),
                 ("Disable standby", "y"),
@@ -172,7 +174,7 @@ def wizard(boot, home, env, secret, call, *, single=False):
         os.close(master)
 
 
-def run(work, archive, proxies=False, dashboard=None):
+def run(work, archive, proxies=False, dashboard=None, *, native=False):
     home = work / "tester home"
     home.mkdir()
     source = work / "release"
@@ -259,7 +261,28 @@ def run(work, archive, proxies=False, dashboard=None):
     with contextlib.ExitStack() as stack:
         stack.callback(server.server_close)
         stack.callback(server.shutdown)
-        call("--no-setup", "--xray-zip", str(archive), program=source / "install.sh")
+        # Keep the mock provider outside Watchdog. A regular installation
+        # must work with no copy of Xray anywhere in its private directory.
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != dist.xray_release(source)[1]:
+            raise ValueError("Wrong Xray archive")
+        provider = work / "external-xray"
+        with zipfile.ZipFile(archive) as z:
+            provider.write_bytes(z.read("xray"))
+        provider.chmod(0o700)
+        # Stub only the download in this private copy. The signed release pin,
+        # checksum and executable validation still apply to the real archive.
+        script = source / "distribution.py"
+        with script.open("a") as out:
+            out.write(
+                "\ndef download(url, limit):\n"
+                "    assert url == xray_release(LIB)[0]\n"
+                f"    return policy.limited(Path({str(archive)!r}), limit)\n"
+            )
+        call("--no-setup", program=source / "install.sh")
+        assert "unavailable" in call("xray")
+        assert not (root / "current/xray").exists()
+        if dashboard and not native:
+            assert "private" in call("xray", "install", "--zip", str(archive))
         call("update", "--auto", "off")
         call("settings", "monitoring.check_interval", "10")
         call("settings", "monitoring.confirm_delay", "1")
@@ -301,7 +324,7 @@ def run(work, archive, proxies=False, dashboard=None):
             configuration.write_text(json.dumps(dict(cfg, inbounds=inbounds or cfg["inbounds"])))
             process = stack.enter_context(
                 subprocess.Popen(
-                    [root / "current/xray", "run", "-config", configuration],
+                    [provider, "run", "-config", configuration],
                     env=env,
                     cwd=work,
                     stdout=subprocess.DEVNULL,
@@ -324,7 +347,7 @@ def run(work, archive, proxies=False, dashboard=None):
         if proxies:
             from proxy_pool import exercise
 
-            return exercise(
+            exercise(
                 work,
                 state,
                 call,
@@ -332,8 +355,14 @@ def run(work, archive, proxies=False, dashboard=None):
                 proxy,
                 url,
                 lambda uri: wizard(boot, home, env, uri, call, single=True),
+                boot,
+                env,
+                provider,
             )
+            assert provider.exists() and provider.stat().st_mode & 0o777 == 0o700
+            return
         wizard(boot, home, env, url + "secret-one", call)
+        assert "private" in call("xray")
         assert proxy.poll() is None
         print("Installed in a fresh home and connected through a local VLESS server", flush=True)
         call("providers", "add", "two", "--stdin", secret=url + "secret-two\n")
