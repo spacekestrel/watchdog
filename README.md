@@ -1,8 +1,8 @@
 # Watchdog Desktop
 
-Watchdog monitors **HTTP, HTTPS, SOCKS5 and VLESS** connections from a Linux terminal dashboard. If a proxy stops passing traffic, Watchdog tests a backup and switches. Your apps keep the same local proxy settings.
+Watchdog is a **Linux proxy manager with automatic failover**. Point your apps at one local address and choose which proxy handles their traffic. If that proxy fails, Watchdog tests your backups and switches to one that works, even with the dashboard closed.
 
-Add a single proxy, a residential gateway, a TXT list or a VLESS subscription. You can mix providers. Watchdog sets up Xray for you.
+Mix **HTTP, HTTPS, SOCKS5 and VLESS** across providers. Pick a server or country in the terminal dashboard, or let Watchdog test several servers and connect to the fastest one. Watchdog sets up Xray for you.
 
 [**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
 
@@ -100,7 +100,9 @@ Install Watchdog Desktop for my Linux user from https://github.com/spacekestrel/
 
 ## Providers
 
-**One proxy** gives you live latency, traffic and connection history. **Two or more** let Watchdog test alternatives and recover automatically. It checks real HTTPS requests, retries failures and checks your local network before switching. Calls and downloads can briefly disconnect.
+Add a single proxy, a residential gateway, a TXT list or a VLESS subscription. **One proxy** is enough to connect and track latency, traffic and connection history. **Two or more** let Watchdog switch automatically if one fails.
+
+Watchdog sends HTTPS requests through the active proxy. If they fail, it retries and checks your local network before switching. Calls and downloads can briefly disconnect.
 
 ### Add a proxy in the dashboard
 
