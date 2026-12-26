@@ -23,6 +23,7 @@
 <p align="center">
   <a href="https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb"><strong>Download for Ubuntu / Debian</strong></a> &nbsp;·&nbsp;
   <a href="#install">Other installs</a> &nbsp;·&nbsp;
+  <a href="#watchdog-smol">Chrome &amp; Firefox</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
   <a href="#for-nerds">For nerds</a>
 </p>
@@ -41,7 +42,9 @@
 
 **Offline with Xray** · [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) · [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip)
 
-[All downloads and signatures](https://github.com/spacekestrel/watchdog/releases/latest) · [Verify a download](docs/manual-setup.md#verify-a-download) · [Upgrading from 0.4.1](docs/guide.md#software-updates)
+[Linux downloads and signatures](https://github.com/spacekestrel/watchdog/releases/latest) · [Verify a download](docs/manual-setup.md#verify-a-download) · [Upgrading from 0.4.1](docs/guide.md#software-updates)
+
+**Chrome or Firefox** · [Get Watchdog Smol](#watchdog-smol) to use your own proxies directly in the browser or follow the Watchdog app.
 
 <details>
 <summary><strong>Install from a terminal</strong> · Linux, Python 3.11+, no sudo</summary>
@@ -77,6 +80,23 @@ This shortcut trusts the command you copied. You can also [verify a download wit
 | Enter the host, port and login separately | `watchdog setup --manual` |
 
 If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` instead.
+
+### Optional AI setup
+
+Watchdog works on its own. Run `watchdog ai setup` to connect **your own** Codex, Claude Code, Gemini CLI or local Ollama model. Watchdog includes no model or AI credits. Your provider may charge for usage.
+
+Assistant access starts off. You can allow read-only reports and grant permission to test, switch or import separately. Keep passwords and subscription links out of chat.
+
+[Examples and permissions](docs/assistants.md) · [Manual client setup](docs/assistants.md#manual-client-setup)
+
+<details>
+<summary>Use an existing assistant to install Watchdog</summary>
+
+```text
+Install Watchdog for my user account from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
+```
+
+</details>
 
 ## Your first connection
 
@@ -132,22 +152,24 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 
 **2 → A** adds proxies. **H** opens Hop. **3** shows History. **4** opens Settings. Press **?** for help or browse the [keyboard shortcuts](docs/guide.md#everyday-controls).
 
-### Optional AI setup
+## Watchdog Smol
 
-Watchdog works on its own. Run `watchdog ai setup` to connect **your own** Codex, Claude Code, Gemini CLI or local Ollama model. Watchdog includes no model or AI credits. Your provider may charge for usage.
+**Choose which sites use your proxy in Chrome or Firefox.** Right-click a page to use the proxy just for that site, or switch it on for the whole browser and make exceptions.
 
-Assistant access starts off. You can allow read-only reports and grant permission to test, switch or import separately. Keep passwords and subscription links out of chat.
+<p align="center">
+  <img src="docs/smol-import.png" width="46%" alt="Smol in Chrome offers paste, file import and manual entry, with a pay-per-GB option.">
+  &nbsp;
+  <img src="docs/smol-companion.png" width="46%" alt="Smol in Firefox follows Watchdog’s Portugal server for selected sites, with controls for switching servers.">
+</p>
 
-[Examples and permissions](docs/assistants.md) · [Manual client setup](docs/assistants.md#manual-client-setup)
+- **Standalone** · Paste your provider’s details, drop a TXT or CSV file, or type them in. Preview the list before saving. Use HTTP, HTTPS or SOCKS5 without installing the Watchdog app.
+- **Companion** · Follow Watchdog’s active server on Linux, including VLESS and subscription profiles. Enable shared controls if you want to switch servers for every connected app from the toolbar.
 
-<details>
-<summary>Use an existing assistant to install Watchdog</summary>
+**Smol v0.1.0 · Public beta** — [Chrome ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-chrome.zip) · [Firefox ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-firefox.zip) · [Both browsers and Linux helpers](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/Watchdog-Smol-0.1.0.zip)
 
-```text
-Install Watchdog for my user account from https://github.com/spacekestrel/watchdog. Follow docs/manual-setup.md. Check prerequisites and stop if an installation or launcher already exists. Download the latest official ZIP and its matching signature in a fresh directory. Verify the ZIP with OpenSSL using an independently trusted release.pub. Ask me if you need that key. Stop on any verification failure. Run the verified installer with --no-setup as my regular user, then check the version. Leave proxy entry, system settings and assistant permissions to me. Show me how to open Watchdog. Never request or read my proxy credentials.
-```
+[How to install Smol](smol/README.md#load-the-extension) · [Privacy and permissions](smol/PRIVACY.md) · [Release notes](https://github.com/spacekestrel/watchdog/releases/tag/smol-v0.1.0)
 
-</details>
+Chrome loads the unpacked folder. Firefox loads the ZIP temporarily until you restart the browser. Routing starts off.
 
 ## For nerds
 
@@ -226,6 +248,6 @@ Only apps using the local proxy directly or through system proxy settings send t
 ## License
 
 Watchdog’s source code is available under the [Mozilla Public License 2.0](LICENSE).
-You can use it commercially. If you distribute a modified version, share the source of the covered files, including your changes, with the people who receive it.
+If you distribute a modified version, share the source of the covered files, including your changes, with the people who receive it.
 
 See the [licensing notes](NOTICE.md) for the artwork, project name and Xray.

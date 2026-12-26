@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Watchdog Smol</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script defer src="core.js"></script>
+    <script defer src="import-list.js"></script>
+    <script defer src="hints.js"></script>
+    <script defer src="popup.js"></script>
+    <script defer src="import-ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <button id="back" class="flat" hidden aria-label="Back">←</button>
+      <h1>Watchdog <span>smol</span></h1>
+      <button id="mode" class="chip" title="Choose how to connect" disabled>Companion</button>
+      <button
+        id="help"
+        class="chip"
+        title="Help for this screen"
+        aria-label="Help for this screen"
+        disabled
+      >
+        ?
+      </button>
+    </header>
+    <main id="mainPanel" inert>
+      <section id="home">
+        <article class="hero">
+          <div class="row cap">
+            <strong id="status" role="status">Checking settings…</strong><span id="latency"></span>
+          </div>
+          <div class="row">
+            <h2 id="server" tabindex="-1">Watchdog</h2>
+            <span id="protocol"></span>
+          </div>
+          <canvas id="scene" width="112" height="31" aria-hidden="true"></canvas>
+          <div class="row foot">
+            <div id="speeds"></div>
+            <canvas
+              width="112"
+              height="22"
+              id="graph"
+              hidden
+              aria-label="Recent traffic across all Watchdog apps"
+            ></canvas>
+          </div>
+        </article>
+        <div id="banner" hidden role="status"></div>
+        <article class="settings" id="routing">
+          <label class="row"
+            ><span>Browser proxy<small id="browserNote"></small></span
+            ><input id="enabled" type="checkbox" role="switch"
+          /></label>
+          <button class="row flat" id="sites">
+            <span>Site rules<small id="tabNote" hidden></small></span><span id="scopeNote"></span>
+          </button>
+        </article>
+        <div class="row" id="group">
+          <span class="eyebrow" id="affects"></span>
+          <button id="launch" class="flat link">Open Watchdog ↗</button>
+        </div>
+        <div class="split">
+          <button id="hop" class="primary">Find &amp; switch</button>
+          <button id="servers">Servers</button>
+        </div>
+        <article class="settings" id="backups">
+          <label class="row" id="autoRow"
+            ><span id="autoText">Auto-switch</span><input id="auto" type="checkbox" role="switch"
+          /></label>
+        </article>
+        <button id="setupLink" class="flat link" hidden>How to enable shared controls</button>
+      </section>
+      <section id="choose" hidden>
+        <h2>How do you want to connect?</h2>
+        <p>Choose where to find your proxies. Smol doesn’t provide servers.</p>
+        <button class="option" id="companion">
+          <span class="eyebrow">Companion</span>
+          Use the Watchdog app
+          <small
+            >Follow the server on this computer. Choose this for VLESS or a subscription.</small
+          >
+        </button>
+        <button class="option" id="standalone">
+          <span class="eyebrow">Standalone</span>
+          Use my own proxy list
+          <small>Paste text, import a file or enter details manually. No app needed.</small>
+        </button>
+        <p id="modeHint"></p>
+        <button class="primary" id="returnHome" hidden>Back to browser settings</button>
+      </section>
+      <section id="setup" hidden>
+        <h2 id="setupTitle">Link the Watchdog app</h2>
+        <p id="setupIntro"></p>
+        <ol class="steps">
+          <li>Open Watchdog on this Linux computer and connect to a server.</li>
+          <li>
+            Unzip the Smol bundle. Open a terminal in the folder that contains <code>native</code>.
+          </li>
+          <li>Run this command as your regular user.</li>
+        </ol>
+        <article class="command">
+          <code id="command"></code>
+          <button id="copy" class="flat link">Copy command</button>
+        </article>
+        <label id="sharedOption"
+          ><input type="checkbox" id="allowControl" /><span
+            >Allow shared controls<small
+              >Lets Smol switch servers for every app using Watchdog. Each change asks first.</small
+            ></span
+          ></label
+        >
+        <button id="retry" class="primary">Check connection</button>
+        <p id="setupResult" role="status" hidden></p>
+      </section>
+      <section id="pool" hidden>
+        <div class="row">
+          <h2><span id="poolTitle">Servers</span> <span id="total"></span></h2>
+          <button id="add" class="primary" hidden>+ Add</button>
+        </div>
+        <p id="poolNote"></p>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search countries or server IDs"
+          aria-label="Search servers"
+        />
+        <div id="entries"></div>
+        <button id="poolDone" class="primary" hidden>Done</button>
+        <button id="unlock" class="flat link" hidden>How to enable shared controls</button>
+      </section>
+
+      <section id="import" hidden>
+        <div class="row">
+          <h2 id="importTitle">Add proxies</h2>
+          <button class="flat link" id="openImport">Open in tab ↗</button>
+        </div>
+        <form id="addForm" autocomplete="off">
+          <div class="split methods" role="group" aria-label="How to add proxies">
+            <button type="button" id="pasteMode" aria-pressed="true">Paste text</button>
+            <button type="button" id="fileMode" aria-pressed="false">Import file</button>
+            <button type="button" id="manualMode" aria-pressed="false">Manual</button>
+          </div>
+          <div id="pastePane">
+            <label for="addresses">Paste your proxy details or drop a file</label>
+            <div class="pastebox">
+              <textarea
+                id="addresses"
+                rows="2"
+                placeholder="Paste what your provider gave you.&#10;Smol will figure out the format."
+                autocomplete="off"
+                spellcheck="false"
+                autocapitalize="off"
+                aria-describedby="pasteHint"
+              ></textarea>
+              <span id="masked" hidden></span>
+            </div>
+            <div class="row">
+              <small id="pasteHint">Your details stay hidden. Review before saving.</small
+              ><button type="button" class="flat link" id="clearPaste" hidden>Clear</button>
+            </div>
+            <details id="pasteFormats">
+              <summary>See supported formats and examples</summary>
+              <small>Paste one proxy per line or a CSV list.</small>
+              <code>proxy.example.org:8080</code>
+              <code>proxy.example.org:8000:user:pass</code>
+              <code>user:pass@proxy.example.org:8001</code>
+              <code>https://user:pass@proxy.example.org:443</code>
+              <code>socks5://proxy.example.org:1080</code>
+            </details>
+          </div>
+          <div id="filePane" hidden>
+            <input id="file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+            <button id="pickFile" type="button">
+              <strong id="fileCaption">Choose a file or drop it here</strong
+              ><small>TXT or CSV · Up to 1 MB · 100 proxies</small>
+            </button>
+            <small>Use one proxy per line or columns for host, port, username and password.</small>
+          </div>
+          <div id="manualPane" hidden>
+            <div class="split">
+              <label
+                >Host or IP<input
+                  id="proxyHost"
+                  placeholder="proxy.example.org"
+                  spellcheck="false" /></label
+              ><label>Port<input id="proxyPort" placeholder="8080" inputmode="numeric" /></label>
+            </div>
+            <div class="split">
+              <label
+                >Username<input
+                  id="proxyUser"
+                  type="password"
+                  placeholder="Optional"
+                  autocomplete="off" /></label
+              ><label
+                >Password<input
+                  id="proxyPass"
+                  type="password"
+                  placeholder="Optional"
+                  autocomplete="new-password"
+              /></label>
+            </div>
+          </div>
+          <div>
+            <div class="split" id="extraFields">
+              <label
+                >Proxy type<select id="type">
+                  <option value="http">HTTP</option>
+                  <option value="https">HTTPS</option>
+                  <option value="socks5">SOCKS5</option>
+                </select></label
+              >
+              <label id="nameField"
+                >Name <span class="sub">Optional</span
+                ><input id="nickname" autocomplete="off" placeholder="e.g. Home" maxlength="64"
+              /></label>
+            </div>
+            <small id="typeHint">Smol uses this type only if the list leaves it out.</small>
+          </div>
+          <label class="optionLine"
+            ><input type="checkbox" id="residential" /><span
+              >Residential or pay per GB<small>Skip bulk tests and automatic backups.</small></span
+            ></label
+          >
+          <div class="warning" id="addError" hidden role="alert"></div>
+          <button class="primary" id="previewProxies">Preview proxies</button>
+        </form>
+        <div id="review" hidden>
+          <div class="row">
+            <strong id="found" role="status"></strong
+            ><button class="flat link" id="editImport">Edit</button>
+          </div>
+          <div id="previewRows"></div>
+          <small id="reviewHint"></small>
+          <label id="loginChoice" class="optionLine" hidden
+            ><input type="checkbox" id="autoLogin" /><span
+              >Use logins this session<small
+                >Requires access to all sites to answer proxy prompts. Leave off to sign in through
+                your browser.</small
+              ></span
+            ></label
+          >
+          <div id="testGuide" class="warning" hidden>
+            Testing needs the optional Linux helper. From the unzipped Smol folder, run
+            <code>python3 -IB native/install.py --checks-only</code> or save without testing.
+          </div>
+          <p role="status" id="reviewStatus">
+            Nothing tested yet. Saving is enough to get started.
+          </p>
+          <div class="split">
+            <button id="testAll">Test all</button
+            ><button id="saveProxies" class="primary">Save proxies</button>
+          </div>
+        </div>
+      </section>
+      <section id="race" hidden>
+        <h2>Find a better server</h2>
+        <p>
+          Watchdog checks your other servers and switches once. Apps using Watchdog will switch
+          together.
+        </p>
+        <form id="hopForm">
+          <label
+            >How many servers to try <span class="sub">1 to 8</span
+            ><input id="count" type="number" value="3" min="1" max="8" required
+          /></label>
+          <label>Country<select id="country"></select></label>
+          <label id="customField" hidden
+            >Two-letter country code<input
+              id="customCountry"
+              placeholder="e.g. DE for Germany"
+              maxlength="2"
+              pattern="[a-zA-Z]{2}"
+              autocomplete="off"
+              disabled
+          /></label>
+          <label
+            >How to choose<select id="strategy">
+              <option value="first">First working server</option>
+              <option value="fast">Fastest download</option>
+            </select></label
+          >
+          <p id="cost"></p>
+          <button class="primary full">Review switch</button>
+        </form>
+      </section>
+      <section id="rules" hidden>
+        <h2>Site rules</h2>
+        <label
+          >Default for other sites<select id="scope">
+            <option value="all">Use the proxy</option>
+            <option value="listed">Skip the proxy</option>
+          </select></label
+        >
+        <form id="ruleForm">
+          <label
+            >Website<input
+              required
+              id="domain"
+              placeholder="example.org or paste a link"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="rulePreview"
+          /></label>
+          <p id="rulePreview"></p>
+          <div class="split">
+            <button class="primary" value="always">Use proxy</button
+            ><button value="never">Skip proxy</button>
+          </div>
+          <button class="flat link" value="only">Only use the proxy for this site…</button>
+        </form>
+        <div id="domains"></div>
+        <p id="ruleNote"></p>
+      </section>
+    </main>
+    <footer id="notice" role="status" hidden></footer>
+    <dialog id="prompt" aria-labelledby="question" aria-describedby="detail">
+      <h2 id="question"></h2>
+      <p id="detail"></p>
+      <div class="split">
+        <button id="cancel">Cancel</button><button id="accept" class="primary">Confirm</button>
+      </div>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <h2 id="guideTitle"></h2>
+      <div id="tips"></div>
+      <button class="primary" id="gotIt">Got it</button>
+    </dialog>
+    <dialog id="sessionDialog">
+      <form id="sessionForm" autocomplete="off">
+        <h2>Sign in for this session</h2>
+        <small id="sessionHost"></small>
+        <label
+          >Username<input id="sessionUser" type="password" required autocomplete="off"
+        /></label>
+        <label
+          >Password<input id="sessionPass" type="password" required autocomplete="new-password"
+        /></label>
+        <small
+          >Smol needs access to all sites to answer proxy prompts. It keeps these details in memory
+          for this browser session.</small
+        >
+        <div id="sessionError" class="warning" hidden role="alert"></div>
+        <div class="split">
+          <button id="sessionCancel" type="button">Cancel</button
+          ><button class="primary">Use login</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

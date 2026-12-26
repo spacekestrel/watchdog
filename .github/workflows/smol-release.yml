@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Publish Watchdog Smol
+on:
+  push:
+    tags: ['smol-v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'spacekestrel/watchdog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the public source at the tagged commit
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+
+      - name: Test and build the browser extensions
+        run: |
+          set -euo pipefail
+          sudo apt-get -q update
+          sudo apt-get install -y --no-install-recommends python3-cairo python3-gi python3-gi-cairo gir1.2-rsvg-2.0
+          for file in smol/web/*.js; do node --check "$file"; done
+          for test in smol/tests/*.test.cjs; do node "$test"; done
+          /usr/bin/python3 -IB smol/build.py
+          cd dist/smol
+          for browser in chrome firefox; do
+            version=$(jq -er .version "$browser/manifest.json")
+            test "smol-v$version" = "$GITHUB_REF_NAME"
+          done
+          sha256sum --check SHA256SUMS
+          for file in *.zip; do unzip -tq "$file"; done
+
+      - name: Publish Smol without changing the Linux update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --prerelease --latest=false --title "Watchdog Smol ${GITHUB_REF_NAME#smol-} · Public beta" \
+            --notes-file .github/smol-release-notes.md dist/smol/*.zip dist/smol/SHA256SUMS
