@@ -5,12 +5,19 @@
 <h1 align="center">Stop babysitting your proxies.</h1>
 
 <p align="center">
-  <strong>Watchdog switches to a working backup when your proxy fails.</strong><br>
-  Add your proxies or subscription, set up your apps once, and close the window. Watchdog keeps working.
+  <strong>Watchdog is a free app for managing, testing and switching between your own proxies.</strong>
 </p>
 
 <p align="center">
-  HTTP &nbsp;·&nbsp; HTTPS &nbsp;·&nbsp; SOCKS5 &nbsp;·&nbsp; VLESS
+  Bring your proxy addresses, lists or subscriptions from your existing providers. Watchdog helps you find the fastest servers, track reliability, switch locations and automatically recover from connection failures.
+</p>
+
+<p align="center">
+  Set up your apps once. Watchdog handles the rest, even with the window closed.
+</p>
+
+<p align="center">
+  <strong>HTTP &nbsp;·&nbsp; HTTPS &nbsp;·&nbsp; SOCKS5 &nbsp;·&nbsp; VLESS &nbsp;·&nbsp; Residential proxies</strong>
 </p>
 
 <p align="center">
