@@ -1,15 +1,21 @@
-## Watchdog 0.4.1
+## Stop babysitting your proxies.
 
-[Quick install](https://github.com/spacekestrel/watchdog#quick-install-for-linux) · [Verify a download](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md#verify-a-download)
+Watchdog 0.5.0 brings automatic proxy switching to a graphical window. Open **Watchdog** from Applications or run `watchdog gui`. Prefer the terminal? The original `watchdog` command opens the same dashboard you know.
 
-- **New installation** — Copy the Linux install command or use the signed Debian package. The script checks system dependencies and suggests packages when something is missing. The Debian launcher downloads Xray on first use as your regular user.
-- **Offline installation** — Download the ZIP for x86-64 or ARM64. It includes the pinned Xray archive. Python 3.11+, OpenSSL 3+, util-linux and CA certificates must already be installed.
-- **First connection** — Choose one proxy, separate fields, a TXT list or a VLESS subscription. Assistant setup and named providers are optional. Press S at the connection prompt to skip standby checks on single-session plans.
-- **Desktop** — Open Watchdog from Applications. Supported desktops also offer Start, Stop and Diagnostics actions. GNOME proxy configuration is opt-in. Use `watchdog proxy restore` to return to the previous settings.
-- **App icons** — Night Shift is the default. Open Settings with **4**, press **I** and use **←** or **→** to switch between Night Shift, Fast Hop, One Eye Open and Unhinged.
+- **Watch a backup take over.** Run `watchdog gui --demo` and click **DEMO → Simulate**. No account or real connection required.
+- **Bring your own proxies.** Paste a list, enter a host and port or drop a TXT file on Servers. Review the working addresses before saving. Choose Residential for metered plans.
+- **Pick a server or use Hop.** Choose how many alternatives to compare, optionally filter by exit country, then test or connect to the fastest passing server.
+- **Keep an eye on traffic.** Watch upload and download streams, check latency and review switches in History. Enable the optional tray icon in Settings on supported desktops.
+- **Use Xray only for VLESS.** HTTP, HTTPS and SOCKS5 use Watchdog's built-in proxy. Install Xray from Settings for VLESS, or point Watchdog at an existing executable.
 
-### Already using Watchdog?
+### New installation
 
-Use `watchdog update` and reopen the dashboard. Run `watchdog desktop install` to add the new shortcuts. Existing proxy settings stay as they are. Restart services when convenient with `watchdog stop && watchdog start` to run the new background code. This briefly interrupts traffic.
+[Ubuntu / Debian package](https://github.com/spacekestrel/watchdog/releases/download/v0.5.0/watchdog-desktop_all.deb) · [Other Linux installs](https://github.com/spacekestrel/watchdog#install) · [Verify a download](https://github.com/spacekestrel/watchdog/blob/v0.5.0/docs/manual-setup.md#verify-a-download)
 
-The small `watchdog-desktop.zip` remains available for manual installation. [Setup and troubleshooting](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md)
+Connect your apps to the local address shown in Settings. Only apps using the proxy will switch with Watchdog. You need at least two working servers for automatic failover.
+
+### Upgrading
+
+Run `watchdog update`, then `watchdog desktop install` to refresh the application shortcut. Check the [GTK dependencies](https://github.com/spacekestrel/watchdog/blob/v0.5.0/docs/guide.md#graphical-window) if you used the previous installer. The terminal still works without GTK.
+
+When a brief interruption is convenient, restart the running service with `watchdog stop && watchdog start` to use the new engine. Your profiles, settings and Xray installation stay in place. [Upgrade and rollback guide](https://github.com/spacekestrel/watchdog/blob/v0.5.0/docs/guide.md#software-updates)

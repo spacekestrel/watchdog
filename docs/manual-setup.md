@@ -2,13 +2,13 @@
 
 [Watchdog](../README.md) · [User guide](guide.md) · [Optional assistant setup](assistants.md)
 
-You need a Linux desktop, a terminal and a proxy or subscription you already have. One proxy is enough to get started. Add a second working route for automatic failover. Watchdog provides the local proxy software. You supply the upstream accounts.
+You need a Linux PC and your own proxy or subscription. You can try the offline demo without a provider. One proxy is enough to get started. Add a second working route for automatic failover. Watchdog provides the local proxy software. You supply the upstream accounts.
 
 **Already installed?** Run `watchdog --version`. For a new proxy on an existing setup, use [Add a provider](#add-another-provider) below. For an older installation, see [software updates](guide.md#software-updates).
 
 ## Install Watchdog
 
-Use a regular Linux desktop account. You need Python 3.11+, OpenSSL 3+, `setpriv` from util-linux, CA certificates and a UTF-8 terminal. The quick installer also uses curl and sha256sum. The [quick install command](../README.md#quick-install-for-linux) runs the checks and prints package suggestions if anything is missing. Watchdog never runs those suggestions for you. Make sure your distribution offers the minimum versions.
+Use a regular Linux account. You need Python 3.11+, OpenSSL 3+, `setpriv` from util-linux and CA certificates. Use a UTF-8 terminal for the commands below. The Debian package installs the [GTK dependencies](guide.md#graphical-window) for the graphical window. The quick installer also uses curl and sha256sum. The [quick install command](../README.md#quick-install-for-linux) runs the checks and prints package suggestions if anything is missing. Watchdog never runs those suggestions for you. Make sure your distribution offers the minimum versions.
 
 ### Choose a download
 
@@ -64,7 +64,7 @@ The installer checks the archive against the pinned SHA-256 digest. The first co
 
 HTTP, HTTPS and SOCKS5 use Watchdog’s built-in proxy. Skip this step if those are all you use. The offline bundles also include a verified copy of Xray for VLESS.
 
-When you add your first VLESS subscription or file, choose **I** to download a private copy from the official Xray release and verify its checksum. Choose **U** to enter the path to an existing Xray executable you trust. Press **Enter** to cancel without saving the provider.
+In the graphical window, choose **Settings → Services → Install Xray**. In the terminal wizard, when you add your first VLESS subscription or file, choose **I** to download a private copy from the official Xray release and verify its checksum. Choose **U** to enter the path to an existing Xray executable you trust. Press **Enter** to cancel without saving the provider.
 
 For scripted imports, enable VLESS once before you send the subscription or list through stdin. Choose one command below.
 
@@ -80,7 +80,18 @@ Watchdog runs the selected executable as your user with its own ports and config
 
 ## Make your first connection
 
-Press **Enter** after installation or open **Watchdog** from the app menu. You can also run `~/.local/bin/watchdog`. If `~/.local/bin` is already on your PATH, `watchdog` is the short form.
+### In the window
+
+Open **Watchdog** from Applications or run `watchdog gui`. Click **Add proxy**, then choose the input that matches your provider.
+
+- **Proxy or proxy list** accepts pasted addresses and TXT files. Use **Manual entry** for a separate host, port and login. Check **Residential** first if you pay by usage. Click **Test proxies**, choose a working server and select **Save and connect**.
+- **Subscription** takes a private HTTPS feed URL. Use **VLESS link or mixed list** for individual VLESS addresses. [Enable Xray](#optional-xray-for-vless), enter a provider name and choose **Save provider**. Open **Servers** and click **Connect** beside a server.
+
+Then [connect your apps](#connect-your-apps) using the addresses in Settings. You can [opt in to GNOME proxy settings](#gnome-proxy-setup) separately.
+
+### In the terminal
+
+Press **Enter** after the script installs Watchdog, or run `~/.local/bin/watchdog setup`. If `~/.local/bin` is on your PATH, `watchdog setup` is the short form.
 
 | What you have | Select | What to enter |
 | --- | --- | --- |

@@ -23,10 +23,11 @@ Separate files containing no MPL-covered code can have their own terms.
 The MPL covers the launcher icon source. Section 2.3 reserves trademark rights
 in names and logos. Do not present a fork as an official Watchdog release.
 
-The Cheems terminal illustration (`src/art.txt` in the repository, `art.txt`
-in the installer) is excluded from this license grant. Its origin and reuse
-terms are unverified. Before redistributing it, obtain permission or replace
-the illustration with artwork you can distribute.
+The graphical window draws the pixel portals and traffic animation locally
+using the code in `src/gui_office.py`.
+
+The terminal help screen uses the project's text drawing from `snap/art.txt`.
+The previous terminal illustration is absent from the 0.5.0 packages.
 
 ## Third-party components
 

@@ -30,7 +30,7 @@ def build(base, out, archive=None):
     shutil.copyfile(ROOT / "snap/watchdog.desktop", gui / "watchdog.desktop")
     (gui / "icon.svg").write_text(dist.ICONS[dist.DEFAULT_ICON])
     for name in dist.PROGRAM:
-        if name != "launch":
+        if name != "launch" and name not in dist.GUI_FILES:
             src = ROOT / "snap/art.txt" if name == "art.txt" else dist.program_file(name)
             shutil.copyfile(src, app / name)
     for name in dist.NOTICES:

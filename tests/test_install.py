@@ -36,14 +36,14 @@ class Install(unittest.TestCase):
     def test_quick_command_matches_publisher(self):
         installer = ROOT / "install.sh"
         readme = (ROOT / "README.md").read_text()
-        # Quick install downloads the signed release, even while main has
-        # unreleased changes. Release integration checks the built file itself.
         digest = hashlib.sha256(installer.read_bytes()).hexdigest()
-        if dist.VERSION == "0.4.1":
-            digest = "01e0f17c72dc9b371d239bcacd5808ccc264a691c6e56298ec4c1548c996d609"
         self.assertIn(f'echo "{digest}  $f" | sha256sum -c -', readme)
         self.assertIn((ROOT / "release.pub").read_text(), installer.read_text())
         self.assertIn(f"/download/v{dist.VERSION}/install.sh", readme)
+
+    def test_readme_uses_current_launcher_icon(self):
+        svg = ROOT / "docs/night-shift.svg"
+        self.assertEqual(svg.read_text(), dist.ICONS[dist.DEFAULT_ICON])
 
     def test_updater_can_read_archives_from_before_mpl(self):
         archive = io.BytesIO()
@@ -53,6 +53,69 @@ class Install(unittest.TestCase):
         dist.unpack(archive.getvalue(), self.home)
         self.assertEqual({p.name for p in self.home.iterdir()}, set(dist.PROGRAM))
 
+    def test_updater_can_check_terminal_only_release(self):
+        archive = io.BytesIO()
+        old_program = set(dist.PROGRAM) - set(dist.GUI_FILES)
+        with zipfile.ZipFile(archive, "w") as package:
+            for name in old_program:
+                package.writestr(name, b"legacy")
+        dist.unpack(archive.getvalue(), self.home)
+        self.assertEqual({p.name for p in self.home.iterdir()}, old_program)
+
+    def test_updater_can_check_gui_before_tray(self):
+        names = set(dist.PROGRAM) - {"tray.py"}
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as package:
+            for name in names:
+                package.writestr(name, b"legacy")
+        dist.unpack(archive.getvalue(), self.home)
+        self.assertEqual({p.name for p in self.home.iterdir()}, names)
+
+    def test_old_skyline_release_keeps_its_own_asset(self):
+        names = (set(dist.PROGRAM) - {"gui_office.py"}) | {"cities.png"}
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as package:
+            for name in names:
+                package.writestr(name, b"legacy")
+        dist.unpack(archive.getvalue(), self.home)
+        self.assertEqual({p.name for p in self.home.iterdir()}, names)
+
+    def test_tray_preference_is_independent_of_monitor(self):
+        entry = self.home / "autostart/watchdog-tray.desktop"
+        monitor = self.home / "monitor.desktop"
+        with (
+            patch.object(dist, "TRAY_ENTRY", entry),
+            patch.object(dist, "CURRENT", self.home / "current"),
+            patch.object(dist, "AUTOSTART", monitor),
+        ):
+            dist.autostart(True)
+            before = monitor.read_bytes()
+            self.assertFalse(dist.tray_enabled())
+            dist.tray_autostart(True)
+            dist.tray_autostart(True)
+            self.assertTrue(dist.tray_enabled())
+            self.assertIn(
+                f'Exec=/usr/bin/python3 -IB "{self.home}/current/tray.py"', entry.read_text()
+            )
+            dist.tray_autostart(False)
+            self.assertFalse(entry.exists())
+            self.assertEqual(monitor.read_bytes(), before)
+
+    def test_tray_preserves_foreign_files_and_symlinks(self):
+        entry = self.home / "watchdog-tray.desktop"
+        with patch.object(dist, "TRAY_ENTRY", entry):
+            entry.write_text("custom")
+            for enabled in (True, False):
+                with self.assertRaises(ValueError):
+                    dist.tray_autostart(enabled)
+            self.assertEqual(entry.read_text(), "custom")
+            entry.unlink()
+            entry.symlink_to(self.home / "missing")
+            self.assertFalse(dist.tray_enabled())
+            with self.assertRaises(ValueError):
+                dist.tray_autostart(True)
+            self.assertTrue(entry.is_symlink())
+
     def test_previous_menu_label_preserves_icon_and_ownership(self):
         data = self.home / "data"
         entry = dist.menu_path(data)
@@ -61,7 +124,9 @@ class Install(unittest.TestCase):
         self.assertIn("\nName=Watchdog\n", dist.menu_file(system=True))
 
         def previous(icon):
-            return dist.menu_file(icon=icon).replace("Name=Watchdog\n", "Name=Watchdog Desktop\n")
+            return dist.menu_file(icon=icon, terminal=True).replace(
+                "Name=Watchdog\n", "Name=Watchdog Desktop\n"
+            )
 
         old = json.loads(dist.MENU_STATE.read_text())
         old["hashes"][entry.name] = [
@@ -76,6 +141,11 @@ class Install(unittest.TestCase):
         self.assertEqual(dist.selected_icon(), "Fast Hop")
         dist.menu_install()
         self.assertEqual(entry.read_text(), dist.menu_file(icon="Fast Hop"))
+        dist.menu_install(rollback=True)
+        self.assertEqual(entry.read_text(), previous("Fast Hop"))
+        self.assertEqual(json.loads(dist.MENU_STATE.read_text()), old)
+        dist.menu_install()
+        self.assertEqual(dist.selected_icon(), "Fast Hop")
         dist.menu_remove()
         self.assertFalse(entry.exists())
 
@@ -113,7 +183,7 @@ class Install(unittest.TestCase):
         dist.menu_install()
         self.assertTrue(all(path.is_file() for path in icons))
         self.assertIn("desktop open", entry.read_text())
-        self.assertIn("Terminal=true", entry.read_text())
+        self.assertIn("Terminal=false", entry.read_text())
         entry.write_text("changed")
         with self.assertRaises(ValueError):
             dist.menu_install()

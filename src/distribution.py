@@ -46,9 +46,13 @@ if policy.SNAPPED:
     AUTOSTART = Path(os.environ["SNAP_USER_DATA"]) / ".config/autostart/watchdog.desktop"
 INSTALL_ID = {"application": "watchdog-snap" if policy.SNAPPED else "watchdog-desktop", "layout": 1}
 
-# Old updaters copy only PROGRAM. Keep the notices independent of the runtime.
+# Legacy updaters ignore new ZIP entries. The release builder includes these
+# files in the signed distribution module as well, for the staging check only.
+LEGACY_EXTRAS = {}
 NOTICES = ("LICENSE", "NOTICE.md")
+GUI_FILES = ("gui.py", "gui_model.py", "gui_art.py", "gui.css", "gui_office.py", "tray.py")
 PROGRAM = (
+    *GUI_FILES,
     "VERSION",
     "launch",
     "watchdog",
@@ -92,6 +96,22 @@ MACHINES = {
     "mips64": "mips64",
     "mips64el": "mips64le",
 }
+
+
+def complete_legacy_stage():
+    """An old updater has verified the ZIP and copied only its known files."""
+    if not LEGACY_EXTRAS or LIB.name != "release" or LIB.parent.parent != VERSIONS:
+        return
+    for name in (*GUI_FILES, *NOTICES):
+        target = LIB / name
+        payload = LEGACY_EXTRAS[name]
+        if target.is_symlink():
+            raise ValueError(f"Unexpected symlink in release: {name}")
+        if not target.exists():
+            with target.open("xb") as file:
+                file.write(payload)
+        elif target.read_bytes() != payload:
+            raise ValueError(f"Inconsistent release file: {name}")
 
 
 def version_number(value):
@@ -335,7 +355,13 @@ def unpack(data, stage):
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         # A check for updates can still receive a signed archive from before MPL.
         notices = [name for name in NOTICES if name in package.namelist()]
-        for name in (*PROGRAM, *notices):
+        # An older signed ZIP can still be returned by the release feed.
+        files = [n for n in PROGRAM if n not in GUI_FILES or "gui.py" in package.namelist()]
+        if "gui_office.py" in files and "gui_office.py" not in package.namelist():
+            files[files.index("gui_office.py")] = "cities.png"  # Legacy skyline build.
+        if "tray.py" in files and "tray.py" not in package.namelist():
+            files.remove("tray.py")  # Earlier GUI packages predate the optional indicator.
+        for name in (*files, *notices):
             if package.getinfo(name).file_size > 2 << 20:
                 raise ValueError("Invalid Watchdog archive")
             (stage / name).write_bytes(package.read(name))
@@ -407,6 +433,13 @@ def rollback():
     (policy.STORE / "auto-off").touch(mode=0o600)
     if previous < (0, 4, 1):
         menu_remove()
+    elif previous == (0, 4, 1) and MENU_STATE.exists() and not (dest / "gui.py").is_file():
+        try:
+            menu_install(rollback=True)
+        except (ValueError, OSError):
+            print("  Kept a modified application shortcut.")
+    if not (dest / "tray.py").is_file() and tray_enabled():
+        tray_autostart(False)
     link_release(CURRENT, dest.name)
     PREVIOUS.unlink()
     return f"Restored {dest.name} · automatic updates paused"
@@ -429,13 +462,7 @@ def _tile(title, x, y, color, drawing):
 """
 
 
-ICONS = {
-    DEFAULT_ICON: _tile(
-        DEFAULT_ICON,
-        75,
-        38,
-        "#2c1725",
-        """<defs>
+NIGHT_SHIFT = """<defs>
   <radialGradient id="glow" cx=".84" cy=".98" r=".68">
     <stop stop-color="#6df4ad"/><stop offset=".46" stop-color="#bdffb6"/>
     <stop offset=".84" stop-color="#ffe7bc" stop-opacity="0"/>
@@ -460,12 +487,12 @@ ICONS = {
 <path fill="#a24d32" d="M223 208Q235 179 305 152C274 165 241 202 223 208Z
   M385 144Q443 140 477 181Q433 155 385 144Z"/>
 <g fill="#2c1725">
-  <path d="M274 247C268 247 268 238 274 238L391 232Q397 232 394 242
+<!-- eyes -->  <path d="M274 247C268 247 268 238 274 238L391 232Q397 232 394 242
     C386 271 357 270 354 243ZM438 239C432 239 432 230 438 230L505 226Q512 225 508 236
     C503 261 479 263 476 237Z"/>
-  <path d="M430 273C429 261 477 256 479 269Q479 283 460 295Q433 288 430 273Z"/>
-  <path d="M425 323Q451 300 469 307C476 311 474 320 468 317Q455 309 429 328Q422 331 425 323Z"/>
-</g>
+<!-- nose -->  <path d="M430 273C429 261 477 256 479 269Q479 283 460 295Q433 288 430 273Z"/>
+<!-- mouth -->  <path d="M425 323Q451 300 469 307C476 311 474 320 468 317Q455 309 429 328Q422 331 425 323Z"/>
+<!-- paws --></g>
 <path fill="#c26636" d="M119 411C151 336 291 309 293 408H408C413 345 530 337 544 410Z"/>
 <g clip-path="url(#tile)">
   <rect x="110" y="414" width="454" height="198" rx="25" fill="#2c1725" stroke="#603747" stroke-width="17"/>
@@ -482,7 +509,16 @@ ICONS = {
     M419 407Q418 426 437 431Q433 410 444 398Q433 445 469 434Q468 414 477 404
     Q471 435 481 435Q506 434 518 405"/>
 </g>
-<path fill="#69e8ad" d="M168 448L220 479V490L168 522V505L201 485L168 464ZM226 510H290V526H226Z"/>
+"""
+
+ICONS = {
+    DEFAULT_ICON: _tile(
+        DEFAULT_ICON,
+        75,
+        38,
+        "#2c1725",
+        re.sub(r"<!-- (?:eyes|nose|mouth|paws) -->", "", NIGHT_SHIFT)
+        + """<path fill="#69e8ad" d="M168 448L220 479V490L168 522V505L201 485L168 464ZM226 510H290V526H226Z"/>
 """,
     ),
     "Fast Hop": _tile(
@@ -581,6 +617,7 @@ ICONS = {
 }
 
 APP_ID = "io.github.spacekestrel.Watchdog"
+TRAY_ENTRY = AUTOSTART.with_name("watchdog-tray.desktop")
 MENU_STATE = policy.STORE / "menu.json"
 PROXY_BACKUP = policy.STORE / "desktop-proxy.json"
 
@@ -600,6 +637,51 @@ def desktop_file():
     if policy.SNAPPED:
         return "[Desktop Entry]\nType=Application\nName=Watchdog\nExec=watchdog start\nTerminal=false\n"
     return f"[Desktop Entry]\nType=Application\nName=Watchdog\nExec={exec_path(BOOT)} start\nTerminal=false\n"
+
+
+def desktop_process(*args):
+    """Keep the dashboard and tray out of each other's desktop service lifetime."""
+    command = ["/usr/bin/python3", "-IB", *args]
+    session = os.environ.get("XDG_RUNTIME_DIR")
+    if (
+        session
+        and (Path(session) / "systemd/private").is_socket()
+        and os.access("/usr/bin/systemd-run", os.X_OK)
+    ):
+        return ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--collect", *command]
+    return command
+
+
+def tray_file():
+    return (
+        "[Desktop Entry]\nType=Application\nName=Watchdog Tray\n"
+        f"Exec=/usr/bin/python3 -IB {exec_path(CURRENT / 'tray.py')}\n"
+        f"Icon={APP_ID}\nTerminal=false\nNoDisplay=true\n"
+    )
+
+
+def tray_enabled():
+    try:
+        return (
+            not TRAY_ENTRY.is_symlink()
+            and TRAY_ENTRY.is_file()
+            and policy.limited(TRAY_ENTRY) == tray_file().encode()
+        )
+    except (OSError, ValueError):
+        return False
+
+
+def tray_autostart(enabled):
+    """Keep the tray preference separate from proxy startup and monitoring."""
+    if tray_enabled():
+        if not enabled:
+            TRAY_ENTRY.unlink()
+    elif os.path.lexists(TRAY_ENTRY):
+        raise ValueError("A different tray login entry exists. It was left alone.")
+    elif enabled:
+        TRAY_ENTRY.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with TRAY_ENTRY.open("x", encoding="utf-8") as file:
+            file.write(tray_file())
 
 
 def legacy_label(entry):
@@ -624,12 +706,12 @@ def icon_id(name):
     return APP_ID + "-" + name.lower().replace(" ", "-")
 
 
-def menu_file(system=False, *, icon=DEFAULT_ICON):
+def menu_file(system=False, *, icon=DEFAULT_ICON, terminal=False):
     command = "/usr/bin/watchdog-desktop" if system else exec_path(BOOT) + " desktop"
     entry = (
         "[Desktop Entry]\nType=Application\nName=Watchdog\n"
-        "Comment=Monitor proxies and switch connections\n"
-        f"Exec={command} open\nIcon={icon_id(icon)}\nTerminal=true\n"
+        f"Comment={'Monitor proxies and switch connections' if terminal else 'Manage proxies and switch automatically when a server fails'}\n"
+        f"Exec={command} open\nIcon={icon_id(icon)}\nTerminal={str(terminal).lower()}\n"
         "Categories=Network;\nKeywords=Proxy;SOCKS;Xray;VLESS;\n"
         "Actions=Start;Stop;Doctor;\n"
     )
@@ -668,36 +750,46 @@ def selected_icon():
         if MENU_STATE.exists():
             entry = policy.limited(menu_path(menu_data()))
             for name in ICONS:
-                body = menu_file(icon=name)
-                if entry in (body.encode(), legacy_label(body).encode()):
+                old = menu_file(icon=name, terminal=True)
+                if entry in (
+                    menu_file(icon=name).encode(),
+                    old.encode(),
+                    legacy_label(old).encode(),
+                ):
                     return name
     except (OSError, ValueError):
         pass
     return DEFAULT_ICON
 
 
-def menu_record(data, files, *, legacy=False):
+def menu_record(data, files, *, legacy=False, terminal=False):
     # Record all supported launcher variants once, so changing Icon= never
     # invalidates the ownership check for later removal or rollback.
     hashes = {
         path.name: [hashlib.sha256(body.encode()).hexdigest()] for path, body in files.items()
     }
-    entries = [menu_file(icon=name) for name in ICONS]
-    variants = [legacy_label(body) for body in entries]
+    old = [menu_file(icon=name, terminal=True) for name in ICONS]
+    variants = [legacy_label(body) for body in old]
     if not legacy:
-        variants.extend(entries)
+        variants.extend(old)
+        if not terminal:
+            variants.extend(menu_file(icon=name) for name in ICONS)
     hashes[menu_path(data).name] = [hashlib.sha256(body.encode()).hexdigest() for body in variants]
     return {"directory": str(data), "hashes": hashes}
 
 
-def menu_install(icon=None):
+def menu_install(icon=None, *, rollback=False):
     data = menu_data()
     entry = menu_path(data)
     files = menu_files(data, icon=DEFAULT_ICON if icon is None else icon)
     record = menu_record(data, files)
     if MENU_STATE.exists():
         installed = json.loads(policy.limited(MENU_STATE))
-        if installed not in (record, menu_record(data, files, legacy=True)) or not all(
+        if installed not in (
+            record,
+            menu_record(data, files, legacy=True),
+            menu_record(data, files, terminal=True),
+        ) or not all(
             not path.is_symlink()
             and path.is_file()
             and hashlib.sha256(policy.limited(path)).hexdigest() in installed["hashes"][path.name]
@@ -706,6 +798,11 @@ def menu_install(icon=None):
             raise ValueError(
                 "Menu files changed. Check them before running watchdog desktop remove."
             )
+        # Version 0.4.1 needs its exact terminal entry and ownership record.
+        if rollback:
+            policy.write(entry, legacy_label(menu_file(icon=selected_icon(), terminal=True)))
+            policy.write(MENU_STATE, json.dumps(menu_record(data, files, legacy=True)))
+            return
         # Record both labels first so an interrupted rename can be retried.
         if installed != record:
             policy.write(MENU_STATE, json.dumps(record))
@@ -767,6 +864,28 @@ def desktop(action):
                 menu_remove()
                 print("Removed Watchdog’s personal shortcuts.")
         return
+    graphical = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    if graphical and action == "open":
+        try:
+            from gui import Gdk
+        except (ImportError, ValueError):
+            pass
+        else:
+            if Gdk.Display.get_default():
+                os.execv(sys.executable, [sys.executable, "-IB", str(CURRENT / "watchdog"), "gui"])
+    if graphical and not sys.stdin.isatty():
+        # Keep terminal-only setups and the existing desktop actions usable.
+        for terminal, flag in (
+            ("x-terminal-emulator", "-e"),
+            ("gnome-terminal", "--"),
+            ("konsole", "-e"),
+            ("xfce4-terminal", "-x"),
+            ("xterm", "-e"),
+        ):
+            path = shutil.which(terminal)
+            if path:
+                return subprocess.call([path, flag, str(BOOT), "desktop", action])
+        raise ValueError("Install GTK 4 or launch watchdog from a terminal.")
     rc = subprocess.call([BOOT] if action == "open" else [BOOT, action])
     if (rc or action != "open") and sys.stdin.isatty():
         input("\n  Press Enter to close. ")
@@ -897,6 +1016,8 @@ def uninstall():
             import onboard
 
             onboard.desktop_proxy("restore")
+        if tray_enabled():
+            tray_autostart(False)
         menu_remove()
         runtime.stop()
         with runtime.lock("download.lock", True):

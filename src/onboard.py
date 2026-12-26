@@ -443,19 +443,25 @@ def menu():
         providers(action, name)
 
 
-def connect():
+def connect(target=None, identity=None):
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("monitor", LIB / "xray-watchdog.py")
     wd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wd)
     if runtime.ACTIVE.exists():
+        if target is not None:
+            raise ValueError("A route was already selected. Reopen Servers.")
         runtime.start()
         return
     if not runtime.ports_free():
         raise ValueError("Selected ports are busy. Nothing was stopped.")
     with wd.locked(wd.LOCK), wd.subscription_read():
         available = wd.candidates(None)
+        if target is not None:
+            if target not in available or policy.fingerprint(target) != identity:
+                raise ValueError("Server changed. Select it again.")
+            available = [target]
         for i, path in enumerate(available, 1):
             print(f"  Checking route {i} of {len(available)}…", flush=True)
             test = probe2.measure(path)

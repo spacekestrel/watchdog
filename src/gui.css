@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+window.dog { background: #1c0d19; color:#fcf5fa; font-family: "Ubuntu Sans", "Cantarell", sans-serif; font-size: 15px; }
+.dog .bar, .dog .footer {background: #281321; padding: 5px 16px; }
+.dog .bar {border-bottom:1px solid #553347; padding:0 12px 0 20px; }
+.dog .footer {border-top:1px solid #553347; padding:6px 21px; }
+.dog button,.dog entry,.dog spinbutton,.dog dropdown > button,.dog textview text,.dog textview {
+    color: #fff7fb; background: #311a2c; border: 1px solid #85627a;
+    border-radius: 8px; box-shadow:none; text-shadow:none;
+    padding: 6px 13px; font-size: 15px; font-weight: 500; min-height: 21px;
+}
+.dog button:hover,.dog dropdown > button:hover {background:#512d47; border-color:#c496b1;}
+.dog button:active { background:#62334b; }
+.dog button:focus-visible, .dog entry:focus-within { outline:2px solid #ffbd74; outline-offset:1px; }
+.dog button:disabled,.dog entry:disabled {opacity:.48;}
+.dog button.flat,.dog .nav button,.dog windowcontrols button,.dog button.city {background:transparent; border:none; padding:5px 8px;}
+.dog button.flat:hover,.dog windowcontrols button:hover,.dog button.city:hover {background:rgba(255,230,245,.09);}
+.dog .nav button {padding: 14px 18px; border-bottom:3px solid transparent; border-radius:0; color:#ddc3d6; font-size:16px;}
+.dog .nav button:hover {background:rgba(248,215,230,0.06);}
+.dog .nav button.active {border-color:#ffb258; color:white; font-weight:bold;}
+.dog .nav button.active image,.dog .amber {color:#ffb258;}
+.dog .mint {color:#72efb1;}
+.dog .pink {color:#ff8c9b;}
+.dog .hint {color:#d5bbcd; font-weight:400;}
+.dog .small {font-size:13px;}
+.dog .strong {font-weight:bold;}
+.dog .title {font-size:19px; font-weight:700;}
+.dog .status {font-size:17px;font-weight:600;}
+.dog button.city {margin-left:-7px; padding:0 7px; font-size:31px; font-weight:bold; }
+.dog .subtitle {font-size:17px;}
+.dog .cta {font-size:16px; font-weight:bold; padding:8px 18px; border-color:#b895ab; background:transparent;}
+.dog button.primary {background:#ffb259;color:#2d1125; border-color:#ffbc74; font-weight:bold;}
+.dog button.primary:hover {background:#ffc785;}
+.dog .panel { background: #2b1626; border:1px solid #563149; border-radius:12px; }
+.dog .panel.portals {background:linear-gradient(to right,#2b1626 0%,#251635 45%,#1d122d 100%);}
+.dog .download {color:#bfa5ff;}
+.dog .upload {color:#f598ed;}
+.dog .rule {border-bottom:1px solid #5b354e;}
+.dog .line {border-top:1px solid #523048;}
+.dog .chart {padding:14px 20px 10px;}
+.dog .cell {padding:6px 7px;}
+.dog .action {min-width:88px; padding:3px 11px;}
+.dog switch {background: #654357; border:0; border-radius:24px;min-width:42px;padding:2px;color:transparent;}
+.dog switch:checked {background:#5ad897;}
+.dog switch slider { background: white; min-width:19px; min-height:19px; border-radius:100%; border:none; box-shadow:none;}
+.dog .menu {background:#291524;}
+.dog list,.dog row { color:#fff7fb; background:transparent; }
+.dog row:hover,.dog row:selected { background:#422639; }
+.dog .dialog {padding:23px;background:#281421;}
+.dog .note {background:#412336; border-radius:7px; padding:10px 12px;}
+.dog scrolledwindow > viewport {background:transparent;}
+.dog button.demo {min-height:16px; border:none;background:#522e37; font-weight:bold; color:#ffcb90; border-radius:6px; padding:3px 8px;font-size:12px;}
+.dog button.demo:hover {background:#733d49;}
+.dog .page {padding:16px;}
+.dog .padded {padding:16px 21px;}
+.dog .mono { font-family:monospace; }
+.dog .on {background:#4b2a41;}
+.dog button image {box-shadow:none;}

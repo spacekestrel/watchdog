@@ -159,7 +159,9 @@ class Documentation(unittest.TestCase):
             doc = ROOT / name
             text = doc.read_text()
             self.assertEqual(text.count("```") % 2, 0)
-            for link in re.findall(r"\]\(([^)]+)\)", text):
+            links = re.findall(r"\]\(([^)]+)\)", text)
+            links.extend(re.findall(r'(?:src|href)="([^"]+)"', text))
+            for link in links:
                 if link.startswith("https://"):
                     continue
                 target, _, anchor = link.partition("#")

@@ -1,28 +1,47 @@
-# Watchdog
+<p align="center">
+  <img src="docs/night-shift.svg" alt="Watchdog" width="82" height="82">
+</p>
 
-**Watchdog manages your proxies and automatically switches when one stops working.**
+<h1 align="center">Stop babysitting your proxies.</h1>
 
-Add your proxies or subscription, choose a server and let Watchdog handle the rest. If your connection breaks, Watchdog finds a working alternative and reconnects you in the background.
+<p align="center">
+  <strong>Watchdog switches to a working backup when your proxy fails.</strong><br>
+  Add your proxies or subscription, set up your apps once, and close the window. Watchdog keeps working.
+</p>
 
-Want a faster server? A different country? Let Watchdog test your options and connect you to the best one.
+<p align="center">
+  HTTP &nbsp;·&nbsp; HTTPS &nbsp;·&nbsp; SOCKS5 &nbsp;·&nbsp; VLESS
+</p>
 
-Supports **HTTP, HTTPS, SOCKS5 and VLESS**. Regular proxies work out of the box. Only VLESS needs [Xray](docs/manual-setup.md#optional-xray-for-vless).
+<p align="center">
+  <a href="https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb"><strong>Download for Ubuntu / Debian</strong></a> &nbsp;·&nbsp;
+  <a href="#install">Other installs</a> &nbsp;·&nbsp;
+  <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
+  <a href="#for-nerds">For nerds</a>
+</p>
 
-[**Install**](#install) · [All downloads](https://github.com/spacekestrel/watchdog/releases/latest) · [Optional AI setup](#optional-ai-setup) · [User guide](docs/guide.md) · [For nerds](#for-nerds)
+![Watchdog's offline demo shows Warsaw stop responding and Frankfurt take over automatically.](docs/failover.gif)
 
-![Watchdog’s live dashboard with an HTTPS connection in Warsaw and SOCKS5, HTTPS and HTTP backups in three other cities.](docs/overview.png)
+> 🐕 “Warsaw went bonk. We’re in Frankfurt now. Go back to sleemp.” — Cheems, 03:17
 
-*Amber theme with sample data. Press **Q** to close the dashboard. The dog stays on duty.*
-
-> 🐕 “Warsaw went bonk. We’re in Frankfurt now. Go back to sleemp, fren.” — Cheems, 03:17
+**Try it yourself.** Run `watchdog gui --demo` and click **DEMO → Simulate**. The window uses sample servers and speeds up the outage so you can see the switch. [Still image](docs/window.png) · [How failover works](docs/guide.md#how-failover-works)
 
 ## Install
 
-> **Source preview** · The built-in proxy is in this checkout. The published 0.4.1 downloads still use Xray for every protocol.
+**Ubuntu or Debian** · [Download the .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb), open it with your package installer, then launch **Watchdog** from Applications. It includes the graphical window and terminal dashboard.
+
+**Other Linux distributions** · [Small ZIP](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop.zip) · [Manual setup](docs/manual-setup.md#install-watchdog) · [GTK requirements](docs/guide.md#graphical-window)
+
+**Offline with Xray** · [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) · [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip)
+
+[All downloads and signatures](https://github.com/spacekestrel/watchdog/releases/latest) · [Verify a download](docs/manual-setup.md#verify-a-download) · [Upgrading from 0.4.1](docs/guide.md#software-updates)
+
+<details>
+<summary><strong>Install from a terminal</strong> · Linux, Python 3.11+, no sudo</summary>
 
 ### Quick install for Linux
 
-Copy the whole block into a terminal as your regular user. It checks the installer against the hash below, verifies the signed Watchdog release and installs it for your account. No sudo or existing Xray installation required.
+Run the whole block as your regular user. It checks the installer against the hash below and verifies the signed release before installing it for your account. The terminal dashboard works without GTK. [Add the graphical dependencies](docs/guide.md#graphical-window) to use the window.
 
 ```sh
 (
@@ -30,72 +49,89 @@ Copy the whole block into a terminal as your regular user. It checks the install
   f=$(mktemp)
   trap 'rm -f -- "$f"' EXIT
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$f" \
-    https://github.com/spacekestrel/watchdog/releases/download/v0.4.1/install.sh
-  echo "01e0f17c72dc9b371d239bcacd5808ccc264a691c6e56298ec4c1548c996d609  $f" | sha256sum -c -
+    https://github.com/spacekestrel/watchdog/releases/download/v0.5.0/install.sh
+  echo "f2a8a2c3eb00018e6cfa114c2f933e4d19df8169a924e5cf33b6f7b2bff571c5  $f" | sha256sum -c -
   sh "$f" --download
 )
 ```
 
-This shortcut trusts the command you copied. For an independent check, [verify the download with a trusted public key](docs/manual-setup.md#verify-a-download). The installer checks dependencies and leaves existing installations alone.
+This shortcut trusts the command you copied. You can also [verify a download with an independently trusted key](docs/manual-setup.md#verify-a-download). The installer leaves existing installations alone.
 
-### Other ways to install
-
-| If you prefer… | Download |
-| --- | --- |
-| A package installer on Ubuntu or Debian | [Watchdog .deb](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-desktop_all.deb) |
-| Installing without a GitHub connection on the target PC | Offline ZIP with Xray for [x86-64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-amd64.zip) or [ARM64](https://github.com/spacekestrel/watchdog/releases/latest/download/watchdog-offline-arm64.zip) |
-| The small installer or a source checkout | [Manual setup](docs/manual-setup.md#install-watchdog) |
-
-Get the matching `.sig` files on the [release page](https://github.com/spacekestrel/watchdog/releases/latest). [Installation instructions and requirements](docs/manual-setup.md)
+</details>
 
 ### Open Watchdog
 
-**Installed the `.deb`?** Search for **Watchdog** in Applications and open it once to finish setup.
-
-Run this to open the dashboard. The first time, Watchdog guides you through connecting a proxy.
-
-```sh
-watchdog
-```
-
-To resume setup or add another provider, run the setup wizard directly.
-
-```sh
-watchdog setup
-```
-
-Use `watchdog setup --manual` to enter the host, port and login separately. Run `watchdog status` to check your connection.
-
-If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` in its place.
-
-### First connection
-
-| What your provider gave you | Choose |
+| I want to… | Command |
 | --- | --- |
-| One proxy address | **1** · Paste at the hidden prompt |
-| Host, port and optional login | **2** · Enter each field separately |
-| A list of servers | **3** · Import a TXT file |
-| A VLESS subscription | **4** · Enter the private HTTPS feed URL |
+| Open the window | `watchdog gui` |
+| Try a simulated outage, no account needed | `watchdog gui --demo` |
+| Open the terminal dashboard | `watchdog` |
+| Run the setup wizard | `watchdog setup` |
+| Enter the host, port and login separately | `watchdog setup --manual` |
 
-For VLESS, the wizard offers to install a verified copy of Xray or use an executable you already trust. You can mix VLESS and regular proxies in the same backup list. Your apps keep using the same local address.
+If your shell can’t find `watchdog`, use `~/.local/bin/watchdog` instead.
 
-Choose **5** for [optional AI setup](#optional-ai-setup) or **6** to name providers and add backups. Let Watchdog test the connection. You can opt in to [GNOME proxy setup](docs/manual-setup.md#gnome-proxy-setup). Otherwise, use the local address and port it prints in [your app’s proxy settings](docs/manual-setup.md#connect-your-apps).
+## Your first connection
 
-**Pay per GB?** Choose Residential mode to skip speed tests, standby checks and bulk scans on those proxies. Active checks and failover still use data.
+1. **Bring your own proxy.** Click **Add proxy** to paste an address, enter the details separately or load a TXT file. For a VLESS link or subscription, enable [Xray](docs/manual-setup.md#optional-xray-for-vless) in **Settings → Services** first.
+2. **Pick a server.** For regular proxies, click **Test proxies → Save and connect**. For a subscription, choose **Save provider**, then **Connect** on the Servers tab. One working server gets you online. Add a second for automatic switching.
+3. **Connect your apps.** Copy the SOCKS5 or HTTP address from **Settings → Local addresses** into [your app’s proxy settings](docs/manual-setup.md#connect-your-apps). You can also [enable the GNOME proxy](docs/manual-setup.md#gnome-proxy-setup) for compatible apps.
+
+Only apps using those settings send traffic through Watchdog. When it changes servers, the local address stays the same. Active calls and downloads may briefly reconnect.
+
+## Pick a server or let Watchdog choose
+
+| What you want | Where to go |
+| --- | --- |
+| Switch to a specific server | **Servers** → search by name or country → **Connect** |
+| Find the fastest of five backups | **Hop** → set the count to 5 → **Test and connect** |
+| Compare speeds and stay connected | **Benchmark** → **Test only** |
+| See what changed overnight | **History** → choose a day, week or month |
+| Open the window from the top bar | **Settings → Desktop → Show tray icon** on an AppIndicator desktop |
+
+<details>
+<summary><strong>Watch a hop</strong> · Compare two alternatives and connect to the faster one</summary>
+
+![The Hop dialog lets you choose how many servers to test. Two sample servers compete and Frankfurt wins.](docs/hop.gif)
+
+Set **Exit country** to a two-letter code such as `DE` to require a verified match. A speed test can use up to 64 MiB per server. [Comparing servers](docs/guide.md#compare-servers)
+
+</details>
+
+<details>
+<summary><strong>Import a residential list</strong> · Test addresses and save only the ones that work</summary>
+
+![Two example proxies are pasted into Add proxy, tested with Residential enabled and saved without switching.](docs/import.gif)
+
+Pay per GB? Check **Residential** before testing. Watchdog skips speed samples, background standby checks and bulk scans for those proxies. Connection tests, active health checks and failover still use data.
+
+Drop a TXT file on **Servers** to import a snapshot. A VLESS subscription refreshes automatically. [Formats and refresh rules](docs/guide.md#providers)
+
+</details>
+
+## Choose your watchdog
+
+![Night Shift types faster as traffic increases, reacts to a dropped connection and puts on sunglasses after recovery.](docs/night-shift.gif)
+
+The upper stream shows downloads. The lower one shows uploads. Cheems types faster as traffic picks up and naps when it goes quiet.
+
+Under **Settings → Preferences → Personality**, choose **Cheems** for the default dog, **Professional** for just the portals, or **Unhinged** for panic typing and a few choice words about packet loss.
+
+## Prefer the terminal?
+
+Run `watchdog`. Both dashboards share the same servers, settings and history. Press **Q** to close the terminal dashboard. The dog stays on duty.
+
+![Watchdog's Amber terminal dashboard showing the same Warsaw connection and three backups.](docs/overview.png)
+
+**2 → A** adds proxies. **H** opens Hop. **3** shows History. **4** opens Settings. Press **?** for help or browse the [keyboard shortcuts](docs/guide.md#everyday-controls).
 
 ### Optional AI setup
 
-Watchdog works without AI. You can connect **your own assistant** such as Codex, Claude Code, Gemini CLI or a local Ollama model. Watchdog doesn’t include a model or AI credits. Your provider may charge for usage.
+Watchdog works on its own. Run `watchdog ai setup` to connect **your own** Codex, Claude Code, Gemini CLI or local Ollama model. Watchdog includes no model or AI credits. Your provider may charge for usage.
 
-Run this in your terminal to choose an assistant and its permissions.
+Assistant access starts off. You can allow read-only reports and grant permission to test, switch or import separately. Keep passwords and subscription links out of chat.
 
-```sh
-watchdog ai setup
-```
-
-Access is off by default. You can start with read-only reports and grant permission to test, switch or import proxies separately. Keep passwords and subscription links out of chat.
-
-[Example requests and permissions](docs/assistants.md) · [Manual client setup](docs/assistants.md#manual-client-setup)
+[Examples and permissions](docs/assistants.md) · [Manual client setup](docs/assistants.md#manual-client-setup)
 
 <details>
 <summary>Use an existing assistant to install Watchdog</summary>
@@ -105,27 +141,6 @@ Install Watchdog for my user account from https://github.com/spacekestrel/watchd
 ```
 
 </details>
-
-## Providers
-
-Add a single proxy, a residential gateway, a TXT list or a VLESS subscription. **One proxy** is enough to connect and track latency, traffic and connection history. **Two or more** let Watchdog switch automatically if one fails.
-
-Watchdog sends HTTPS requests through the active proxy. If they fail, it retries and checks your local network before switching. Calls and downloads can briefly disconnect.
-
-### Add a proxy in the dashboard
-
-Press **2 → A**. Paste one address or a list, or press **Ctrl+F** for separate fields. **Ctrl+R** toggles Residential mode. Press **Enter** to test, then **S** to save working entries or **Enter** to save and connect.
-
-| I want to… | In the dashboard |
-| --- | --- |
-| Connect to a particular server | **2** → **/** to search → select it → **Enter** and confirm |
-| Compare five alternatives without switching | **H** → **5** → **T** |
-| Connect to the fastest of five | **H** → **5** → **Enter** |
-| Find out why a connection changed | **3** opens History |
-| Change backups, themes or Cheems’ personality | **4** opens Settings |
-| Pick a [launcher icon](docs/guide.md#application-menu) | **4** → **I** → **←** or **→** to switch and save |
-
-[Compare servers](docs/guide.md#compare-servers) · [Provider formats and refresh rules](docs/guide.md#providers)
 
 ## For nerds
 
@@ -206,4 +221,4 @@ Only apps using the local proxy directly or through system proxy settings send t
 Watchdog’s source code is available under the [Mozilla Public License 2.0](LICENSE).
 You can use it commercially. If you distribute a modified version, share the source of the covered files, including your changes, with the people who receive it.
 
-See the [licensing notes](NOTICE.md) for the Cheems illustration, project name and Xray.
+See the [licensing notes](NOTICE.md) for the artwork, project name and Xray.

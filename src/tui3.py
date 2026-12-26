@@ -543,6 +543,8 @@ class App:
                 self.route += "  ·  Exit " + cc
             if current.get("metered"):
                 self.route += "  ·  Metered"
+            if policy.MANUAL_ONLY.exists():
+                self.route = "Auto-switch paused  ·  " + self.route
             self.delay = (
                 f"{data['latency']:.0f} ms" if online and data.get("latency") is not None else "—"
             )

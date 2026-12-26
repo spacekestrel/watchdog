@@ -10,11 +10,41 @@ By default, Watchdog checks three HTTPS sites through the active route every 30 
 
 Watchdog checks the new route again after switching and tries to restore the previous configuration if verification fails. Active calls and downloads can briefly disconnect. If all your routes use one provider, a provider-wide outage can affect every backup.
 
+## Graphical window
+
+Open **Watchdog** from Applications or run `watchdog gui`. The GTK 4 window and terminal dashboard share the same engine, settings and history. Starting in 0.5.0 the standalone downloads include both interfaces. The terminal and background service work without GTK. The separate Snap build is terminal-only.
+
+![Watchdog showing connection status, live charts and three standby servers.](window.png)
+
+On Ubuntu and Debian, install the graphical dependencies if they are missing.
+
+```sh
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-rsvg-2.0 librsvg2-common fonts-noto-color-emoji
+```
+
+The Debian package requests these dependencies automatically. The optional tray also needs a desktop that displays AppIndicators and one of `gir1.2-ayatanaappindicator3-0.1` or `gir1.2-appindicator3-0.1`. On GNOME, enable an AppIndicator extension if the icon is missing.
+
+From a source checkout, run `/usr/bin/python3 -IB src/watchdog gui --demo`. With this build installed, run `watchdog gui --demo` for the same offline preview or `watchdog gui` for your actual profile. Use the system Python with the GTK bindings. The preview uses sample data, keeps changes in memory and accepts no credentials. Click **DEMO** to watch a simulated connection fail and recover.
+
+- **Overview** shows the active server, session time, latency, traffic and verified backups. Hover over the charts for readings. Click the local address to copy it. Closing the window keeps the proxy running. **Disconnect** stops the proxy and monitor. Apps configured for it lose connectivity until you reconnect.
+- **Hop** tests the number of alternatives you choose. Enter a two-letter code such as `DE` to require a verified exit in that country. **Test and connect** switches to the fastest passing route. **Benchmark** and **Test only** leave the selection unchanged. Tests can use up to 64 MiB per candidate and skip metered routes.
+- **Auto-switch** is on by default. Turning it off pauses replacement after a failed health check, including after closing the window. Health checks, restarts of the current route and enforcement of blocked countries continue. Manual switching still works. Turn it back on here. `watchdog status` also reports a pause.
+- **Servers** lets you search, sort and connect to a specific server. Use **Add proxy** to paste addresses, enter separate fields or load a UTF-8 TXT list up to 4 MiB. You can also drop the file on this tab. Review the results before saving working proxies. Check **Residential** before testing metered addresses. For VLESS, install Xray under **Settings** first, then add a link, mixed list or HTTPS subscription.
+- **History** shows switches, recoveries and transfer totals for the last day, week or month. Choose **All events** for individual checks.
+- **Settings** includes ranking, standby size, country preferences, notifications, personality, providers, login startup, proxy addresses and diagnostics. Choose **Professional** for plain status messages.
+- **Settings → Desktop → Show tray icon** puts the dog in the top bar now and at login. Click it and choose **Open Watchdog**, or middle-click to go straight to the window. Closing the window keeps the dog available. **Hide tray icon** turns the switch off without changing your connection. The tray needs an AppIndicator host and the GTK 3 bindings for AppIndicator or Ayatana AppIndicator.
+
+Use **Ctrl+1** through **Ctrl+4** for the tabs, **Ctrl+F** to search and **Ctrl+Q** to close the window.
+
+Violet pixels move right for downloads and orchid pixels move left for uploads. The traffic chart uses the same colors. Busier routes show more pixels. Watchdog uses recent transfer rates for the current route without inspecting individual packets. The streams stop when the readings go stale or the connection drops. The animation respects your desktop motion setting and pauses when you leave Overview.
+
+In **Cheems** and **Unhinged** modes, the Night Shift dog types faster as traffic increases. With ten seconds of zero traffic he dozes off. The three dots mean a test is running. A sweat drop marks a slow reading, a red cross means the route is down, and a check with sunglasses briefly marks a switch or recovery. **Unhinged** adds faster panic typing. **Professional** keeps only the portals, as does a system without the optional Rsvg bindings.
+
 ## Application menu
 
-New installations create a **Watchdog** shortcut that opens the terminal dashboard. On desktops supporting launcher actions, right-click for **Start monitoring**, **Stop proxy and monitoring** or **Run diagnostics**. Stop leaves app settings in place.
+New installations create a **Watchdog** shortcut that opens the graphical window. If GTK is unavailable, the shortcut tries a terminal instead. Run `watchdog` for the terminal dashboard at any time. On desktops supporting launcher actions, right-click for **Start monitoring**, **Stop proxy and monitoring** or **Run diagnostics**. Stop leaves app settings in place.
 
-Press <kbd>4</kbd> for Settings, then <kbd>I</kbd> for **App icon**. Use <kbd>←</kbd> or <kbd>→</kbd> to cycle through the four designs. **Night Shift** is the default. Each change saves immediately for your account. Your theme, Cheems’ personality and connection stay as they are.
+In the terminal dashboard, press <kbd>4</kbd> for Settings, then <kbd>I</kbd> for **App icon**. Use <kbd>←</kbd> or <kbd>→</kbd> to cycle through the four designs. **Night Shift** is the default. Each change saves immediately for your account. Your theme, Cheems’ personality and connection stay as they are.
 
 ![Watchdog launcher icons at three sizes. From left to right, Night Shift, Fast Hop, One Eye Open and Unhinged.](icons.png)
 
@@ -184,7 +214,14 @@ By default, all proxy and metrics listeners bind to loopback. Other users on a s
 
 ## Software updates
 
-Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/releases/latest) daily while running. The running proxy keeps its current version until you restart it. **Upgrading from an earlier release?** Run `watchdog update` and then `watchdog stop && watchdog start` before using the new proxy controls. This briefly interrupts traffic. Your subscriptions and settings stay in place.
+Watchdog checks for [signed releases](https://github.com/spacekestrel/watchdog/releases/latest) daily while running. The running proxy keeps its current version until you restart it. Your subscriptions and settings stay in place.
+
+### Upgrading from 0.4.1
+
+1. Run `watchdog update`. This checks the signed release and installs it for your account.
+2. Run `watchdog desktop install` to refresh your personal shortcut. If you installed Watchdog with a script or ZIP, check the [GTK requirements](#graphical-window). You can also install the new Debian package for the system dependencies.
+3. When you can briefly interrupt traffic, run `watchdog stop && watchdog start` to switch the background service to the new engine. If it was already stopped, skip this command.
+4. Open **Watchdog** or run `watchdog gui`. The existing Xray installation stays available for VLESS. Regular proxies now use Watchdog’s built-in engine.
 
 <details>
 <summary>Check, install, pause or roll back an update</summary>
@@ -199,7 +236,7 @@ The 0.x series is the public beta. Reopen the dashboard to load new interface co
 | `watchdog update --auto off` | Disable daily software updates. Use `on` to re-enable. |
 | `watchdog update --rollback` | Restore the previous installed version and pause automatic updates. |
 
-Before rolling back below 0.4.1, run `watchdog proxy restore` if you enabled GNOME integration. A rollback to an older version removes the personal app menu shortcuts. If assistant access is enabled, run `watchdog ai disable` before rolling back to 0.3.0 or earlier. To roll back to 0.2.0, switch away from dashboard-added and metered profiles, remove those groups or replace metered sources with unmetered ones, then run `watchdog refresh`. Keep a private copy of the original addresses if you plan to import them again. To roll back to the subscription-only 0.1.0 release, switch to a subscription, remove local providers and run `watchdog refresh` first.
+Before rolling back below 0.4.1, run `watchdog proxy restore` if you enabled GNOME integration. Going back to 0.4.1 restores its terminal shortcut and turns off the optional tray. Earlier releases remove personal menu shortcuts. If assistant access is enabled, run `watchdog ai disable` before rolling back to 0.3.0 or earlier. To roll back to 0.2.0, switch away from dashboard-added and metered profiles, remove those groups or replace metered sources with unmetered ones, then run `watchdog refresh`. Keep a private copy of the original addresses if you plan to import them again. To roll back to the subscription-only 0.1.0 release, switch to a subscription, remove local providers and run `watchdog refresh` first.
 
 </details>
 

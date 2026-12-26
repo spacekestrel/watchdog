@@ -38,6 +38,8 @@ XRAY_HELP = (
     else "VLESS needs Xray. Run watchdog xray install or watchdog xray use PATH."
 )
 PLAN = STORE / "plan.json"
+# Keep the preference separate so an older version can still parse country rules.
+MANUAL_ONLY = STORE / "manual-only"
 DEFAULTS = {
     "monitoring": dict(check_interval=30, country_recheck=600, confirm_delay=5, wake_grace=12),
     "failover": dict(

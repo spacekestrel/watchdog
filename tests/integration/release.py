@@ -97,6 +97,20 @@ def run(work, archive):
     assert not root.exists() and not boot.is_symlink()
     call(*installer, archive)
     assert previous in call(boot, "--version")
+    # Simulate the old fixed list and run the actual pre-activation check.
+    with tempfile.TemporaryDirectory(dir=root / "versions") as temp:
+        legacy = Path(temp) / "release"
+        legacy.mkdir()
+        with zipfile.ZipFile(feed / dist.ASSET) as package:
+            for name in set(dist.PROGRAM) - set(dist.GUI_FILES):
+                package.extract(name, legacy)
+            call(sys.executable, "-IB", legacy / "manage.py", "--smoke")
+            for name in (*dist.GUI_FILES, *dist.NOTICES):
+                assert (legacy / name).read_bytes() == package.read(name)
+            (legacy / "gui.py").write_text("different")
+            assert "Inconsistent release file" in call(
+                sys.executable, "-IB", legacy / "manage.py", "--smoke", rc=1
+            )
     assert root.stat().st_mode & 0o777 == 0o700
     cfg.write_text(cfg.read_text() + "\n# preserved\n")
     original = cfg.read_bytes()

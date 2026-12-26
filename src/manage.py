@@ -26,6 +26,8 @@ import runtime
 def smoke():
     import importlib
 
+    dist.complete_legacy_stage()
+
     for module in ("agent2", "console2", "jobs3", "records2", "tui3", "screen3", "personality3"):
         importlib.import_module(module)
     r = onboard.catalog()

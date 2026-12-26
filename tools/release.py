@@ -22,6 +22,12 @@ EXTRAS = (
     "README.md",
     "docs/manual-setup.md",
     "docs/overview.png",
+    "docs/night-shift.svg",
+    "docs/window.png",
+    "docs/failover.gif",
+    "docs/hop.gif",
+    "docs/import.gif",
+    "docs/night-shift.gif",
     "docs/servers.png",
     "docs/hop.png",
     "docs/icons.png",
@@ -44,7 +50,21 @@ def archive(destination):
             mode = 0o755 if name in ("install.sh", "watchdog", "launch") else 0o644
             info.external_attr = (stat.S_IFREG | mode) << 16
             # Keep bytes reproducible across different zlib builds on release runners.
-            package.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_STORED)
+            data = src.read_bytes()
+            if name == "distribution.py":
+                # Through 0.4.1, the signed updater extracts a fixed set of files.
+                # Preserve the new files across that upgrade without a second fetch.
+                extras = {
+                    n: (dist.program_file(n) if n in dist.GUI_FILES else SOURCE / n).read_bytes()
+                    for n in (*dist.GUI_FILES, *dist.NOTICES)
+                }
+                marker = b"LEGACY_EXTRAS = {}"
+                if data.count(marker) != 1:
+                    raise ValueError("Missing compatibility payload marker")
+                data = data.replace(marker, b"LEGACY_EXTRAS = " + repr(extras).encode("ascii"))
+                if len(data) > 2 << 20:
+                    raise ValueError("Legacy upgrade payload exceeds the member size limit")
+            package.writestr(info, data, compress_type=zipfile.ZIP_STORED)
 
 
 def release(key, out, supplied_signature=None):

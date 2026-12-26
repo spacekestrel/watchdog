@@ -1022,6 +1022,8 @@ def cmd_status(args):
         field(label, green("● active") if status == "active" else amber(status))
     if engine:
         field("Engine", engine)
+    if policy.MANUAL_ONLY.exists():
+        field("Auto-switch", amber("Paused · enable in watchdog gui"))
     if PROXY_STATE.is_file():
         field("GNOME proxy", amber("Restore pending · on next start"))
     section("Past 24 hours")
@@ -1117,6 +1119,11 @@ def cmd_help(args):
         header("Desktop   ·   quick start")
         for command, desc in [
             ("watchdog", "Open the live dashboard"),
+            *(
+                [("watchdog gui", "Open the graphical dashboard")]
+                if (LIB / "gui.py").is_file()
+                else []
+            ),
             ("watchdog setup --manual", "Enter host, port and login"),
             ("watchdog providers", "Manage proxies and subscriptions"),
             ("watchdog ai setup", "Optional assistant controls"),
@@ -1139,6 +1146,11 @@ def cmd_help(args):
             "Watchdog",
             [
                 ("live", "Live traffic, backups and controls"),
+                *(
+                    [("gui [--demo]", "Graphical dashboard or offline preview")]
+                    if (LIB / "gui.py").is_file()
+                    else []
+                ),
                 ("standby", "Recently verified replacements"),
                 ("rank", "Compare server history and speed"),
                 ("stats --7d", "Weekly reliability and traffic"),
@@ -1323,6 +1335,29 @@ def positive_count(text):
 def dispatch():
     if os.geteuid() == 0:
         raise SystemExit("Run Watchdog as your regular user.")
+    if sys.argv[1:2] == ["gui"]:
+        if policy.SNAPPED or not (LIB / "gui.py").is_file():
+            raise SystemExit("The graphical interface is not included in this build.")
+        gui = argparse.ArgumentParser(prog="watchdog gui")
+        gui.add_argument("--demo", action="store_true", help="Explore sample servers offline")
+        demo = gui.parse_args(sys.argv[2:]).demo
+        if not demo:
+            import distribution
+
+            if not distribution.MARKER.exists():
+                raise SystemExit(
+                    "Install Watchdog first, or use gui --demo for an offline preview."
+                )
+            distribution.require_install()
+        try:
+            from gui import run
+        except (ImportError, ValueError) as exc:
+            raise SystemExit(
+                "Watchdog GUI needs GTK 4 and PyGObject. On Ubuntu install "
+                "python3-gi python3-gi-cairo gir1.2-gtk-4.0 librsvg2-common "
+                "and run with system Python."
+            ) from exc
+        return run(globals(), demo)
     if sys.argv[1:2] == ["ai"] or (
         sys.argv[1:2]
         and sys.argv[1] in ("status", "rank", "history", "doctor")

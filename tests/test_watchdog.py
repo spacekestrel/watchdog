@@ -47,6 +47,9 @@ class Tests(unittest.TestCase):
         settings = patch.object(w.policy, "SETTINGS", Path(tmp.name) / "settings.toml")
         settings.start()
         self.addCleanup(settings.stop)
+        manual = patch.object(w.policy, "MANUAL_ONLY", Path(tmp.name) / "manual-only")
+        manual.start()
+        self.addCleanup(manual.stop)
         w.configure()
         store = patch.object(w.policy, "STORE", Path(tmp.name))
         store.start()
@@ -233,6 +236,30 @@ class Tests(unittest.TestCase):
         self.assertEqual(w.load_json(w.STATUS, {})["status"], "verified")
         w.restart.assert_called_once()
         w.rotate.assert_not_called()
+
+    def test_manual_mode_reports_outage_without_rotating(self):
+        w = self.w
+        w.policy.MANUAL_ONLY.touch()
+        w.xray_main_pid = lambda: 12
+        w.probe = lambda: False
+        w.rotate = Mock()
+        with patch.object(w.time, "sleep", side_effect=[None, KeyboardInterrupt]):
+            with self.assertRaises(KeyboardInterrupt):
+                w.main()
+        self.assertEqual(w.load_json(w.STATUS, {})["status"], "down")
+        w.rotate.assert_not_called()
+
+    def test_manual_mode_still_enforces_exit_blocks(self):
+        w = self.w
+        w.policy.MANUAL_ONLY.touch()
+        w.policy.write(w.policy.SETTINGS, '[preferences]\nblocked_countries = ["PL"]\n')
+        w.probe = lambda: True
+        w.exit_info = lambda: ("192.0.2.1", "PL")
+        w.rotate = Mock(return_value=(True, "DE"))
+        with patch.object(w.time, "sleep", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                w.main()
+        w.rotate.assert_called_once_with(self.a, force_country=True)
 
     def test_backoff(self):
         w = self.w

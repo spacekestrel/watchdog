@@ -44,7 +44,9 @@ if [ ! -f "$root/installed.json" ] || [ ! -L "$boot" ] || [ "$(readlink "$boot")
     echo "Another launcher or installation exists. Left it untouched." >&2
     finish 1
 fi
-if [ "$action" = open ]; then
+if [ -f "$root/current/gui.py" ]; then
+    exec "$boot" desktop "$action"
+elif [ "$action" = open ]; then
     "$boot" || finish "$?"
 else
     "$boot" "$action" || finish "$?"
@@ -78,10 +80,11 @@ Section: net
 Priority: optional
 Maintainer: spacekestrel <spacekestrel@users.noreply.github.com>
 Homepage: https://github.com/spacekestrel/watchdog
-Depends: python3 (>= 3.11), openssl (>= 3), util-linux, ca-certificates
-Recommends: python3-gi, gsettings-desktop-schemas, libnotify-bin, x-terminal-emulator
-Description: Watchdog proxy manager with automatic failover and a terminal dashboard
- Switch automatically between working HTTP, HTTPS and SOCKS5 proxies.
+Depends: python3 (>= 3.11), openssl (>= 3), util-linux, ca-certificates, python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-rsvg-2.0, librsvg2-common
+Recommends: gsettings-desktop-schemas, libnotify-bin, x-terminal-emulator, fonts-noto-color-emoji, gir1.2-ayatanaappindicator3-0.1 | gir1.2-appindicator3-0.1
+Description: Watchdog proxy manager with automatic failover
+ Manage HTTP, HTTPS and SOCKS5 proxies from a GTK window or terminal.
+ Watchdog tests backups and switches when the active proxy fails.
  Optional Xray support adds VLESS subscriptions.
  Use watchdog uninstall to remove the current user's data and services.
 """,

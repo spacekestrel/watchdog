@@ -590,6 +590,7 @@ class Supervisor:
             "engine": self.engine,
             "since": self.since,
             "version": LIB.name,
+            "manual_switching": True,
         }
 
     def restart(self):

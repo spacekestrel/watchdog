@@ -26,6 +26,12 @@ The suite runs the Python unit tests, terminal controls and resize tests, built-
 
 The dashboard check also drives a pseudo-terminal through separate fields, masked paste, cancellation, multi-line review and a direct connection. It counts speed requests against the local endpoint to check Residential mode. Run just this check with `python3 -IB tests/integration/local.py dist/Xray-linux-64.zip --dashboard`.
 
+To test the optional graphical window, install [the GTK dependencies](guide.md#graphical-window), Xvfb, xauth and dbus-run-session. Run the following separately from the headless suite. It opens a private display and tests demo navigation, import review, exact selection, authenticated proxies, VLESS, subscriptions, benchmark, settings, history, disconnect and reconnect with the loopback fixtures.
+
+```sh
+GDK_BACKEND=x11 GTK_A11Y=none GSK_RENDERER=cairo dbus-run-session -- xvfb-run -a /usr/bin/python3 -IB tests/integration/graphical.py dist/Xray-linux-64.zip
+```
+
 The manual setup check uses the real first connection wizard, covers cancellation during password entry and checks metered profiles after refresh. It stops the selected HTTPS provider and verifies recovery over SOCKS5 with Xray absent from the Watchdog installation. Run it alone with `python3 -IB tests/integration/manual.py dist/Xray-linux-64.zip`.
 
 The assistant check runs the setup wizard, a simulated Ollama HTTP service and a real MCP client in a throwaway home. It verifies authenticated imports, metered exclusions, connection switching, revocation and cleanup. Run it alone with `python3 -IB tests/integration/assistant.py dist/Xray-linux-64.zip`. Keep the source skill in sync with the embedded version in `src/onboard.py`. The unit tests compare them byte for byte.
@@ -43,7 +49,7 @@ ruff check src src/watchdog tests tools
 
 During the beta, fixes and installation improvements can use a patch version such as 0.4.1. Reserve minor versions for larger feature updates. Never reuse a published version with different files. Provider refreshes and server switches leave the software version alone.
 
-1. Review `distribution.PROGRAM`. Older updaters extract only the existing list. Keep the runtime flat and test upgrades across skipped versions. The four SVG icons and menu template live in `src/distribution.py` so installations from an older signed release also receive them.
+1. Review `distribution.PROGRAM`. Older updaters extract only the existing list. Keep the runtime flat and test upgrades across skipped versions. Through 0.4.1 the signed updater extracts a fixed file list. The release builder also packs the GUI modules and notices as bytes in `distribution.py`. During the old updater’s pre-activation check, `manage.py --smoke` restores missing entries from that same signed archive inside the temporary release directory. Test a signed 0.4.1 upgrade, menu refresh and rollback. Regenerate `docs/night-shift.svg` from the default launcher icon after artwork changes.
 2. Check `src/xray.lock` against the [official Xray releases](https://github.com/XTLS/Xray-core/releases). Obtain both official Linux archives. The packaging tool checks their SHA-256 digests and copies the original files unchanged into the offline bundles with license and source information.
 3. Set `VERSION`. Update the versioned URL and `sha256sum install.sh` value in the README. Check that the installer pins the same publisher key as `release.pub`. New publishers must also change both download addresses, replace the public key and use their own signing key. Changing the key on an existing feed without an authenticated migration will break updates.
 4. Sign in a trusted checkout on Linux with `dpkg-deb` and OpenSSL 3+. Keep the Ed25519 signing key outside the checkout with mode `0600` and maintain a separate private backup. Anyone with this key could sign updates for installed clients.

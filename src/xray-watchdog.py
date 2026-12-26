@@ -800,6 +800,12 @@ def main():
                     if healthy and country not in BLOCKED_COUNTRIES:
                         report("verified" if country else "unverified", country, True)
                         failures = retry = 0
+                    elif not healthy and policy.MANUAL_ONLY.exists():
+                        # Keep monitoring. Never suppress the blocked-country path above/below.
+                        if not failures:
+                            event("failure", "Proxy down · auto-switch paused")
+                        report("down", None, True)
+                        failures, retry, next_geo = 1, 0, 0
                     elif time.monotonic() < retry:
                         report("blocked" if healthy else "down", country if healthy else None, True)
                     elif not network_ready():
