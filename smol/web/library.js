@@ -102,7 +102,7 @@ function libraryList(query) {
   let html = '';
   if (linked && (!q || pc.length)) {
     const rows = serverList(pc, q);
-    const extra = `<div class="between shelfNote">${note(live?.controls ? 'Switching affects every app using Watchdog.' : live?.ok ? 'View only. Allow control to switch servers.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
+    const extra = `<div class="between shelfNote">${note(live?.controls ? serverScope() : live?.ok ? 'View only. Allow control to switch servers.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
     const controls = !live?.ok
       ? btn('pc', 'Check app connection', 'desktop', 'wide')
       : !live.controls

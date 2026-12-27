@@ -1698,6 +1698,10 @@ input[readonly] {
   outline: 2px solid var(--purple);
   outline-offset: -3px;
 }
+button[role='switch'][aria-busy='true'] .lever {
+  background: var(--gold);
+  cursor: progress;
+}
 .deskGroupRow .groupSwitch.suspended .lever {
   background: var(--muted);
 }

@@ -651,12 +651,8 @@ def desktop_groups(b, home):
         bridge.write_bytes(original)
     click("pc-refresh")
     b.wait("document.querySelector('[data-action=use-desktop]:enabled')")
-    click("use-desktop")
-    assert b.js("return document.querySelector('#dialog').getBoundingClientRect().bottom<=600")
-    click("close")
-    assert b.call(dict(cmd="read"))["live"]["activeGroup"] is None
-    click("use-desktop")
-    click("confirm", timeout=45)
+    click("use-desktop", group_id, timeout=45)
+    assert b.js("return !document.querySelector('#dialog').open")
     b.wait("document.querySelector('[data-action=stop-desktop]')")
     b.wait("document.querySelector('#notice').hidden")
     assert b.js(
@@ -674,11 +670,9 @@ def desktop_groups(b, home):
     )
     assert not b.js("return document.querySelector('[data-action=stop-desktop]')")
     click("back")
-    click("stop-desktop")
-    click("close")
-    assert b.call(dict(cmd="read"))["live"]["activeGroup"]["id"] == group_id
-    click("stop-desktop")
-    click("confirm")
+    click("stop-desktop", group_id, timeout=45)
+    assert b.js("return !document.querySelector('#dialog').open")
+    assert b.call(dict(cmd="read"))["live"]["activeGroup"] is None
     click("edit-desktop", group_id)
     b.js("document.querySelector('#deskName').value='Travel'")
     click("desk-remove", ids[-1])
@@ -777,19 +771,16 @@ def companion(b, home):
     )
     b.shot("linked-library")
     b.move(".hint[data-id=appServers]")
-    b.check_hint("appServers", "confirm")
+    b.check_hint("appServers", "switch every app")
     b.move("h1")
     b.wait("document.querySelector('#tooltip').hidden")
     assert b.js("return document.querySelectorAll('#pcRows button').length") == 3
     # ChromeDriver moves the pointer out during element capture. Capture tap help instead.
     click("help", "appServers")
-    b.check_hint("appServers", "confirm")
+    b.check_hint("appServers", "switch every app")
     b.shot("inline-help")
-    b.js("document.querySelector('[data-action=pc-server]:enabled').click()")
-    b.wait("document.querySelector('#dialog').open")
-    assert b.js("return document.querySelector('#tooltip').hidden")
-    assert "every app" in b.js("return document.querySelector('#dialog').innerText")
-    click("close")
+    b.key("\ue00c")
+    b.wait("document.querySelector('#tooltip').hidden")
     check_refresh(b, library=True)
     b.js(
         "const q=document.querySelector('#query');q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))"
@@ -806,18 +797,19 @@ def companion(b, home):
     click("change")
     b.wait("document.querySelectorAll('[data-action=pc-server]').length===3")
     b.shot("servers")
-    b.js("document.querySelector('[data-action=pc-server]:enabled').click()")
-    b.wait("document.querySelector('#dialog').open")
-    click("close")
-    assert b.call(dict(cmd="read"))["live"]["selected"]["id"] == on["live"]["selected"]["id"]
-    click("back")
+    target = b.js("return document.querySelector('[data-action=pc-server]:enabled').dataset.id")
+    click("pc-server", target, timeout=45)
+    assert b.js("return !document.querySelector('#dialog').open")
+    assert b.call(dict(cmd="read"))["live"]["selected"]["id"] == target
+    if b.js("return !!document.querySelector('#options')"):
+        click("back")
     click("settings")
     click("pc")
     for wanted in [False, True]:
         # A standby check can briefly hold the test monitor's switch lock.
         for _ in range(3):
             click("pc-auto")
-            click("confirm")
+            assert b.js("return !document.querySelector('#dialog').open")
             actual = b.call(dict(cmd="read"))["live"]["auto"]
             notice = b.js("return document.querySelector('#notice').innerText")
             if actual is wanted or "Watchdog is busy" not in notice:
@@ -837,9 +829,9 @@ def companion(b, home):
     assert "every app" in b.js("return document.querySelector('#dialog').textContent")
     b.shot("confirm")
     click("confirm", timeout=40)
-    assert b.call(dict(cmd="read"))["live"]["selected"]["id"] != on["live"]["selected"]["id"]
+    assert b.call(dict(cmd="read"))["live"]["selected"]["id"] != target
 
-    print("Companion page through Watchdog, cancel, confirmed hop passed", flush=True)
+    print("One-click group, server and Auto-switch controls and Test & switch passed", flush=True)
     b.call(dict(cmd="rule", how="reset", host="test.wd.invalid"))
     assert b.call(dict(cmd="rule", how="never", host="example.org"))["config"]["rules"]
     assert b.call(dict(cmd="rule", how="reset", host="example.org"))["config"]["rules"] == []

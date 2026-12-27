@@ -233,41 +233,20 @@ function moveDesktop(id, delta) {
   });
   row.scrollIntoView({ block: 'nearest' });
 }
-function setDesktopGroup(id, on) {
-  const g = allDesktopGroups().find((g) => g.id === id),
-    expected = s.activeGroup?.id || '';
-  modal(
-    on ? 'Use ' + g.name + '?' : 'Stop using ' + g.name + '?',
-    note(
-      on
-        ? 'All apps using Watchdog will switch together. Watchdog will only try servers in this group, even after you close the browser.'
-        : 'Your current server stays connected. Watchdog can use its other backups again.',
-    ) +
-      (on && expected ? note('This replaces the current Watchdog group.', 'warning') : '') +
-      (on && (!s.enabled || route().id !== 'app') ? note('Your browser rules stay the same.') : ''),
-    on ? 'Use group' : 'Stop using group',
-    async () => {
-      toast('Waiting for Watchdog…');
-      await send({
-        cmd: 'desktopGroup',
-        op: on ? 'use' : 'stop',
-        id: g.id,
-        group: g,
-        expected,
-        confirmed: true,
-      });
-      exits.clear();
-      if (view === 'library') redrawServers();
-      else draw();
-      toast(
-        !live?.ok
-          ? 'Refresh to check Watchdog.'
-          : on
-            ? 'Group active.'
-            : 'Normal backups restored.',
-      );
-    },
-  );
+async function setDesktopGroup(id, on) {
+  const group = allDesktopGroups().find((g) => g.id === id);
+  if (!group) throw Error('group_changed');
+  await send({
+    cmd: 'desktopGroup',
+    op: on ? 'use' : 'stop',
+    id,
+    group,
+    expected: s.activeGroup?.id || '',
+    confirmed: true,
+  });
+  exits.clear();
+  redrawServers();
+  if (!live?.ok) toast('Refresh to check Watchdog.');
 }
 
 Object.assign(actions, {

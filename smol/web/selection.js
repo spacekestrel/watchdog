@@ -273,11 +273,7 @@ function choices(q) {
           : btn('unlock', 'Allow control', 'lock', 'link'),
         'appServers',
       ) +
-      note(
-        live.controls
-          ? 'Switching affects every app using Watchdog.'
-          : 'Allow Smol to control Watchdog to switch servers.',
-      ) +
+      note(live.controls ? serverScope() : 'Allow Smol to control Watchdog to switch servers.') +
       serverList(linked, q)
     : '';
   const pc =

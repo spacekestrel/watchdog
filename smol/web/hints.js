@@ -25,7 +25,7 @@ const hints = {
   ],
   appServers: [
     'Watchdog servers',
-    'Switching affects every app using Watchdog. You’ll confirm first. Refresh only updates the list.',
+    'Click a server to switch every app using Watchdog. Refresh only updates the list.',
   ],
   servers: [
     'Browser proxies',

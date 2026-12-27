@@ -110,21 +110,24 @@ function companion() {
     }`
   );
 }
+function serverScope() {
+  return s.activeGroup
+    ? 'Switching affects all apps using Watchdog and turns off the active group.'
+    : 'Switching affects every app using Watchdog.';
+}
 function switchNotice() {
-  let text = 'This switches every app using Watchdog.';
-  if (s.activeGroup) text += ' Switching also turns off your current backup group.';
+  let text = serverScope();
   if (!s.enabled || route().id !== 'app') text += ' Your browser rules stay the same.';
   return note(text);
 }
 async function runShared(request) {
   const follows = s.enabled && route().id === 'app';
-  toast('Waiting for Watchdog…');
+  if (request.action === 'hop') toast('Switching servers…');
   await send({ cmd: 'desktop', request, confirmed: true, library: true });
   exits.clear();
   if (view === 'pick' && follows) go('home');
   else redrawServers();
-  if (request.action === 'auto')
-    return toast(request.enabled ? 'Automatic switching is on.' : 'Automatic switching is off.');
+  if (request.action === 'auto') return;
   const server = info('app').first;
   toast(
     server
@@ -239,29 +242,9 @@ Object.assign(actions, {
   launch: async () => {
     await send({ cmd: 'desktop', library: true, request: { action: 'open' } });
   },
-  'pc-auto': () => {
-    const enabled = !s.pcAuto;
-    modal(
-      enabled ? 'Enable auto-switch?' : 'Pause auto-switch?',
-      note(
-        enabled
-          ? 'If a server fails, every app using Watchdog will switch to a backup.'
-          : 'Watchdog will stop trying backups for every app using it.',
-      ),
-      enabled ? 'Enable' : 'Pause',
-      () => runShared({ action: 'auto', enabled }),
-    );
-  },
+  'pc-auto': () => runShared({ action: 'auto', enabled: !s.pcAuto }),
   'pc-fast': race,
-  'pc-server': (id) => {
-    const p = s.pc.find((p) => p.id === id);
-    modal(
-      'Switch to ' + Routes.regions[p.cc] + ' · ' + p.name + '?',
-      switchNotice() + (p.metered ? note('Your provider may charge for data.') : ''),
-      'Switch server',
-      () => runShared({ action: 'hop', id }),
-    );
-  },
+  'pc-server': (id) => runShared({ action: 'hop', id }),
   'clear-log': async () => {
     await send({ cmd: 'clearLog' });
     draw();

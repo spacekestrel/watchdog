@@ -452,15 +452,19 @@ Object.assign(actions, {
   'onboard-pc': () => actions.pc(),
 });
 function start() {
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const button = e.target.closest('button[data-action]');
     if (!button || button.disabled) return;
     const fn = actions[button.dataset.action];
     if (!fn || pending) return;
+    const toggle = button.matches('[role=switch]');
+    if (toggle) button.setAttribute('aria-busy', 'true');
     try {
-      Promise.resolve(fn(button.dataset.id, button)).catch(problem);
+      await fn(button.dataset.id, button);
     } catch (e) {
       problem(e);
+    } finally {
+      if (toggle) button.removeAttribute('aria-busy');
     }
   });
   document.addEventListener('input', (e) => {

@@ -48,7 +48,7 @@ On a blank or browser settings page, only the browser default is available for b
 
 Open **Proxies** and search by country, ID, protocol, port or name. Browser proxies show the host and port together, even when several share one host. Click a section heading to fold it. The active Watchdog server appears first. **Show all** expands the list, and **Refresh** keeps your search.
 
-- **Watchdog servers** lists the servers from your Watchdog app. Selecting one asks before switching all apps that follow Watchdog.
+- **Watchdog servers** lists the servers from your Watchdog app. Selecting one switches all apps using Watchdog to that server.
 - Your first browser proxy appears under **Firefox proxies** or **Chrome proxies**. **+ Add** opens the import form directly. Paste a list, load a file or enter an address.
 - **New group** creates a backup group. If both lists have enough servers, choose **All apps using Watchdog** for shared backups or **Firefox only** or **Chrome only** for browser backups. Saved groups appear below the proxy lists.
 
@@ -74,9 +74,9 @@ If you already run Watchdog from this checkout, only the second command is neede
 3. **Lowest ping** ranks by measured delay, with unknown delays last. **My order** puts arrows beside the members so you can move them up or down.
 4. Choose **Save** to return to **Proxies**. If you go back with unsaved edits, Smol asks before discarding them. Neither action changes your connection.
 
-Open **Backup servers** from Home to see the current server and backup order for the active group. If automatic switching is paused, choose **Resume auto-switch** and confirm.
+Open **Backup servers** from Home to see the current server and backup order for the active group. If automatic switching is paused, choose **Resume auto-switch**.
 
-The switch beside a group’s name turns it on or off after confirmation. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
+The switch beside a group’s name turns it on or off with one click. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
 
 Turn the group off to edit or delete it. This keeps the current server and returns to the usual backup pool. Browser-only routes stay separate. A successful manual switch to an individual server also ends the group. After a provider changes its list, replace missing servers in the editor.
 
@@ -123,7 +123,7 @@ The default bridge lets you see the status, browse ranked servers, open the app 
 python3 -IB native/install.py --allow-control
 ```
 
-This permission is shared by the registered browsers for this Linux user. Each change still asks for confirmation. Run the default installer again to return to read-only controls.
+This permission is shared by the registered browsers for this Linux user. Server selections, group switches and Auto-switch take effect with one click. Run the default installer again to return to read-only controls.
 
 | Control | What it does |
 | --- | --- |

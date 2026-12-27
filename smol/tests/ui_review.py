@@ -10,13 +10,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import browser
 
-# The only native action accepted by this fixture is a local status read.
+# Simulate a busy app except when replacing an active group in the local snapshot.
 HOST = b"""#!/usr/bin/python3 -IB
 import json, struct, sys
 from pathlib import Path
 size, = struct.unpack('=I', sys.stdin.buffer.read(4))
-assert json.loads(sys.stdin.buffer.read(size)) == {'action':'status'}
-msg = Path(__file__).with_name('snapshot.json').read_bytes()
+request = json.loads(sys.stdin.buffer.read(size))
+path = Path(__file__).with_name('snapshot.json')
+active = json.loads(path.read_bytes()).get('activeGroup')
+if request == {'action':'status'}:
+    msg = path.read_bytes()
+elif request['action'] == 'serverGroup' and active and request['expected'] == active['id']:
+    data = json.loads(path.read_bytes())
+    data['activeGroup'] = request['group']
+    path.write_text(json.dumps(data))
+    msg = json.dumps({'ok':True}).encode()
+else:
+    msg = json.dumps({'error':'busy'}).encode()
 sys.stdout.buffer.write(struct.pack('=I',len(msg)) + msg)
 """
 
@@ -135,8 +145,7 @@ def review(b, home):
     assert count("[data-action=confirm]:disabled")
     click("close")
     click("pc-server")
-    assert "every app" in text("#dialog") and "Germany" in text("#dialog")
-    click("close")
+    assert not count("dialog[open]") and "busy" in text("#notice")
     click("back")
     click("settings")
     click("pc")
@@ -160,9 +169,19 @@ def review(b, home):
     assert not count(".deskGroupRow .i-edit")
     assert count(".deskGroupRow button") == 2
     b.shot("saved-list31")
-    snapshot(home, group)
+    click("use-desktop")
+    assert not count("dialog[open]") and "busy" in text("#notice")
+    assert count('[data-action=use-desktop][aria-checked=false]:enabled') == 1
+    # Replace an existing Watchdog group in one click, without first turning it off.
+    snapshot(home, dict(group, id="d" + "0" * 32, members=group["members"][:2]))
     reopen()
     click("library")
+    assert count("[data-action=stop-desktop]") == 1
+    click("use-desktop", group["id"])
+    assert not count("dialog[open]")
+    assert read()["live"]["activeGroup"]["id"] == group["id"]
+    assert count('[data-action=stop-desktop][aria-checked=true]') == 1
+    b.shot("group-switched")
     click("edit-desktop")
     assert "Group details" in text("#head")
     assert b.js("return document.querySelector('#deskName').readOnly")
@@ -181,8 +200,7 @@ def review(b, home):
     assert "Backup 2" in text() and not count("[role=switch]")
     b.shot("paused-backups")
     click("pc-auto")
-    assert "Enable auto-switch" in text("#dialog")
-    click("close")
+    assert not count("dialog[open]") and "busy" in text("#notice")
     snapshot(home)
     reopen()
     power()

@@ -175,7 +175,7 @@ Suppose you have 31 servers but only want to use Germany and Poland for work. Pu
 
 1. Open **Proxies → New group** and add at least two servers. Choose **Lowest ping** to rank them by measured delay or **My order** to set the priority yourself. **Save** creates the group without switching servers.
 2. Click a group name to see its servers and order. Turn off an active Watchdog group before editing it. **Save** and **Cancel** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
-3. For a browser group, click **Use for…** and choose where it applies. For a Watchdog group, turn on the switch beside its name and confirm. Turning it off keeps the current server and restores normal backups.
+3. For a browser group, click **Use for…** and choose where it applies. For a Watchdog group, use the switch beside its name. Turning it off keeps the current server and restores normal backups.
 
 Open **Backup servers** on the home screen to see the current server and which backups come next. If automatic switching is paused, you can resume it here.
 
