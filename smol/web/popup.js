@@ -4,29 +4,30 @@ const api = typeof browser !== 'undefined' && browser.runtime.getBrowserInfo ? b
 const firefox = !!api.runtime.getBrowserInfo;
 const browserName = firefox ? 'Firefox' : 'Chrome';
 const messages = {
-  no_bridge: 'Smol can’t reach Watchdog. Open the app or check its browser connection.',
-  install_watchdog: 'Install the Watchdog app on this computer first.',
-  bridge_error: 'Smol can’t read Watchdog’s status. Check the browser connection.',
-  read_only: 'Allow Smol to control Watchdog in Settings → Watchdog app.',
+  no_bridge:
+    'Smol can’t reach Watchdog Desktop. Check that it’s running and linked to this browser.',
+  install_watchdog: 'Install Watchdog Desktop on this computer first.',
+  bridge_error: 'Smol can’t read Watchdog Desktop’s status. Check the browser connection.',
+  read_only: 'Allow control in Settings → Watchdog Desktop.',
   need_private:
     'Firefox needs permission for private windows. Open about:addons → Watchdog Smol → Run in Private Windows → Allow. This affects both window types.',
   conflict: 'Another extension or browser policy controls proxy settings.',
-  stopped: 'Connect to a working server in Watchdog first.',
+  stopped: 'Connect to a working server in Watchdog Desktop first.',
   bad_host: 'Enter a website like example.org or paste a web link.',
   local: 'Addresses on this computer always skip the proxy.',
   bad_port: 'Enter a port between 1 and 65535.',
-  busy: 'Watchdog is busy. Try again shortly.',
+  busy: 'Watchdog Desktop is busy. Try again shortly.',
   rule_limit: 'You can save up to 200 rules.',
   confirm: 'Choose a server in Hop first.',
   no_eligible_alternative: 'No other servers match. Try another country or add a server.',
-  no_passing_alternative: 'None of the other servers worked. Check Watchdog and try again.',
-  blocked_country: 'That country is blocked in Watchdog.',
-  switch_failed: 'Couldn’t switch servers. Open Watchdog to see which one is in use.',
+  no_passing_alternative: 'None of the other servers worked. Check Watchdog Desktop and try again.',
+  blocked_country: 'That country is blocked in Watchdog Desktop.',
+  switch_failed: 'Couldn’t switch servers. Open Watchdog Desktop to see which one is in use.',
   active: 'Pause Smol before changing modes.',
   in_use: 'Select another proxy or pause Smol before removing this one.',
   duplicate: 'This proxy appears twice or is already saved. Remove that line and retry.',
   credentials: 'Remove the username and password. HTTP and HTTPS can ask you to sign in later.',
-  protocol: 'For VLESS, add the server in Watchdog and choose Follow Watchdog here.',
+  protocol: 'Add VLESS servers in Watchdog Desktop, then follow it in Smol.',
   format: 'Use an address and port like proxy.example.org:8080. Leave out paths and passwords.',
   label: 'Choose a name up to 64 characters.',
   proxy_limit: 'Save up to 100 proxies at a time.',
@@ -402,7 +403,7 @@ function chooseFor(type, host = '', whichTab = tab().id) {
 function first() {
   return `<h2>How would you like to connect?</h2>${sky('work')}
   <div class="panel">${row('add', 'stack', 'Add my own proxies', 'Paste text, drop a file or enter an address.')}
-  ${row('onboard-pc', 'desktop', 'Use the Watchdog app', 'Use Watchdog’s connection, including VLESS.')}</div>
+  ${row('onboard-pc', 'desktop', 'Use Watchdog Desktop', 'Use the same server as your computer, including VLESS.')}</div>
   ${note('Smol starts paused. You’ll need your own proxies.')}`;
 }
 Object.assign(actions, {
@@ -548,10 +549,10 @@ window.addEventListener('DOMContentLoaded', start);
 
 Object.assign(messages, {
   group_active: 'Stop using the group before editing or removing it.',
-  group_changed: 'The group changed elsewhere. Refresh Watchdog and try again.',
+  group_changed: 'The group changed elsewhere. Refresh Watchdog Desktop and try again.',
   group_failed: 'Couldn’t activate this group. Refresh the list and check the selected servers.',
-  group_upgrade: 'Update Watchdog and reinstall its browser connector to use groups.',
-  auto_paused: 'Enable Auto-switch in the Watchdog app first.',
+  group_upgrade: 'Update Watchdog Desktop and reinstall its browser connector to use groups.',
+  auto_paused: 'Enable Auto-switch in Watchdog Desktop first.',
   bad_group: 'Choose a new name and at least two proxies that don’t charge by data usage.',
   no_tab: 'Open a normal website, then click the Smol icon there.',
   rtc_unavailable: 'Your browser or another extension controls this WebRTC setting.',
@@ -709,7 +710,7 @@ async function poll() {
     )
       draw();
     else if (r.id === 'app' && r.server && $('flow')) {
-      document.querySelector('.foot .source').textContent = live?.rates ? 'Watchdog traffic' : '';
+      document.querySelector('.foot .source').textContent = live?.rates ? 'All apps' : '';
       render($('flow'), traffic());
       document.querySelector('.latency').textContent = 'Ping ' + ms(r.server.ms);
     }

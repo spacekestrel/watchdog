@@ -727,7 +727,7 @@ def companion(b, home):
     b.shot("app-settings")
     b.js("document.querySelector('#screen').focus()")
     b.key("\ue004")  # Tab into the first help button.
-    b.check_hint("pc", "Follow Watchdog")
+    b.check_hint("pc", "Follow Watchdog Desktop")
     b.key("\ue00c")  # Escape dismisses help without navigating.
     assert b.js(
         "return document.querySelector('#tooltip').hidden && document.activeElement.dataset.id==='pc'"
@@ -735,7 +735,7 @@ def companion(b, home):
     b.js(
         "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))"
     )
-    b.check_hint("pc", "Follow Watchdog")
+    b.check_hint("pc", "Follow Watchdog Desktop")
     b.key("\ue004")
     assert b.js("return document.querySelector('#tooltip').hidden")
     check_refresh(b)
@@ -812,7 +812,7 @@ def companion(b, home):
             assert b.js("return !document.querySelector('#dialog').open")
             actual = b.call(dict(cmd="read"))["live"]["auto"]
             notice = b.js("return document.querySelector('#notice').innerText")
-            if actual is wanted or "Watchdog is busy" not in notice:
+            if actual is wanted or "Watchdog Desktop is busy" not in notice:
                 break
             time.sleep(0.5)
         assert actual is wanted, (wanted, actual, notice)

@@ -201,15 +201,15 @@ async function paint(s, live, level, temps = []) {
     ) {
       color = '#e25d7f';
       text = '!';
-      title = 'Check your Watchdog connection';
+      title = 'Check your Watchdog Desktop connection';
     } else if (!['verified', 'unverified'].includes(live?.state)) {
       color = '#ffb258';
       text = '…';
-      title = 'Checking Watchdog';
+      title = 'Checking Watchdog Desktop';
     } else {
       color = '#57dda3';
       text = live.cc || 'ON';
-      title = 'Watchdog connected';
+      title = 'Watchdog Desktop connected';
     }
   }
   await badge.setBadgeBackgroundColor({ color });
@@ -259,7 +259,7 @@ async function desktopGroup(s, m) {
       groups.unshift({ id: m.id, name, members, auto });
     } else if (!saved || !m.confirmed) throw Error('confirm');
     await api.storage.local.set({ desktopGroups: groups });
-    await log(m.op === 'save' ? 'Watchdog group saved' : 'Watchdog group removed');
+    await log(m.op === 'save' ? 'Watchdog Desktop group saved' : 'Watchdog Desktop group removed');
     return report(s, live);
   }
   if (!['use', 'stop'].includes(m.op) || m.confirmed !== true) throw Error('confirm');
@@ -278,7 +278,7 @@ async function desktopGroup(s, m) {
   } else if (!active || active !== m.id) throw Error('group_changed');
   const group = m.op === 'use' ? { id: saved.id, members: saved.members, auto: saved.auto } : null;
   await hostMessage({ action: 'serverGroup', group, expected: active });
-  await log('Watchdog app', group ? 'Group activated' : 'Group stopped');
+  await log('Watchdog Desktop', group ? 'Group activated' : 'Group stopped');
   return report(s, await status());
 }
 const checkHost = 'io.github.spacekestrel.watchdog_smol_checks';
@@ -357,7 +357,7 @@ function routeEvent(s, { scope, id }) {
     : id === 'direct'
       ? 'Direct connection'
       : id === 'app'
-        ? 'Watchdog app'
+        ? 'Watchdog Desktop'
         : s.groups?.some((g) => g.id === id)
           ? 'Browser group'
           : 'Browser proxy';
@@ -533,7 +533,7 @@ async function handle(m) {
       if (a.action !== 'open' && m.confirmed !== true) throw Error('confirm');
       await hostMessage(a);
       await log(
-        'Watchdog app',
+        'Watchdog Desktop',
         a.action === 'hop'
           ? 'Switched server'
           : a.action === 'open'
@@ -583,7 +583,7 @@ api.runtime.onMessage.addListener((message, sender, send) => {
             {
               check: 'Proxy check',
               route: 'Change route',
-              desktop: 'Watchdog app',
+              desktop: 'Watchdog Desktop',
               enable: 'Browser switch',
             }[message.cmd],
           ),

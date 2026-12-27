@@ -44,7 +44,7 @@
 
 [Linux downloads and signatures](https://github.com/spacekestrel/watchdog/releases/latest) · [Verify a download](docs/manual-setup.md#verify-a-download) · [Upgrading from 0.4.1](docs/guide.md#software-updates)
 
-**Chrome or Firefox** · [Watchdog Smol](#watchdog-smol) works with your own proxies or follows the Watchdog app. For backup groups, [build Smol from source](smol/README.md#build-from-source).
+**Chrome or Firefox** · [Watchdog Smol](#watchdog-smol) works with your own proxies or follows Watchdog Desktop. For backup groups, [build Smol from source](smol/README.md#build-from-source).
 
 <details>
 <summary><strong>Install from a terminal</strong> · Linux, Python 3.11+, no sudo</summary>
@@ -154,44 +154,44 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 
 ## Watchdog Smol
 
-**Give a site its own proxy, or let your browser follow Watchdog.** Smol works in Chrome and Firefox. Paste your provider’s list, drop a TXT or CSV file, or enter one address. Smol recognizes common formats and shows you the results before saving.
+**Give a site its own proxy, or let your browser follow Watchdog Desktop.** Smol works in Chrome and Firefox. Paste your provider’s list, drop a TXT or CSV file, or enter one address. Smol recognizes common formats and shows you the results before saving.
 
 <p align="center">
   <img src="docs/smol-home.png" width="31%" alt="Smol in Chrome showing the current proxy, Hop, Backup servers and Proxy IP.">
   <img src="docs/smol-active-group.png" width="31%" alt="The Proxies list with a switch beside the active Streaming group.">
-  <img src="docs/smol-groups.png" width="31%" alt="Creating a Watchdog group in Firefox with Germany and Poland.">
+  <img src="docs/smol-groups.png" width="31%" alt="Creating a Watchdog Desktop group in Firefox with Germany and Poland.">
 </p>
 
-**Smol 0.2.0 is available [from source on main](smol/README.md#build-from-source).** The screenshots show this build. The packaged Smol 0.1.0 and Watchdog 0.5.0 downloads predate groups.
+**Smol 0.2.0 is available [from source on main](smol/README.md#build-from-source).** The screenshots show this build. The packaged Smol 0.1.0 and Watchdog Desktop 0.5.0 downloads predate groups.
 
 ### Choose your backups
 
-Suppose you have 31 servers but only want to use Germany and Poland for work. Put those two in a Watchdog group. If Germany goes offline, Watchdog tries Poland. If both fail, it waits and retries within the group.
+Suppose you have 31 servers but only want to use Germany and Poland for work. Put those two in a Watchdog Desktop group. If Germany goes offline, Watchdog Desktop tries Poland. If both fail, it waits and retries within the group.
 
 | Where you want the group to work | What to choose |
 | --- | --- |
-| One website or just your browser | [Browser groups](smol/README.md#browser-groups) use your own HTTP, HTTPS or SOCKS5 proxies. Assign different groups to different sites. No Watchdog app needed. |
-| Every app following Watchdog | [Watchdog groups](smol/README.md#watchdog-groups) use servers from the app, including VLESS subscriptions. One group can be active at a time. Watchdog keeps it running after you close the browser. |
+| One website or just your browser | [Browser groups](smol/README.md#browser-groups) use your own HTTP, HTTPS or SOCKS5 proxies. Assign different groups to different sites. They work without Watchdog Desktop. |
+| Every app following Watchdog Desktop | [Watchdog Desktop groups](smol/README.md#watchdog-desktop-groups) can include servers from VLESS subscriptions. One group can be active at a time. It stays active after you close the browser. |
 
 1. Open **Proxies → New group** and add at least two servers. Choose **Lowest ping** to rank them by measured delay or **My order** to set the priority yourself. **Save** creates the group without switching servers.
-2. Click a group name to see its servers and order. Turn off an active Watchdog group before editing it. **Save** and **Cancel** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
-3. For a browser group, click **Use for…** and choose where it applies. For a Watchdog group, use the switch beside its name. Turning it off keeps the current server and restores normal backups.
+2. Click a group name to see its servers and order. Turn off an active Watchdog Desktop group before editing it. **Save** and **Cancel** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
+3. For a browser group, click **Use for…** and choose where it applies. For a Watchdog Desktop group, use the switch beside its name. Turning it off keeps the current server and restores normal backups.
 
 Open **Backup servers** on the home screen to see the current server and which backups come next. If automatic switching is paused, you can resume it here.
 
-Shared groups need the [Watchdog app and bridge from the same checkout](smol/README.md#enable-shared-groups), shared controls and **Auto-switch**. Metered proxies stay out of groups.
+Shared groups need [Watchdog Desktop and the bridge from the same checkout](smol/README.md#enable-shared-groups), shared controls and **Auto-switch**. Metered proxies stay out of groups.
 
 ### More browser controls
 
-Pause or resume Smol with one click. Pausing restores your browser’s usual settings and keeps your rules. Watchdog keeps running.
+Pause or resume Smol with one click. Pausing restores your browser’s usual settings and keeps your rules. Watchdog Desktop keeps running.
 
-- **Hop** searches your browser proxies and linked Watchdog servers by country, name, port or ID. Under **Watchdog servers**, choose a server or **Test & switch**. Smol shows how much data the speed test could use before you start.
-- **Follow Watchdog** uses the app’s current server. **Connect directly** skips the proxy. You can apply either choice or one of your own proxies to one site or the whole browser. A temporary choice follows one tab in Firefox. In Chrome it covers that hostname across tabs until the original tab closes.
+- **Hop** searches your browser proxies and linked servers by country, name, port or ID. Under **Watchdog Desktop servers**, choose a server or **Test & switch**. Smol shows how much data the speed test could use before you start.
+- **Follow Watchdog Desktop** uses the same server as your computer. **Connect directly** skips the proxy. You can apply either choice or one of your own proxies to one site or the whole browser. A temporary choice follows one tab in Firefox. In Chrome it covers that hostname across tabs until the original tab closes.
 - In **Website rules**, check which saved rule matches a link before visiting it. Right-click a page to use or skip a proxy for that site.
 - **Activity** shows recent switches, checks and errors without logging site addresses. **Proxy IP** checks your first-choice proxy on request.
 - **Import & export** lets you copy proxy addresses without logins or transfer browser groups and rules. [Privacy and permissions](smol/PRIVACY.md)
 
-[Build and install Smol 0.2.0](smol/README.md#build-from-source) · [Connect to Watchdog](smol/README.md#companion) · [Test the build](smol/TESTING.md)
+[Build and install Smol 0.2.0](smol/README.md#build-from-source) · [Connect to Watchdog Desktop](smol/README.md#companion) · [Test the build](smol/TESTING.md)
 
 <details>
 <summary><strong>Prefer a packaged download?</strong> Smol 0.1.0 public beta</summary>

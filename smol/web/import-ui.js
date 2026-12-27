@@ -18,9 +18,9 @@ const importErrors = {
   conflicting_type: 'The address and type column disagree. Check your provider’s proxy type.',
   gateway: 'Use just one login per host and port. Remove the other entry first.',
   proxy_limit: 'You can keep up to 100 proxies in this browser.',
-  vless: 'For VLESS, import the link in the Watchdog app. Then choose Follow Watchdog in Smol.',
+  vless: 'For VLESS, import the link in Watchdog Desktop. Then follow it in Smol.',
   socks_login:
-    'For SOCKS5 with a login, add the proxy in the Watchdog app. Then choose Follow Watchdog in Smol.',
+    'For SOCKS5 with a login, add the proxy in Watchdog Desktop. Then follow it in Smol.',
 };
 async function allowLogin(session = true) {
   try {

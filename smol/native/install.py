@@ -79,11 +79,11 @@ def main():
     parser.add_argument(
         "--checks-only",
         action="store_true",
-        help="Install or remove only the optional Standalone test helper. No Watchdog app needed.",
+        help="Install or remove only the optional Standalone test helper. Works without Watchdog Desktop.",
     )
     args = parser.parse_args()
     if args.checks_only and args.allow_control:
-        parser.error("Proxy checks cannot control Watchdog.")
+        parser.error("Proxy checks cannot control Watchdog Desktop.")
     if os.getuid() == 0 or os.getuid() != os.geteuid():
         parser.error("Run as your regular desktop user, without sudo.")
     os.umask(0o077)
@@ -113,7 +113,7 @@ def main():
         print(
             "Removed Smol test helper."
             if args.checks_only
-            else "Removed Watchdog Smol bridge files. Browser settings and Watchdog are unchanged."
+            else "Removed Watchdog Smol bridge files. Browser settings and Watchdog Desktop are unchanged."
         )
         return
     root = home / ".local/share/watchdog-desktop"
@@ -124,7 +124,7 @@ def main():
     if not args.checks_only and (
         release.parent != root / "versions" or not all((release / n).is_file() for n in required)
     ):
-        parser.error("Install Watchdog with the graphical dashboard in your home directory first.")
+        parser.error("Install Watchdog Desktop with the graphical dashboard in your home directory first.")
     items = list(
         files(
             home,
@@ -152,10 +152,10 @@ def main():
         print("Smol test helper ready. Return to Smol and choose Test.")
         return
     print(
-        "Watchdog Smol bridge ready. Desktop controls",
+        "Watchdog Smol bridge ready. Watchdog Desktop controls",
         "allowed" if args.allow_control else "disabled",
     )
-    print("Open Watchdog Smol, then Settings → Watchdog app.")
+    print("Open Watchdog Smol, then Settings → Watchdog Desktop.")
 
 
 if __name__ == "__main__":

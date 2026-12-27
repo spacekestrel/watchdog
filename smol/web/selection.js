@@ -13,7 +13,7 @@ function traffic() {
     ? `<span class="download">↓ ${rate(live.rates[0])}</span>
     <span class="upload">↑ ${rate(live.rates[1])}</span>
     <svg viewBox="0 0 112 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`
-    : 'Watchdog app';
+    : 'Watchdog Desktop';
 }
 const exitFor = (p) => p && exits.get(p.id);
 const latency = (p) => (p.failed ? 'Failed' : p.ms ? ms(p.ms) : 'Untested');
@@ -55,18 +55,22 @@ function home() {
   const state = s.enabled ? 'Smol is on' : 'Smol is paused';
   const scope =
     r.policy.scope === 'site' ? 'Rule for ' + r.policy.host : scopeNames[r.policy.scope];
-  const source = pc ? 'Watchdog' : r.group || (p && hasLabel(p)) ? r.name : 'a browser proxy';
+  const source = pc
+    ? 'Watchdog Desktop'
+    : r.group || (p && hasLabel(p))
+      ? r.name
+      : 'a browser proxy';
   const noteText = {
     paused: browserName + ' is using its usual settings',
     direct: t.host ? 'This site skips the proxy' : 'Sites skip the proxy',
     blocked:
       level !== 'controlled_by_this_extension'
         ? 'Proxy settings unavailable'
-        : 'Check the Watchdog app',
+        : 'Check Watchdog Desktop',
     on: t.host
       ? 'This site uses ' + source
       : pc
-        ? 'Following Watchdog'
+        ? 'Following Watchdog Desktop'
         : r.group
           ? 'Group · ' + r.name
           : 'Using ' + source,
@@ -90,7 +94,7 @@ function home() {
           : 'Hop to choose a proxy'
         : 'Other websites keep their own rules',
   }[r.status];
-  const trafficLabel = pc ? (live?.rates ? 'Watchdog traffic' : '') : browserName;
+  const trafficLabel = pc ? (live?.rates ? 'All apps' : '') : browserName;
   const showAddress = server?.host && (!hasLabel(server) || (p && !r.group));
   return `<section class="hero ${r.status}" aria-label="Browser proxy">
       <button id="power" class="cap" role="switch" aria-label="Enable Smol across the browser" aria-checked="${s.enabled}" title="${s.enabled ? 'Pause Smol in ' + browserName : 'Resume Smol'}" ${attr('power')}>
@@ -129,13 +133,13 @@ function groupBackups() {
     '</div>' +
     note(
       s.pcAuto
-        ? 'Watchdog only tries servers in this group. If one fails, it waits before trying it again.'
-        : 'Watchdog won’t try backups until you turn automatic switching back on.',
+        ? 'Watchdog Desktop only tries servers in this group. If one fails, it waits before trying it again.'
+        : 'Watchdog Desktop won’t try backups until you turn automatic switching back on.',
     ) +
     (!s.pcAuto
       ? live.controls
         ? btn('pc-auto', 'Resume auto-switch', 'refresh', 'wide primary')
-        : btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
+        : btn('unlock', 'Allow Smol to control Watchdog Desktop', 'lock', 'wide')
       : '')
   );
 }
@@ -167,8 +171,8 @@ function backups() {
     note(
       pc
         ? s.pcAuto
-          ? 'These backups apply to every app using Watchdog.'
-          : 'Auto-switch is paused in the Watchdog app.'
+          ? 'All apps using Watchdog Desktop share these backups.'
+          : 'Auto-switch is paused in Watchdog Desktop.'
         : r.list.length > 1
           ? 'The browser tries the next proxy on connection failure. A website error or rejected login may not trigger a retry.'
           : s.groups.length
@@ -176,7 +180,7 @@ function backups() {
             : 'Group proxies together so the browser can try the next one if a connection fails.',
     ) +
     (content ? (r.group ? section(r.name) : '') + '<div class="panel">' + content + '</div>' : '') +
-    (pc ? btn('pc', 'Watchdog app settings', 'desktop', 'wide') : browserBackups(r)) +
+    (pc ? '' : browserBackups(r)) +
     `<div class="panel">${row('privacy', 'lock', 'If all proxies fail', s.protected ? 'Stop loading the page' : 'Sites may see your regular IP')}</div>`
   );
 }
@@ -222,7 +226,7 @@ function choices(q) {
       active = a.id === current,
       bk = a.ready.length - 1;
     const desc = pc
-      ? 'Use whichever server Watchdog is using.'
+      ? 'Use the same server as your computer.'
       : a.group
         ? a.first
           ? proxyName(p) +
@@ -239,7 +243,7 @@ function choices(q) {
           (hasLabel(p) ? address(p) + ' · ' : '') + p.protocol,
         )
       : pc || a.group
-        ? line(pc ? 'Follow Watchdog' : a.name, desc)
+        ? line(pc ? 'Follow Watchdog Desktop' : a.name, desc)
         : proxyLine(p, desc);
     return `<button type="button" class="cell choice ${added ? 'newChoice' : ''} ${active ? 'selected' : ''}" ${attr('choose', a.id)} aria-current="${active}" title="${esc(a.name)}">
       ${pc ? ico('desktop', 24) : flag(a.cc)}${label}
@@ -267,30 +271,34 @@ function choices(q) {
   const linked = !destination && live?.ok ? matchingServers(q) : [];
   const sharedList = linked.length
     ? section(
-        'Watchdog servers',
+        'Watchdog Desktop servers',
         live.controls
           ? btn('pc-fast', 'Test & switch', 'bolt', 'link')
           : btn('unlock', 'Allow control', 'lock', 'link'),
         'appServers',
       ) +
-      note(live.controls ? serverScope() : 'Allow Smol to control Watchdog to switch servers.') +
+      note(
+        live.controls ? serverScope() : 'Allow Smol to control Watchdog Desktop to switch servers.',
+      ) +
       serverList(linked, q)
     : '';
   const pc =
-    !q || 'follow watchdog app'.includes(q.toLowerCase())
+    !q || 'follow watchdog desktop'.includes(q.toLowerCase())
       ? app.first
         ? choice(app)
         : row(
             'pc',
             'desktop',
-            'Set up Watchdog',
-            live?.ok ? 'Choose a server in Watchdog first.' : 'Use the app on this computer.',
+            'Set up Watchdog Desktop',
+            live?.ok
+              ? 'Choose a server in Watchdog Desktop first.'
+              : 'Link Smol to the server on this computer.',
           )
       : '';
   const direct =
     !q || 'no proxy connect directly'.includes(q.toLowerCase())
       ? `<button type="button" class="cell choice${current === 'direct' ? ' selected' : ''}" ${attr('choose', 'direct')} aria-current="${current === 'direct'}">
-          ${ico('skip', 24)}${line('Connect directly', destination ? 'Skip the proxy. Sites may see your usual IP.' : live?.ok ? 'Skip the proxy. Watchdog keeps running.' : 'Browse without a proxy.')}
+          ${ico('skip', 24)}${line('Connect directly', destination ? 'Skip the proxy. Sites may see your usual IP.' : live?.ok ? 'Skip the proxy in this browser.' : 'Browse without a proxy.')}
           ${current === 'direct' ? ico('check') : ico('right', 16)}</button>`
       : '';
   const clear =
@@ -353,7 +361,7 @@ function applyTo() {
     : '';
   return `<div class="picked">
     ${a.id === 'direct' ? ico('skip', 22) : a.id === 'app' ? ico('desktop', 26) : flag(a.cc)}
-    <h2>${a.id === 'direct' ? 'Connect directly' : a.id === 'app' ? 'Where should ' + browserName + ' follow Watchdog?' : 'Where should ' + browserName + ' use ' + esc(a.name) + '?'}</h2><p>${esc(desc)}</p>
+    <h2>${a.id === 'direct' ? 'Connect directly' : a.id === 'app' ? 'Where should ' + browserName + ' follow Watchdog Desktop?' : 'Where should ' + browserName + ' use ' + esc(a.name) + '?'}</h2><p>${esc(desc)}</p>
     </div>
     ${!s.enabled && a.id !== 'direct' ? note('Choosing an option turns Smol back on with your saved rules.' + (firefox ? ' This includes private windows.' : '')) : ''}
     <div class="panel destinations">

@@ -40,6 +40,7 @@ def snapshot(home, group=None, auto=True, controls=True):
             ms=[276, 1941, 574, 842, 238, 1043, 362, 157][i % 8] + i // 8,
             protocol="VLESS / TCP",
             selected=i == 1,
+            ready=i in (0, 2, 3),
             blocked=False,
             metered=False,
         )
@@ -118,13 +119,19 @@ def review(b, home):
     power()
     assert read()["config"]["enabled"]
     b.shot("one-click-on")
+    click("backups")
+    assert "Watchdog Desktop" in text() and "If all proxies fail" in text()
+    assert not count("[data-action=pc]") and count("[data-action=privacy]") == 1
+    assert text().count("Standby") == 3 and "In use" in text()
+    b.shot("desktop-backups")
+    click("back")
     power()
     assert b.settings()["value"] == original
     power()
     click("change")
-    assert "Follow Watchdog" in text() and "Connect directly" in text()
+    assert "Follow Watchdog Desktop" in text() and "Connect directly" in text()
     assert "Other options" not in text() and "No proxy" not in text()
-    assert "every app using Watchdog" in text() and "Test & switch" in text()
+    assert "every app using Watchdog Desktop" in text() and "Test & switch" in text()
     assert count('[data-action=choose][data-id=app].selected') == 1
     assert not count('[data-action=choose][data-id=app] .delay')
     assert b.js("const s=document.querySelector('#screen'); return s.scrollHeight <= s.clientHeight")
@@ -133,7 +140,7 @@ def review(b, home):
     click("all-servers")
     assert count("#pcRows button") == 31
     fill("#query", "Germany")
-    assert count("#pcRows button") == 4 and "Watchdog servers" in text()
+    assert count("#pcRows button") == 4 and "Watchdog Desktop servers" in text()
     b.shot("hop-germany")
     click("pc-fast")
     assert b.js("return document.querySelector('#country').value") == "DE"
@@ -148,8 +155,9 @@ def review(b, home):
     assert not count("dialog[open]") and "busy" in text("#notice")
     click("back")
     click("settings")
+    assert "Watchdog Desktop" in text("[data-action=pc]")
     click("pc")
-    assert "Following Watchdog" in text() and not count("#query, #pcRows, [data-action=follow]")
+    assert "Following Watchdog Desktop" in text() and not count("#query, #pcRows, [data-action=follow]")
     b.shot("following")
     click("home")
     click("library")
@@ -208,7 +216,7 @@ def review(b, home):
     assert not read()["config"]["enabled"]
     b.shot("one-click-paused")
     print(
-        "Hop, shared scope, group controls, backup order, pause and app settings passed", flush=True
+        "Hop, shared scope, group controls, backup order, pause and Watchdog Desktop settings passed", flush=True
     )
 
     # Start again from a never-enabled profile so there is no remembered port.
@@ -395,6 +403,9 @@ def review(b, home):
     click("library")
     assert not count("[data-action=pc-server]:enabled")
     assert count("[data-action=unlock]")
+    assert "Watchdog Desktop servers" in text()
+    b.shot("narrow-desktop")
+    assert b.js("const h = document.querySelector('.shelfTitle'); return h.scrollWidth <= h.clientWidth")
     fill("#query", "54321")
     assert b.js(
         """
@@ -414,7 +425,7 @@ def review(b, home):
     assert not count("[data-action=pc-fast], [data-action=pc-server]:enabled")
     assert count("[data-action=unlock]")
     b.req("/frame", {"id": None})
-    print("Narrow layout, long address and read-only Watchdog passed", flush=True)
+    print("Narrow layout, long address and read-only Watchdog Desktop passed", flush=True)
 
 
 def run(kind):

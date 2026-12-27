@@ -1,4 +1,4 @@
-**Use your own proxies in Chrome or Firefox.** Choose which sites go through a proxy, switch servers from the toolbar, or follow the Watchdog app on Linux. Browser routing starts off.
+**Use your own proxies in Chrome or Firefox.** Choose which sites go through a proxy, switch servers from the toolbar, or follow Watchdog Desktop on Linux. Browser routing starts off.
 
 ### Pick a download
 
@@ -10,9 +10,9 @@
 
 ### Choose how to connect
 
-- **Standalone** works without the Watchdog app. Paste your provider’s details, drop a TXT or CSV file, or enter them manually. Review the addresses before saving. Mark residential or pay-per-GB proxies to skip bulk tests and automatic backup use.
-- **Companion** follows a connected Watchdog installation, including VLESS and subscription profiles. The optional Linux bridge starts with shared controls disabled. If you enable those controls, a confirmed switch affects all apps following Watchdog.
+- **Standalone** works without Watchdog Desktop. Paste your provider’s details, drop a TXT or CSV file, or enter them manually. Review the addresses before saving. Mark residential or pay-per-GB proxies to skip bulk tests and automatic backup use.
+- **Companion** follows a connected Watchdog Desktop installation, including VLESS and subscription profiles. The optional Linux bridge starts with shared controls disabled. If you enable those controls, a confirmed switch affects all apps following Watchdog Desktop.
 
-This beta uses manual installation. Smol has its own release cycle and leaves the Watchdog app version unchanged.
+This beta uses manual installation. Smol has its own release cycle and leaves the Watchdog Desktop version unchanged.
 
 [Setup guide](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/README.md) · [Privacy and permissions](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/PRIVACY.md) · [Testing](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/TESTING.md)

@@ -64,7 +64,7 @@ for (const firefox of [false, true]) {
       assert.match(paused, />Smol is paused</);
       assert.doesNotMatch(paused, /This site uses/);
       const missing = home({ ...config, mode: 'companion', scope: 'all', rules: [] });
-      assert.match(missing, />Check the Watchdog app</);
+      assert.match(missing, />Check Watchdog Desktop</);
       assert.doesNotMatch(missing, /This site skips the proxy/);
     },
   );

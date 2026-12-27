@@ -56,7 +56,7 @@ export WD_TEST="$(mktemp -d)"
 )
 ```
 
-Run the integration tests sequentially because the temporary Watchdog monitors share default ports. The separate `ui_review.py` test uses a simulated Watchdog app with 31 fictional servers. It checks one-click pause and resume, restoring browser settings, the separate Watchdog and browser choices in Hop, live data estimates, one-click group replacement and recovery from busy errors, long hosts and distinct ports at narrow widths, draft restoration and clearing, adding a proxy inside a website rule, linked app detection, group details, active and paused backups, group creation and assignments, direct routing, undo after removing a rule, app settings, rule previews and redacted activity.
+Run the integration tests sequentially because the temporary Watchdog monitors share default ports. The separate `ui_review.py` test uses a simulated Watchdog Desktop installation with 31 fictional servers. It checks one-click pause and resume, restoring browser settings, the separate Watchdog Desktop and browser choices in Hop, live data estimates, one-click group replacement and recovery from busy errors, long hosts and distinct ports at narrow widths, draft restoration and clearing, adding a proxy inside a website rule, Watchdog Desktop detection, group details, active and paused backups, group creation and assignments, direct routing, undo after removing a rule, Watchdog Desktop settings, rule previews and redacted activity.
 
 Use a dedicated D-Bus session when testing GUI launch. Omit `WD_TEST_GUI` to skip launching the fixture GUI. Driver logs and screenshots go in `WD_TEST`. Each browser gets its own fresh profile and trusts the temporary HTTPS fixture only inside the temporary test home.
 

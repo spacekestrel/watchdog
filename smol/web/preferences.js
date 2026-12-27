@@ -8,7 +8,7 @@ function inspect() {
   const primary = p?.host ? proxyName(p) : p ? Routes.regions[p.cc] + ' · ' + p.name : '';
   const groupName = r.group?.name || (r.id === 'app' && allDesktopGroups().find(sameGroup)?.name);
   return `${headingHelp('Connection details', 'inspect')}
-  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog connection and browser permissions.' : p ? 'The check contacts Cloudflare through your first-choice server. A backup may have a different IP.' : r.status === 'paused' ? 'Resume Smol to check your proxy.' : 'You’re connecting directly, without Smol’s proxy.')}
+  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog Desktop connection and browser permissions.' : p ? 'The check contacts Cloudflare through your first-choice server. A backup may have a different IP.' : r.status === 'paused' ? 'Resume Smol to check your proxy.' : 'You’re connecting directly, without Smol’s proxy.')}
   <div class="panel">
   ${fact('Applied rule', r.policy.scope === 'site' ? r.policy.host : scopeNames[r.policy.scope])}
   ${groupName && groupName !== primary ? fact('Group', groupName) : ''}
@@ -31,7 +31,7 @@ function settings() {
   ${row('websites', 'globe', 'Website rules', 'Choose which sites use a proxy.')}
   ${row('activity', 'history', 'Activity', 'Recent changes, proxy tests and errors.')}
   ${row('privacy', 'lock', 'Privacy', 'Choose what happens if a proxy fails.')}
-  ${row('pc', 'desktop', 'Watchdog app', 'Control Watchdog from ' + browserName + '.')}
+  ${row('pc', 'desktop', 'Watchdog Desktop', 'Link ' + browserName + ' and manage automatic backups.')}
   ${row('transferPage', 'file', 'Import & export', 'Move proxies, groups and website rules.')}
   </div>
   <div class="panel">${toggle('keys', s.keys, 'Keyboard shortcuts', 'From Home, press R to hop, 2 for proxies, 3 for website rules or 4 for activity.')}</div>`;
@@ -63,16 +63,16 @@ function setupGuide(checks = false) {
     note(
       checks
         ? 'This installs Smol’s optional proxy testing tool.'
-        : 'Smol can read Watchdog’s status by default. With --allow-control, it can also switch servers and manage backups for all apps using Watchdog.',
+        : 'Smol can read the status of Watchdog Desktop by default. With --allow-control, it can also switch servers and manage backups for all linked apps.',
     )
   );
 }
 function companion() {
-  const heading = `<div class="between">${headingHelp('Watchdog app', 'pc')}${refreshButton()}</div>`;
+  const heading = `<div class="between">${headingHelp('Watchdog Desktop', 'pc')}${refreshButton()}</div>`;
   if (!live?.ok)
     return (
       heading +
-      note(messages[live?.error] || 'Connect the Watchdog app to this browser.') +
+      note(messages[live?.error] || 'Connect Watchdog Desktop to this browser.') +
       setupGuide()
     );
   const pc = info('app');
@@ -99,21 +99,22 @@ function companion() {
     `<div class="panel">
       ${fact('Connection', state)}
       ${fact('Access', live.controls ? 'Can change servers' : 'Read only')}
-      ${following ? fact(r.policy.scope === 'all' ? 'Default connection' : 'This site', 'Following Watchdog') : ''}
+      ${following ? fact(r.policy.scope === 'all' ? 'Default connection' : 'This site', 'Following Watchdog Desktop') : ''}
     </div>
-    <div class="${following || !pc.first ? '' : 'split'}">${btn('launch', 'Open Watchdog', 'desktop', 'wide')}${following || !pc.first ? '' : btn('follow', 'Follow Watchdog', 'check', 'primary')}</div>
-    ${!pc.first ? note('Connect to a server in Watchdog first.') : ''}
+    ${following || !pc.first ? '' : btn('follow', 'Follow Watchdog Desktop', 'check', 'primary wide')}
+    ${btn('launch', 'Open Watchdog Desktop', 'desktop', 'wide')}
+    ${!pc.first ? note('Connect to a server in Watchdog Desktop first.') : ''}
     ${
       live.controls
-        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'If a server fails, switch every app using Watchdog to a backup.'), 'auto')}</div>`
-        : btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
+        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'If a server fails, switch every app using Watchdog Desktop to a backup.'), 'auto')}</div>`
+        : btn('unlock', 'Allow Smol to control Watchdog Desktop', 'lock', 'wide')
     }`
   );
 }
 function serverScope() {
   return s.activeGroup
-    ? 'Switching affects all apps using Watchdog and turns off the active group.'
-    : 'Switching affects every app using Watchdog.';
+    ? 'Switching in Watchdog Desktop changes the server for all linked apps and turns off the group.'
+    : 'Switching affects every app using Watchdog Desktop.';
 }
 function switchNotice() {
   let text = serverScope();
@@ -131,8 +132,8 @@ async function runShared(request) {
   const server = info('app').first;
   toast(
     server
-      ? 'Watchdog switched to ' + Routes.regions[server.cc] + ' · ' + server.name + '.'
-      : 'Watchdog switched servers.',
+      ? 'Watchdog Desktop switched to ' + Routes.regions[server.cc] + ' · ' + server.name + '.'
+      : 'Watchdog Desktop switched servers.',
   );
 }
 function race() {
@@ -238,7 +239,7 @@ Object.assign(actions, {
     destination = null;
     chooseProxy('app');
   },
-  unlock: () => modal('Allow Smol to control Watchdog', setupGuide()),
+  unlock: () => modal('Allow Smol to control Watchdog Desktop', setupGuide()),
   launch: async () => {
     await send({ cmd: 'desktop', library: true, request: { action: 'open' } });
   },

@@ -76,7 +76,7 @@ def manifest(browser):
         name="Watchdog Smol – Proxy Manager",
         short_name="Watchdog Smol",
         version=VERSION,
-        description="Use your own proxies, choose which websites use them and set up backup servers. You can also follow the Watchdog app.",
+        description="Use your own proxies, choose which websites use them and set up backup servers. You can also follow Watchdog Desktop.",
         permissions=[
             "proxy",
             "storage",

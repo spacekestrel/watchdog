@@ -26,18 +26,18 @@ function desktopGroupRow(g) {
     : `<button type="button" class="cell" ${attr('edit-desktop', g.id)} aria-label="${active || !live?.ok ? 'View' : 'Edit'} ${esc(g.name)}">${label}</button>`;
   return `<div class="ruleBox deskGroupRow">${title}
     ${active ? tag(s.pcAuto ? 'Active' : 'Selected', s.pcAuto ? 'green' : '') : ''}
-    <button class="groupSwitch${active && !s.pcAuto ? ' suspended' : ''}" type="button" role="switch" aria-label="Use ${esc(g.name)} for every app using Watchdog" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
+    <button class="groupSwitch${active && !s.pcAuto ? ' suspended' : ''}" type="button" role="switch" aria-label="Use ${esc(g.name)} for every app using Watchdog Desktop" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
 }
 function desktopGroupHelp() {
-  if (!live?.ok) return btn('pc', 'Reconnect Watchdog', 'desktop', 'link');
+  if (!live?.ok) return btn('pc', 'Reconnect Watchdog Desktop', 'desktop', 'link');
   if (!live.controls) return btn('unlock', 'Allow Smol to manage groups', 'lock', 'link');
   if (!live.groupSupport)
-    return `<button type="button" class="link" ${attr('group-setup')} aria-expanded="false" aria-controls="groupGuide">Update Watchdog to use groups ${ico('down', 15)}</button>
+    return `<button type="button" class="link" ${attr('group-setup')} aria-expanded="false" aria-controls="groupGuide">Update Watchdog Desktop to use groups ${ico('down', 15)}</button>
     <div id="groupGuide" hidden>
-      ${note('You can still save and edit groups. To turn one on, update Watchdog and restart its monitor. Then run this in the updated Smol bundle.')}
+      ${note('You can still save and edit groups. To turn one on, update Watchdog Desktop and restart its monitor. Then run this in the updated Smol bundle.')}
       <textarea id="cmd" aria-label="Smol setup command" readonly rows="2">python3 -IB native/install.py --allow-control</textarea>
       ${btn('copy-text', 'Copy command', 'copy', 'small', 'cmd')}
-      ${note('This lets Smol switch servers for every app using Watchdog. Reopen Smol after setup.')}
+      ${note('This lets Smol switch servers for every app using Watchdog Desktop. Reopen Smol after setup.')}
     </div>`;
   if (!s.pcAuto) return btn('pc', 'Turn on Auto-switch to use groups', 'gear', 'link');
   return '';
@@ -100,7 +100,7 @@ function desktopEditor() {
     `<div class="between orderLine"><div class="withHint"><h3>Order</h3>${hintButton('desktopEditor')}</div>${options}</div>
     <div class="between listCaption" id="deskCount" aria-live="polite">${desktopCount(members, editable)}</div>
     <div id="priorities" class="panel">${priorityRows(members, editable)}</div>`;
-  if (!live?.ok) return form + btn('pc', 'Reconnect Watchdog to edit', 'desktop', 'wide');
+  if (!live?.ok) return form + btn('pc', 'Reconnect Watchdog Desktop to edit', 'desktop', 'wide');
   if (active)
     return (
       form +
@@ -246,7 +246,7 @@ async function setDesktopGroup(id, on) {
   });
   exits.clear();
   redrawServers();
-  if (!live?.ok) toast('Refresh to check Watchdog.');
+  if (!live?.ok) toast('Refresh to check Watchdog Desktop.');
 }
 
 Object.assign(actions, {
@@ -284,7 +284,7 @@ Object.assign(actions, {
   'delete-desktop': () =>
     modal(
       'Delete ' + deskEdit.name + '?',
-      note('Your Watchdog servers will stay in the app.'),
+      note('Your servers will stay in Watchdog Desktop.'),
       'Delete',
       async () => {
         await send({ cmd: 'desktopGroup', op: 'delete', id: deskEdit.id, confirmed: true });

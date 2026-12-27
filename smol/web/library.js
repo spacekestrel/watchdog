@@ -35,7 +35,12 @@ function groupSource() {
     '<h2>Where should these backups work?</h2>' +
     note('If one server fails, the next one in the group takes over.') +
     '<div class="panel">' +
-    row('new-desktop', 'desktop', 'All apps using Watchdog', 'Use servers from the Watchdog app.') +
+    row(
+      'new-desktop',
+      'desktop',
+      'All apps using Watchdog Desktop',
+      'Share one backup list across linked apps.',
+    ) +
     row('make-group', 'globe', browserName + ' only', 'Use browser proxies for one site or many.') +
     '</div>'
   );
@@ -102,19 +107,23 @@ function libraryList(query) {
   let html = '';
   if (linked && (!q || pc.length)) {
     const rows = serverList(pc, q);
-    const extra = `<div class="between shelfNote">${note(live?.controls ? serverScope() : live?.ok ? 'View only. Allow control to switch servers.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
+    const extra = `<div class="between shelfNote">${note(live?.controls ? serverScope() : live?.ok ? 'View only. Allow control to switch servers.' : 'Watchdog Desktop is unavailable.')}${refreshButton()}</div>`;
     const controls = !live?.ok
-      ? btn('pc', 'Check app connection', 'desktop', 'wide')
+      ? btn('pc', 'Check Watchdog Desktop connection', 'desktop', 'wide')
       : !live.controls
-        ? btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
+        ? btn('unlock', 'Allow Smol to control Watchdog Desktop', 'lock', 'wide')
         : '';
     html += display(
       'app',
-      'Watchdog servers',
+      'Watchdog Desktop servers',
       pc.length,
       'desktop',
       controls +
-        (rows ? rows : live?.ok ? note('Add a provider in Watchdog to see its servers here.') : ''),
+        (rows
+          ? rows
+          : live?.ok
+            ? note('Add a provider in Watchdog Desktop to see its servers here.')
+            : ''),
       'appServers',
       extra,
     );
@@ -135,7 +144,7 @@ function libraryList(query) {
   if (appGroups.length)
     html += display(
       'desktopGroups',
-      'Watchdog groups',
+      'Watchdog Desktop groups',
       0,
       'group',
       '<div class="panel">' +

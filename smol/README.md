@@ -4,7 +4,7 @@
 
 **Smol 0.2.0 for Chrome and Firefox** · Source build on `main` · [Packaged 0.1.0 guide](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/README.md)
 
-Bring your own HTTP, HTTPS or SOCKS5 proxies, or follow the Watchdog app on this computer. You can use a group for one website, a different proxy for another and your normal connection everywhere else. Smol starts **paused** in a fresh profile.
+Bring your own HTTP, HTTPS or SOCKS5 proxies, or follow Watchdog Desktop on this computer. You can use a group for one website, a different proxy for another and your normal connection everywhere else. Smol starts **paused** in a fresh profile.
 
 Use a separate browser profile for testing. The build shares the existing extension ID, so loading it in a profile with Smol already present could replace that copy.
 
@@ -21,7 +21,7 @@ cd watchdog
 /usr/bin/python3 -IB smol/build.py
 ```
 
-The build writes to `dist/smol/`. You can copy the Chrome folder or Firefox ZIP to the computer where you browse. Browser groups work without the Watchdog app. For a group shared with other apps, also [enable shared groups](#enable-shared-groups).
+The build writes to `dist/smol/`. You can copy the Chrome folder or Firefox ZIP to the computer where you browse. Browser groups work without Watchdog Desktop. For a group shared with other apps, also [enable shared groups](#enable-shared-groups).
 
 ## Load the extension
 
@@ -36,51 +36,51 @@ For future updates, check [Smol releases](https://github.com/spacekestrel/watchd
 
 Pin Smol and click the toolbar dog while visiting a website.
 
-1. Choose **Add my own proxies** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If the Watchdog app is already linked, you can start with it or open **Proxies → + Add**.
-2. Click **Hop**. Pick a browser proxy, a group, **Follow Watchdog** or **Connect directly**. Choose where it applies. **Make it my default** keeps existing website rules. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
-3. **Smol is on** means your rules are on. A site can still connect directly. The line under the switch tells you which choice applies and where it came from. One click pauses or resumes Smol across the browser. Pausing restores the browser’s usual settings and keeps your rules. Reload open sites to reconnect. The app keeps running when Smol pauses.
+1. Choose **Add my own proxies** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If Watchdog Desktop is already linked, you can start with it or open **Proxies → + Add**.
+2. Click **Hop**. Pick a browser proxy, a group, **Follow Watchdog Desktop** or **Connect directly**. Choose where it applies. **Make it my default** keeps existing website rules. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
+3. **Smol is on** means your rules are on. A site can still connect directly. The line under the switch tells you which choice applies and where it came from. One click pauses or resumes Smol across the browser. Pausing restores the browser’s usual settings and keeps your rules. Reload open sites to reconnect. Watchdog Desktop keeps running when Smol pauses.
 
-To change the shared Watchdog server, use **Hop → Watchdog servers**. Search for a country or server ID, then pick a server or **Test & switch**. Review the impact on other apps and the data estimate before starting the speed test. A successful test switches every app using Watchdog to the winner. A website rule can follow the app without changing its server.
+To change the shared server, use **Hop → Watchdog Desktop servers**. Search for a country or server ID, then pick a server or **Test & switch**. Review the impact on other apps and the data estimate before starting the speed test. A successful test switches all linked apps to the winner. Website rules can follow Watchdog Desktop without changing its server.
 
 On a blank or browser settings page, only the browser default is available for browser rules. Use **Settings → Website rules → Add rule** to enter a hostname. Hover over a **?** or use Tab to focus it. Move away or press Escape to hide the tip. On a touchscreen, tap **?** and then tap elsewhere. Press **?** for help with the current screen. On the home screen use **R** for Hop, **2** for Proxies, **3** for Website rules and **4** for Activity. Escape goes back.
 
 ## Proxies
 
-Open **Proxies** and search by country, ID, protocol, port or name. Browser proxies show the host and port together, even when several share one host. Click a section heading to fold it. The active Watchdog server appears first. **Show all** expands the list, and **Refresh** keeps your search.
+Open **Proxies** and search by country, ID, protocol, port or name. Browser proxies show the host and port together, even when several share one host. Click a section heading to fold it. The active Watchdog Desktop server appears first. **Show all** expands the list, and **Refresh** keeps your search.
 
-- **Watchdog servers** lists the servers from your Watchdog app. Selecting one switches all apps using Watchdog to that server.
+- **Watchdog Desktop servers** shows the servers shared with your other apps. Selecting one switches all linked apps to that server.
 - Your first browser proxy appears under **Firefox proxies** or **Chrome proxies**. **+ Add** opens the import form directly. Paste a list, load a file or enter an address.
-- **New group** creates a backup group. If both lists have enough servers, choose **All apps using Watchdog** for shared backups or **Firefox only** or **Chrome only** for browser backups. Saved groups appear below the proxy lists.
+- **New group** creates a backup group. If both lists have enough servers, choose **All apps using Watchdog Desktop** for shared backups or **Firefox only** or **Chrome only** for browser backups. Saved groups appear below the proxy lists.
 
-Click a group’s name to edit it. An active Watchdog group opens in **Group details**. Turn it off in **Proxies** to edit it. **Save** and **Cancel** appear at the bottom when you change the name, members or order. **Cancel** restores the original settings and keeps the editor open. To remove the group, choose **••• → Delete group** and confirm. Its servers stay in your library.
+Click a group’s name to edit it. An active Watchdog Desktop group opens in **Group details**. Turn it off in **Proxies** to edit it. **Save** and **Cancel** appear at the bottom when you change the name, members or order. **Cancel** restores the original settings and keeps the editor open. To remove the group, choose **••• → Delete group** and confirm. Its servers stay in your library.
 
 ## Enable shared groups
 
-You need Watchdog and the Smol bridge from the same source checkout. The signed Watchdog 0.5.0 download lacks group support, even though the development app still reports the same version. **If you already use a released Watchdog installation, try the source build in a separate Linux user account.** The source installer only handles fresh installations.
+You need Watchdog Desktop and the Smol bridge from the same source checkout. The signed Watchdog Desktop 0.5.0 download lacks group support, even though the development build still reports the same version. **If you already use a released Watchdog Desktop installation, try the source build in a separate Linux user account.** The source installer only handles fresh installations.
 
-For a fresh account, check the [Watchdog requirements](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md#install-watchdog). Run these commands from the repository root as your regular user. Set up your own provider when prompted.
+For a fresh account, check the [Watchdog Desktop requirements](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md#install-watchdog). Run these commands from the repository root as your regular user. Set up your own provider when prompted.
 
 ```bash
 sh install.sh
 /usr/bin/python3 -IB smol/native/install.py --allow-control
 ```
 
-If you already run Watchdog from this checkout, only the second command is needed. It gives the registered browsers permission to request changes for every app following Watchdog. Reopen Smol and choose **Settings → Watchdog app → Follow Watchdog** to route your browser through Watchdog. Keep **Auto-switch** on for group recovery. For read-only access, see [Companion](#companion).
+If you already run Watchdog Desktop from this checkout, only the second command is needed. This lets the registered browsers change the server for all linked apps. Reopen Smol, go to **Settings → Watchdog Desktop** and choose **Follow Watchdog Desktop**. Pick which sites should follow it. Keep **Auto-switch** on for group recovery. For read-only access, see [Companion](#companion).
 
-## Watchdog groups
+## Watchdog Desktop groups
 
-1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **New group**, then **All apps using Watchdog** if prompted.
+1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **New group**, then **All apps using Watchdog Desktop** if prompted.
 2. On the same screen, name the group or keep the suggested name. Add at least two servers with **+** and remove members with **−**. Search by country, protocol or ID. **Add all** adds the remaining matches. Blocked and metered servers stay out of the list.
 3. **Lowest ping** ranks by measured delay, with unknown delays last. **My order** puts arrows beside the members so you can move them up or down.
 4. Choose **Save** to return to **Proxies**. If you go back with unsaved edits, Smol asks before discarding them. Neither action changes your connection.
 
 Open **Backup servers** from Home to see the current server and backup order for the active group. If automatic switching is paused, choose **Resume auto-switch**.
 
-The switch beside a group’s name turns it on or off with one click. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
+The switch beside a group’s name turns it on or off with one click. Turning on a group replaces the active one for all linked apps. Watchdog Desktop verifies each server before switching. If a server fails, it tries other eligible members, even with the browser closed. It checks recently failed servers last and waits before retrying if none work. A failed activation preserves the previous route.
 
 Turn the group off to edit or delete it. This keeps the current server and returns to the usual backup pool. Browser-only routes stay separate. A successful manual switch to an individual server also ends the group. After a provider changes its list, replace missing servers in the editor.
 
-You can save a group using a linked older app. Activation needs the matching Watchdog monitor from this build, the updated [Companion](#companion) bridge with shared controls, and Auto-switch enabled. Reloading the extension alone cannot upgrade the running monitor. If the bridge is read-only, you can still prepare groups.
+You can save a group while linked to an older version of Watchdog Desktop. Activation needs the matching Watchdog Desktop monitor from this build, the updated [Companion](#companion) bridge with shared controls, and Auto-switch enabled. Reloading the extension alone cannot upgrade the running monitor. If the bridge is read-only, you can still prepare groups.
 
 ## Browser groups
 
@@ -107,7 +107,7 @@ Choose **Proxies → New group**, then **Firefox only** or **Chrome only** if pr
 
 ## Companion
 
-For an existing, connected Watchdog installation with the graphical dashboard. The included bridge supports the regular per-user Linux installation under `~/.local/share/watchdog-desktop/current`. It talks to the local app through the browser's native messaging system. There is no network control port.
+Connect Smol to an existing Watchdog Desktop installation with the graphical dashboard. The included bridge supports the regular per-user Linux installation under `~/.local/share/watchdog-desktop/current`. It talks to Watchdog Desktop through the browser's native messaging system. There is no network control port.
 
 From the repository root, run `cd smol`. If you are using the complete bundle or the bridge ZIP, open a terminal in the extracted folder instead. Run the following as your regular user, without sudo.
 
@@ -115,9 +115,9 @@ From the repository root, run `cd smol`. If you are using the complete bundle or
 python3 -IB native/install.py
 ```
 
-This registers the bridge for Chrome and Firefox. To register just one, add `--browser google-chrome` or `--browser firefox`. Chromium has a separate `--browser chromium` option. Reopen the popup, open **Settings → Watchdog app**, choose **Follow Watchdog** and select a scope. New requests matching your rules go through Watchdog's local SOCKS5 listener. Watchdog handles the actual provider, including VLESS and authenticated proxies.
+This registers the bridge for Chrome and Firefox. To register just one, add `--browser google-chrome` or `--browser firefox`. Chromium has a separate `--browser chromium` option. Reopen the popup, open **Settings → Watchdog Desktop**, choose **Follow Watchdog Desktop** and select a scope. New requests matching your rules go through Watchdog Desktop's local SOCKS5 listener. It handles the provider, including VLESS and authenticated proxies.
 
-The default bridge lets you see the status, browse ranked servers, open the app and route your browser. **It cannot change the shared server, active group or auto-switch setting.** To unlock those controls, run the following command instead, or run it later.
+The default bridge lets you see the status, browse ranked servers, open Watchdog Desktop and route your browser. **It cannot change the shared server, active group or auto-switch setting.** To unlock those controls, run the following command instead, or run it later.
 
 ```bash
 python3 -IB native/install.py --allow-control
@@ -127,19 +127,19 @@ This permission is shared by the registered browsers for this Linux user. Server
 
 | Control | What it does |
 | --- | --- |
-| Smol is on | Applies or removes this extension's proxy rules. Watchdog keeps running. |
-| Proxies → Watchdog servers | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
+| Smol is on | Applies or removes this extension's proxy rules. Watchdog Desktop keeps running. |
+| Proxies → Watchdog Desktop servers | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
 | Hop → Test & switch | Try up to eight other servers and switch once. Choose a country from the list. Choose the first working server or the fastest download. Review the data estimate and confirm before testing. |
-| Auto-switch | Changes Watchdog's automatic recovery setting for all connected apps. |
-| Open Watchdog | Opens the full graphical dashboard. |
+| Auto-switch | Changes Watchdog Desktop's automatic recovery setting for all connected apps. |
+| Open Watchdog Desktop | Opens the full graphical dashboard. |
 
-**Shared controls affect every app following Watchdog**, even when browser routing is off. Use Standalone for browser-only changes. Blocked and metered servers are excluded from Companion hops.
+**Shared controls affect every app following Watchdog Desktop**, even when browser routing is off. Use Standalone for browser-only changes. Blocked and metered servers are excluded from Companion hops.
 
-The exit country, latency, traffic and graph come from the desktop app. Rates cover all apps using that route. Server names use a country and short ID to keep arbitrary provider labels out of the browser. An unknown exit means the exit location was unavailable. The dog reacts to connection status. Reduced motion is respected.
+The exit country, latency, traffic and graph come from Watchdog Desktop. Rates cover all apps using that route. Server names use a country and short ID to keep arbitrary provider labels out of the browser. An unknown exit means the exit location was unavailable. The dog reacts to connection status. Reduced motion is respected.
 
 ## Standalone
 
-Choose **Add my own proxies**. To add more later, open **Proxies → + Add**. You can save and use proxies without installing Watchdog or the bridge.
+Choose **Add my own proxies**. To add more later, open **Proxies → + Add**. You can save and use proxies without installing Watchdog Desktop or the bridge.
 
 ### What did your provider give you?
 
@@ -170,7 +170,7 @@ Smol discards supplied logins when you save unless you choose **Sign in until Fi
 
 Smol keeps these credentials in session storage. Open an entry with login details under **Proxies** to sign in or choose **Forget login**. Browsers can cache successful logins separately.
 
-**SOCKS5 with a login, VLESS or subscriptions** — Add these in the Watchdog app and choose **Follow Watchdog** in Smol.
+**SOCKS5 with a login, VLESS or subscriptions** — Add these in Watchdog Desktop and choose **Follow Watchdog Desktop** in Smol.
 
 ### Optional connection tests
 
@@ -190,8 +190,8 @@ To remove only this helper, run `python3 -IB native/install.py --checks-only --r
 
 - A country badge shows the connected companion exit. **ON** means routing is configured. **!** calls for a connection or permission check. **0** means listed-site mode has no included sites.
 - If the bridge is unavailable, check the per-user app and browser installation. Confined browser packages may need native messaging support from the host system. Standalone needs no native host.
-- If the Watchdog port changes, turn **Smol** off and on to pick it up. Another extension or an administrator can also control proxy settings. Smol reports a conflict instead of taking over.
-- Turning **Smol** off releases Smol's settings. The underlying browser or system proxy may still point to Watchdog. No desktop service is stopped. This extension controls browser proxy settings only. It does not cover every network protocol, all DNS or WebRTC traffic, torrents or other applications.
+- If the Watchdog Desktop port changes, turn **Smol** off and on to pick it up. Another extension or an administrator can also control proxy settings. Smol reports a conflict instead of taking over.
+- Turning **Smol** off releases Smol's settings. The underlying browser or system proxy may still point to Watchdog Desktop. No desktop service is stopped. This extension controls browser proxy settings only. It does not cover every network protocol, all DNS or WebRTC traffic, torrents or other applications.
 
 To remove everything, turn off **Smol** in each profile, remove the browser extensions and run the relevant commands from the extracted bundle for any helpers you installed.
 
@@ -200,4 +200,4 @@ python3 -IB native/install.py --remove
 python3 -IB native/install.py --checks-only --remove
 ```
 
-The installer tracks its files and refuses to overwrite unrelated files or remove modified ones. This leaves Watchdog and its configuration in place. Read [Privacy and permissions](PRIVACY.md) for what the extension stores and shares.
+The installer tracks its files and refuses to overwrite unrelated files or remove modified ones. This leaves Watchdog Desktop and its configuration in place. Read [Privacy and permissions](PRIVACY.md) for what the extension stores and shares.

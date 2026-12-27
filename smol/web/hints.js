@@ -6,26 +6,26 @@ const hints = {
     'Hop',
     'Hop lets you pick a server or change how a site connects. The switch pauses Smol for the whole browser.',
   ],
-  first: ['Getting started', 'Add your own proxies or follow the Watchdog app on this computer.'],
+  first: ['Getting started', 'Add your own proxies or follow Watchdog Desktop on this computer.'],
   library: [
     'Proxies',
     'Choose Add to save proxies in this browser. Choose New group to set up backups.',
   ],
   groupSource: [
     'New group',
-    'Watchdog groups affect all apps using Watchdog. Browser groups can apply to one website.',
+    'Watchdog Desktop groups apply to all linked apps. Browser groups can apply to one website.',
   ],
   desktopEditor: [
     'Backup order',
     'Lowest ping starts with the quickest response. Untested servers come last. My order lets you move servers with the arrows. Saving won’t switch servers.',
   ],
   desktopGroup: [
-    'Watchdog groups',
-    'Only one Watchdog group can be on. All apps using Watchdog share its backups. Turn the group off to edit it.',
+    'Watchdog Desktop groups',
+    'All apps using Watchdog Desktop share one active group. Turn it off to edit it.',
   ],
   appServers: [
-    'Watchdog servers',
-    'Click a server to switch every app using Watchdog. Refresh only updates the list.',
+    'Watchdog Desktop servers',
+    'Click a server to switch every app using Watchdog Desktop. Refresh only updates the list.',
   ],
   servers: [
     'Browser proxies',
@@ -45,7 +45,7 @@ const hints = {
   ],
   pick: [
     'Choose a proxy',
-    'Follow Watchdog to use the app’s current server, or connect directly to skip the proxy. The app keeps running either way.',
+    'Follow Watchdog Desktop to use the same server as your computer. Connect directly to skip the proxy.',
   ],
   applyTo: [
     'Where does it apply?',
@@ -60,9 +60,12 @@ const hints = {
   ],
   pc: [
     'Follow or switch?',
-    'Follow Watchdog uses the app’s connection in this browser. Use Hop to switch servers for everyone using Watchdog.',
+    'Follow Watchdog Desktop to use its current server in this browser. Hop can change the server for all linked apps.',
   ],
-  auto: ['Auto-switch', 'If a server fails, Watchdog tries a backup for every app following it.'],
+  auto: [
+    'Auto-switch',
+    'If a server fails, Watchdog Desktop tries a backup for every app following it.',
+  ],
   inspect: [
     'Proxy IP',
     'This is the IP a website sees through your first-choice proxy. A backup or rotating proxy can give you a different IP.',
@@ -73,7 +76,7 @@ const hints = {
   ],
   type: [
     'Which proxy type?',
-    'Smol uses this type when your provider leaves it out. It recognizes http://, https:// and socks5://. Add VLESS in Watchdog.',
+    'Smol uses this type when your provider leaves it out. It recognizes http://, https:// and socks5://. Add VLESS in Watchdog Desktop.',
   ],
   meter: [
     'Do I pay by the GB?',
@@ -97,7 +100,7 @@ const hints = {
   ],
   transferPage: [
     'Moving to another browser',
-    'Move your proxies first, then your groups and rules. Passwords and Watchdog servers stay here.',
+    'Move your proxies first, then your groups and rules. Passwords and Watchdog Desktop servers stay here.',
   ],
   details: [
     'Proxy details',

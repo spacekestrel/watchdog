@@ -96,7 +96,7 @@ const Routes = (() => {
     const name =
       group?.name ||
       (id === 'app'
-        ? 'Watchdog app'
+        ? 'Watchdog Desktop'
         : id === 'direct'
           ? 'Direct connection'
           : list[0]
