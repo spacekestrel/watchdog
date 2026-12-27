@@ -13,7 +13,7 @@ let showEveryServer = false;
 function library() {
   const searchable = s.pc.length + s.servers.length + s.groups.length + s.desktopGroups.length > 0;
   return (
-    (searchable ? search('Search by country, name or ID') : '') +
+    (searchable ? search('Search country, name, port or ID') : '') +
     `<div id="items">${libraryList('')}</div>`
   );
 }
@@ -43,12 +43,56 @@ function groupSource() {
     '</div>'
   );
 }
+function groupUsage(id) {
+  const sites = [...s.rules.values()].filter((v) => v === id).length;
+  const tabs = s.tabs.filter((t) => t.override === id).length;
+  return [
+    s.defaultId === id && 'Browser default',
+    sites && 'Used on ' + sites + (sites === 1 ? ' site' : ' sites'),
+    tabs && (firefox ? tabs + (tabs === 1 ? ' tab' : ' tabs') : tabs + ' temporary'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function libraryRow(item, isGroup = false) {
+  const a = info(item.id),
+    p = a.first;
+  const usage = isGroup && groupUsage(a.id);
+  const title = isGroup
+    ? line(a.name, usage || countP(a.list.length) + ' · ' + groupName(a))
+    : proxyLine(p, p.protocol + (p.metered ? ' · Metered' : ''));
+  return `<div class="ruleBox"><button ${attr(isGroup ? 'edit' : 'details', a.id)} class="cell">${flag(a.cc)}${title}${!isGroup && p.ms ? `<span class="delay">${esc(ms(p.ms))}</span>` : ''}${ico('right', 16)}</button>${btn('use-picked', usage ? 'Use for…' : 'Use', '', 'small', a.id)}</div>`;
+}
+function matchingServers(q) {
+  return s.pc
+    .filter((p) =>
+      [p.cc, Routes.regions[p.cc], p.protocol, p.id]
+        .join(' ')
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+    )
+    .sort((a, b) => Number(b.selected) - Number(a.selected));
+}
+function serverList(pc, q) {
+  const brief = !showEveryServer && !q;
+  const rows = (brief ? pc.slice(0, 4) : pc).map(desktopRow).join('');
+  const more =
+    pc.length > 4 && !q
+      ? btn(
+          'all-servers',
+          brief ? 'Show all ' + pc.length + ' servers' : 'Show fewer',
+          brief ? 'down' : 'up',
+          'moreRows wide',
+        )
+      : '';
+  return rows ? `<div class="panel"><div id="pcRows">${rows}</div>${more}</div>` : '';
+}
 function libraryList(query) {
   const q = query.toLowerCase();
   const found = (...parts) => parts.join(' ').toLowerCase().includes(q);
   const linked = live?.ok || config.port || s.desktopGroups.length;
   const match = (p) => found(p.name, p.cc, Routes.regions[p.cc], p.protocol, p.host, p.id);
-  const pc = s.pc.filter(match).sort((a, b) => Number(b.selected) - Number(a.selected));
+  const pc = matchingServers(q);
   const browser = s.servers.filter(match);
   const groups = s.groups.filter((g) => found(g.name) || info(g.id).list.some(match));
   const appGroups = allDesktopGroups().filter(
@@ -58,32 +102,14 @@ function libraryList(query) {
     const open = !!q || !folded.has(key);
     return `<section class="shelf"><div class="shelfTitle"><button type="button" class="shelfToggle" ${attr('fold', key)} aria-expanded="${open}" ${q ? 'disabled' : ''}>${ico(icon)}<strong>${esc(name)}</strong>${count ? `<small>${count} ${count === 1 ? 'server' : 'servers'}</small>` : ''}${q ? '' : ico(open ? 'down' : 'right', 16)}</button>${hintButton(hint)}</div>${open ? extra + body : ''}</section>`;
   };
-  const libraryRow = (item, isGroup = false) => {
-    const a = info(item.id),
-      p = a.first || a.list[0],
-      txt = isGroup
-        ? countP(a.list.length) + ' · ' + groupName(a)
-        : p.protocol + ' · ' + (p.metered ? 'Metered' : p.host);
-    return `<div class="ruleBox"><button ${attr(isGroup ? 'edit' : 'details', a.id)} class="cell">${flag(a.cc)}${line(a.name, txt)}${!isGroup && a.first ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}${ico('right', 16)}</button>${btn('use-picked', 'Use', '', 'small', a.id)}</div>`;
-  };
   let html = '';
   if (linked && (!q || pc.length)) {
-    const brief = !showEveryServer && !q;
-    const rows = (brief ? pc.slice(0, 4) : pc).map((p) => desktopRow(p)).join('');
+    const rows = serverList(pc, q);
     const extra = `<div class="between shelfNote">${note(live?.controls ? 'Switches every app using Watchdog.' : live?.ok ? 'View only. Enable controls to switch.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
     const controls = !live?.ok
       ? btn('pc', 'Check app connection', 'desktop', 'wide')
       : !live.controls
         ? btn('unlock', 'Enable shared controls', 'lock', 'wide')
-        : '';
-    const more =
-      pc.length > 4 && !q
-        ? btn(
-            'all-servers',
-            brief ? 'Show all ' + pc.length + ' servers' : 'Show fewer',
-            brief ? 'down' : 'up',
-            'moreRows wide',
-          )
         : '';
     html += display(
       'app',
@@ -91,11 +117,7 @@ function libraryList(query) {
       pc.length,
       'desktop',
       controls +
-        (rows
-          ? `<div class="panel"><div id="pcRows">${rows}</div>${more}</div>`
-          : live?.ok
-            ? note('Add a provider in Watchdog to see its servers here.')
-            : ''),
+        (rows ? rows : live?.ok ? note('Add a provider in Watchdog to see its servers here.') : ''),
       'appServers',
       extra,
     );
@@ -186,7 +208,7 @@ function details() {
     p = item.list[0];
   return `<div class="between"><h2>${esc(p.name)}</h2>${flag(p.cc)}</div>
   <div class="panel">
-  ${fact('Address', p.host + ' · ' + p.port)}
+  ${fact('Address', address(p))}
   ${fact('Protocol', p.protocol + (p.login ? ' · Login required' : ''))}
   ${fact('Exit IP', exitFor(p)?.ip || 'Not checked')}
   ${fact('Country', Routes.regions[p.cc])}
@@ -238,9 +260,16 @@ function updateGroupBar() {
     draft.auto === original.auto &&
     draft.members.length === original.members.length &&
     draft.members.every((id, i) => id === original.members[i]);
-  save.disabled =
-    bar.hidden ||
-    (desktop ? !validMembers(Routes.desktopMembers(s, draft)) : !name || draft.members.length < 2);
+  const reason =
+    !desktop && !name
+      ? 'Enter a group name'
+      : draft.members.length < 2
+        ? 'Pick at least 2'
+        : desktop && !validMembers(Routes.desktopMembers(s, draft))
+          ? 'Remove unavailable'
+          : '';
+  bar.querySelector('[role=status]').textContent = reason || 'Unsaved edits';
+  save.disabled = bar.hidden || !!reason;
 }
 function discardGroup() {
   const query = $('query')?.value;
@@ -254,7 +283,7 @@ function discardGroup() {
   $('screen').focus({ preventScroll: true });
 }
 function editor() {
-  return `${field('Group name', 'groupName', 'e.g. Streaming', edit.name, 'maxlength="32"')}
+  return `${field('Group name · Required', 'groupName', 'e.g. Streaming', edit.name, 'maxlength="32" required')}
    <div class="between orderLine"><div class="withHint"><h3>Backup order</h3>${hintButton('editor')}</div>${seg(
      'order',
      [
@@ -274,14 +303,14 @@ function groupMembers() {
     ordered
       .map(
         (p, i) => `<div class="cell">
-   ${flag(p.cc)}${line(p.name, latency(p))}
-   ${!edit.auto && i ? ib('higher', 'Move ' + p.name + ' up', 'up', p.id) : ''}
-   ${!edit.auto && i < ordered.length - 1 ? ib('lower', 'Move ' + p.name + ' down', 'down', p.id) : ''}
-   ${ib('unpick', 'Remove ' + p.name, 'minus', p.id)}</div>`,
+   ${flag(p.cc)}${proxyLine(p, latency(p))}
+   ${!edit.auto && i ? ib('higher', 'Move ' + proxyName(p) + ' up', 'up', p.id) : ''}
+   ${!edit.auto && i < ordered.length - 1 ? ib('lower', 'Move ' + proxyName(p) + ' down', 'down', p.id) : ''}
+   ${ib('unpick', 'Remove ' + proxyName(p), 'minus', p.id)}</div>`,
       )
       .join('') || note('Choose two or more proxies below.')
   }</div>
-   ${rest.length ? section('Add to group') + '<div class="panel">' + rest.map((p) => `<button class="cell" ${attr('include', p.id)}>${flag(p.cc)}${line(p.name, Routes.regions[p.cc])}${ico('plus')}</button>`).join('') + '</div>' : ''}
+   ${rest.length ? section('Add to group') + '<div class="panel">' + rest.map((p) => `<button class="cell" ${attr('include', p.id)}>${flag(p.cc)}${proxyLine(p, p.protocol)}${ico('plus')}</button>`).join('') + '</div>' : ''}
    ${s.servers.some((p) => p.metered) ? note('Metered proxies stay out of automatic groups.') : ''}`;
 }
 function editGroup(id) {
@@ -301,16 +330,6 @@ function move(id, delta) {
   edit.members.splice(i + delta, 0, id);
   updateBrowserMembers();
 }
-function clearDraft() {
-  mode = 'paste';
-  draft = [];
-  fileText = '';
-  csv = false;
-  draftMetered = false;
-  passedOnly = false;
-  stopTests = true;
-  autoLogin = false;
-}
 Object.assign(actions, {
   edit: editGroup,
   'discard-group': discardGroup,
@@ -326,7 +345,8 @@ Object.assign(actions, {
   },
   'all-servers': () => {
     showEveryServer = !showEveryServer;
-    updateLibrary();
+    if (view === 'pick') render($('options'), choices($('query').value.trim()));
+    else updateLibrary();
     if (!showEveryServer) $('screen').scrollTop = 0;
   },
   details: (id) => {

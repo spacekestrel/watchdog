@@ -37,20 +37,22 @@ For future updates, check [Smol releases](https://github.com/spacekestrel/watchd
 Pin Smol and click the toolbar dog while visiting a website.
 
 1. Choose **Use my own list** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If the Watchdog app is already linked, you can start with it or open **Proxies → + Add**.
-2. Click **Hop**, pick a proxy, group or the Watchdog app, then choose where it applies. **All websites** keeps existing exceptions. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
-3. Use the large switch to pause or resume Smol across the browser. Reload open sites to reconnect. The app keeps running when Smol pauses.
+2. Click **Hop**. Pick a browser proxy, a group or **Watchdog app**, then choose where it applies. **All websites** keeps existing exceptions. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
+3. **Smol enabled** means your rules are on. A site can still connect directly. The line under the switch tells you which choice applies and where it came from. Use the switch to pause or resume Smol across the browser. Reload open sites to reconnect. The app keeps running when Smol pauses.
 
-On a blank or browser settings page, Smol can only offer the default. Use **Settings → Websites → Add site** to enter a hostname. Hover over a **?** or use Tab to focus it. Move away or press Escape to hide the tip. On a touchscreen, tap **?** and then tap elsewhere. Press **?** for help with the current screen. On the home screen use **R** for Hop, **2** for Proxies, **3** for Websites and **4** for Activity. Escape goes back.
+To change the shared Watchdog server, use **Hop → All linked apps**. Search for a country or server ID, then pick a server or **Find fastest**. Smol asks before switching every app that follows Watchdog. A website rule can follow the app without changing its server.
+
+On a blank or browser settings page, only the browser default is available for browser rules. Use **Settings → Websites → Add site** to enter a hostname. Hover over a **?** or use Tab to focus it. Move away or press Escape to hide the tip. On a touchscreen, tap **?** and then tap elsewhere. Press **?** for help with the current screen. On the home screen use **R** for Hop, **2** for Proxies, **3** for Websites and **4** for Activity. Escape goes back.
 
 ## Proxies
 
-Open **Proxies** and search by country, ID, protocol or name. Click a section heading to fold it. The active Watchdog server appears first. **Show all** expands the list, and **Refresh** keeps your search.
+Open **Proxies** and search by country, ID, protocol, port or name. Browser proxies show the host and port together, even when several share one host. Click a section heading to fold it. The active Watchdog server appears first. **Show all** expands the list, and **Refresh** keeps your search.
 
 - **Watchdog app** shows the servers on your computer. Selecting one asks before switching all apps that follow Watchdog.
 - **Browser only** appears after you save your first browser proxy. **+ Add** opens the import form directly. Paste a list, load a file or enter an address.
-- **Groups** creates a backup group. If both lists have enough servers, choose **Watchdog servers** for shared backups or **Browser proxies** for specific sites. Saved groups appear below the proxy lists.
+- **New group** creates a backup group. If both lists have enough servers, choose **Watchdog servers** for shared backups or **Browser proxies** for specific sites. Saved groups appear below the proxy lists.
 
-Click a group’s name to edit it. **Save** and **Discard** appear at the bottom when you change the name, members or order. **Discard** restores the original settings and keeps the editor open. To remove the group, choose **••• → Delete group** and confirm. Its servers stay in your library.
+Click a group’s name to edit it. An active Watchdog group opens in **Group details**. Turn it off in **Proxies** to edit it. **Save** and **Discard** appear at the bottom when you change the name, members or order. **Discard** restores the original settings and keeps the editor open. To remove the group, choose **••• → Delete group** and confirm. Its servers stay in your library.
 
 ## Enable shared groups
 
@@ -67,10 +69,12 @@ If you already run Watchdog from this checkout, only the second command is neede
 
 ## Watchdog groups
 
-1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **Groups**, then **Watchdog servers** if prompted.
+1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **New group**, then **Watchdog servers** if prompted.
 2. On the same screen, name the group or keep the suggested name. Add at least two servers with **+** and remove members with **−**. Search by country, protocol or ID. **Add all** adds the remaining matches. Blocked and metered servers stay out of the list.
 3. **Fastest first** ranks by measured delay, with unknown delays last. **My order** puts arrows beside the members so you can move them up or down.
 4. Choose **Save** to return to **Proxies**. If you go back with unsaved edits, Smol asks before discarding them. Neither action changes your connection.
+
+Open **Backups** from Home to see the current server and backup order for the active group. If automatic switching is paused, choose **Resume auto-switch** and confirm.
 
 The switch beside a group’s name turns it on or off after confirmation. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
 
@@ -80,21 +84,22 @@ You can save a group using a linked older app. Activation needs the matching Wat
 
 ## Browser groups
 
-Choose **Proxies → Groups**, then **Browser proxies** if prompted. Pick at least two unmetered proxies. Choose **My order** for manual priority or **Fastest first** to rank them by the most recent successful test time. Untested entries follow measured ones, then failed entries. Open **Proxies → Browser only → Test list** to update the order. The measurement includes helper startup and the HTTPS request. It does not measure download speed.
+Choose **Proxies → New group**, then **Browser proxies** if prompted. Give it a name and pick at least two unmetered proxies. Choose **My order** for manual priority or **Fastest first** to rank them by the most recent successful test time. Untested entries follow measured ones, then failed entries. Open **Proxies → Browser only → Test list** to update the order. The measurement includes helper startup and the HTTPS request. It does not measure download speed.
 
-**Save** returns to **Proxies**. Click the group to edit it, or choose **Use** beside it to assign it to websites. Open **Backups** to see the configured order. The browser manages retries on connection failures and may remember an unavailable server. A rejected login or a website error may not trigger a retry. The popup shows the primary and cannot identify the proxy used by every individual request. Upgrades keep previous whole-list backups until you turn them off or choose a new default proxy.
+**Save** returns to **Proxies**. Click the group to edit it, or choose **Use** beside it to assign it to websites. Smol shows whether the group is your browser default and how many sites use it. Choose **Use for…** to assign it again. **Backups** shows the configured order or helps you choose or create a group. The browser manages retries on connection failures and may remember an unavailable server. A rejected login or a website error may not trigger a retry. The popup shows the primary and cannot identify the proxy used by every individual request. Upgrades keep previous whole-list backups until you turn them off or choose a new default proxy.
 
 ## Website choices
 
 - **Firefox** offers **This tab only** on ordinary websites. With optional website access, the choice follows the tab across websites until it closes. Requests without that tab ID follow the website rules.
 - **Chrome** offers **Until this tab closes** for a proxy. All tabs visiting that exact hostname share the temporary choice. Close the original tab to clear it. For direct access, use a saved website exception.
-- **Settings → Websites** shows temporary choices, saved websites and the default. The rule tester checks saved choices without connecting. The longest matching hostname wins. Up to 200 saved rules are supported. Temporary choices take priority.
+- To add a proxy while creating a rule, choose **Add** in the picker. Save the import and choose **Use … for …** to finish. Back leaves the proxy in your library without creating a rule or changing your default.
+- **Settings → Websites** shows temporary choices, saved websites and the default. **Check a saved rule** previews saved choices without contacting the website. The longest matching hostname wins. Up to 200 saved rules are supported. Temporary choices take priority.
 - To use proxies for only a few sites, set the default to **No proxy**, then add each site. Localhost and loopback always stay direct. Embedded resources on other hosts can follow different rules.
 - Right-click a page to use or skip a proxy for the site, remove its rule or replace the list with just that site. If confirmation does not open automatically, click the toolbar dog within a minute.
 
 ## Activity, privacy and transfer
 
-**Settings → Activity** shows recent actions, confirmed checks and browser-reported proxy errors. Copy or clear the session log at any time.
+**Settings → Activity** shows recent actions, confirmed checks and browser-reported proxy errors. A route change shows the scope and type of proxy. Website addresses, proxy names and login details stay out of the log. Copy or clear the session log at any time.
 
 **Settings → Privacy** omits direct fallback by default. Allowing direct fallback can expose your regular IP if all chosen proxies fail. **Limit WebRTC** requests the optional privacy permission to restrict direct UDP in web calls. It affects the browser even when Smol is paused. Switch it off to release the setting.
 
@@ -122,9 +127,9 @@ This permission is shared by the registered browsers for this Linux user. Each c
 
 | Control | What it does |
 | --- | --- |
-| Browser proxy | Applies or removes this extension's proxy rules. Watchdog keeps running. |
-| App servers | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
-| Find fastest alternative | Try up to eight other servers and switch once. Choose a country from the list. Choose the first working server or the fastest download. Review the data estimate and confirm before testing. |
+| Smol enabled | Applies or removes this extension's proxy rules. Watchdog keeps running. |
+| Proxies → Watchdog app | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
+| Hop → Find fastest | Try up to eight other servers and switch once. Choose a country from the list. Choose the first working server or the fastest download. Review the data estimate and confirm before testing. |
 | Auto-switch | Changes Watchdog's automatic recovery setting for all connected apps. |
 | Open app | Opens the full graphical dashboard. |
 
@@ -138,7 +143,7 @@ Choose **Use my own list**. To add more later, open **Proxies → + Add**. You c
 
 ### What did your provider give you?
 
-- **A block of text** — Choose **Paste** and paste one proxy per line. Smol hides pasted text. Select all to replace it.
+- **A block of text** — Choose **Paste** and paste one proxy per line. Smol hides pasted text. Paste again to replace it.
 - **A file** — Select **File** or drop a UTF-8 TXT or CSV file onto the form. If the file picker closes the popup, choose **Open in tab** first. Keep files under 1 MiB. For CSV, a header such as `host,port,username,password,type` identifies the columns, even when reordered. Standard host and port rows also work without headers. Quote fields containing commas.
 - **Separate details** — Choose **Manual**. Copy the host or IP and port from your provider. Fill in both login fields if given. For IP-based access, leave them blank and follow your provider’s instructions for approving your IP.
 
@@ -159,7 +164,7 @@ https://demo:example-password@gateway.example.org:8002
 
 ### Preview and sign in
 
-**Review proxies** checks the format locally. Review the host, port, type and login indicator. Nothing connects during preview. You can save without testing. New entries join a group only when you add them. Older whole-list backup configurations can include new unmetered entries immediately.
+**Review proxies** checks the format locally. **Back** from Review restores the list, file or manual fields along with the type and billing choice. Leaving the import form or closing the popup clears the draft. Review the host, port, type and login indicator. Nothing connects during preview. You can save without testing. New entries join a group only when you add them. Older whole-list backup configurations can include new unmetered entries immediately.
 
 Smol discards supplied logins when you save unless you choose **Sign in for this session**. You can leave this off and enter your credentials when your browser asks. For automatic Basic proxy sign-in, approve the optional site access prompt. Smol for Firefox also asks for authentication data permission and only offers this feature for **HTTPS proxies**. This refers to the connection to the proxy itself. Plain HTTP sends proxy logins without encryption.
 
@@ -185,10 +190,10 @@ To remove only this helper, run `python3 -IB native/install.py --checks-only --r
 
 - A country badge shows the connected companion exit. **ON** means routing is configured. **!** calls for a connection or permission check. **0** means listed-site mode has no included sites.
 - If the bridge is unavailable, check the per-user app and browser installation. Confined browser packages may need native messaging support from the host system. Standalone needs no native host.
-- If the Watchdog port changes, turn **Browser proxy** off and on to pick it up. Another extension or an administrator can also control proxy settings. Smol reports a conflict instead of taking over.
-- Turning **Browser proxy** off releases Smol's settings. The underlying browser or system proxy may still point to Watchdog. No desktop service is stopped. This extension controls browser proxy settings only. It does not cover every network protocol, all DNS or WebRTC traffic, torrents or other applications.
+- If the Watchdog port changes, turn **Smol** off and on to pick it up. Another extension or an administrator can also control proxy settings. Smol reports a conflict instead of taking over.
+- Turning **Smol** off releases Smol's settings. The underlying browser or system proxy may still point to Watchdog. No desktop service is stopped. This extension controls browser proxy settings only. It does not cover every network protocol, all DNS or WebRTC traffic, torrents or other applications.
 
-To remove everything, turn off **Browser proxy** in each profile, remove the browser extensions and run the relevant commands from the extracted bundle for any helpers you installed.
+To remove everything, turn off **Smol** in each profile, remove the browser extensions and run the relevant commands from the extracted bundle for any helpers you installed.
 
 ```bash
 python3 -IB native/install.py --remove

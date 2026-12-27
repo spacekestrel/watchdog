@@ -345,9 +345,31 @@ async function checkProxy(m) {
 async function sessionLogins() {
   return (await api.storage.session.get('logins')).logins || {};
 }
+// Log categories only. A route ID can contain a private host and port.
+function routeEvent(s, { scope, id }) {
+  const target = {
+    site: 'Website',
+    all: 'Browser default',
+    tab: firefox ? 'Tab' : 'Temporary site',
+  }[scope];
+  const choice = !id
+    ? 'Choice cleared'
+    : id === 'direct'
+      ? 'Direct connection'
+      : id === 'app'
+        ? 'Watchdog app'
+        : s.groups?.some((g) => g.id === id)
+          ? 'Browser group'
+          : 'Browser proxy';
+  return target + ' → ' + choice;
+}
 async function saveImport(s, m) {
   const next = ProxyImport.append(s, m.items);
-  if (!s.proxies.length && !s.enabled && !s.port && !s.rules.length) next.mode = 'standalone';
+  if (m.keepDefault) {
+    // Importing from a rule picker must leave the current default alone.
+    next.selected = s.selected;
+  } else if (!s.proxies.length && !s.enabled && !s.port && !s.rules.length)
+    next.mode = 'standalone';
   for (const item of m.items) {
     if (item.result === 'Passed' && Number.isSafeInteger(item.ms) && item.ms > 0)
       next.proxies.find((p) => p.id === item.id).ms = item.ms;
@@ -540,13 +562,7 @@ async function handle(m) {
     rule: 'Site rule updated',
     rename: 'Label updated',
   }[m.cmd];
-  if (title)
-    await log(
-      title,
-      m.cmd === 'route'
-        ? { site: 'Website', all: 'Default', tab: firefox ? 'Tab' : 'Temporary site' }[m.scope]
-        : '',
-    );
+  if (title) await log(title, m.cmd === 'route' ? routeEvent(next, m) : '');
   return report(next, live);
 }
 function failure(e) {

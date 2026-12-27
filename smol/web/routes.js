@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 'use strict';
 // Translate stored routes and the bridge snapshot to the popup. No browsing history is queried.
+const address = (p) => p.host + ':' + p.port;
+const hasLabel = (p) => p.name && p.name !== p.host && p.name !== address(p);
+const proxyName = (p) => (p.host && !hasLabel(p) ? address(p) : p.name);
 const Routes = (() => {
   const regions = { XX: 'Unknown' };
   const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
@@ -96,7 +99,9 @@ const Routes = (() => {
         ? 'Watchdog app'
         : id === 'direct'
           ? 'No proxy'
-          : list[0]?.name || 'Unavailable');
+          : list[0]
+            ? proxyName(list[0])
+            : 'Unavailable');
     return { name, cc, group, list, ready: list, first: list[0], id };
   }
   function resolve(s, t) {
@@ -119,12 +124,5 @@ const Routes = (() => {
             : 'blocked';
     return { ...a, policy, status, server: status === 'on' ? a.first : null };
   }
-  const routeTitle = (s, t) => {
-    const r = resolve(s, t);
-    return (
-      r.server?.name ||
-      { paused: 'Paused', direct: 'Direct', blocked: 'Check connection' }[r.status]
-    );
-  };
-  return { model, regions, siteRule, source, describe, resolve, routeTitle, desktopMembers };
+  return { model, regions, siteRule, source, describe, resolve, desktopMembers };
 })();

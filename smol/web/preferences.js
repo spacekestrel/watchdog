@@ -5,13 +5,15 @@ function inspect() {
   const r = route(),
     p = r.server;
   const exit = exitFor(p);
+  const primary = p?.host ? proxyName(p) : p ? Routes.regions[p.cc] + ' · ' + p.name : '';
+  const groupName = r.group?.name || (r.id === 'app' && allDesktopGroups().find(sameGroup)?.name);
   return `${headingHelp('Connection check', 'inspect')}
-  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog connection and browser permissions.' : 'Checks the configured primary through the local helper. Your browser may have retried another proxy.')}
+  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog connection and browser permissions.' : p ? 'The helper checks the primary server. Your browser may have retried a backup.' : r.status === 'paused' ? 'Resume Smol to check your proxy.' : 'This route uses your regular connection.')}
   <div class="panel">
   ${fact('Applied rule', r.policy.scope === 'site' ? r.policy.host : scopeNames[r.policy.scope])}
-  ${fact('Route', r.name)}
-  ${fact('Server', Routes.routeTitle(s, tab()))}
-  ${p ? fact('Last exit IP', exit?.ip || 'Not checked') + (exit ? fact('Exit country', Routes.regions[exit.cc]) + fact('Checked', exit.time) : '') + fact('Delay', ms(p.ms)) : fact('Proxy connection', 'None')}
+  ${groupName && groupName !== primary ? fact('Group', groupName) : ''}
+  ${p ? fact('Configured primary', primary) + (p.host && hasLabel(p) ? fact('Address', address(p)) : '') : fact('Saved choice', r.name)}
+  ${p ? fact('Last checked exit IP', exit?.ip || 'Not checked') + (exit ? fact('Exit country', Routes.regions[exit.cc]) + fact('Checked', exit.time) : '') + fact('Delay', ms(p.ms)) : ''}
   ${fact('WebRTC policy', s.webrtc ? 'Restrict direct UDP' : 'Browser default')}
   </div>
   ${p ? `<div class="split">${exit ? btn('copy-ip', 'Copy IP', 'copy') : ''}${btn('recheck', exit ? 'Check again' : 'Check exit IP', 'refresh', 'primary wide')}</div>` : ''}
@@ -74,59 +76,52 @@ function companion() {
       setupGuide()
     );
   const pc = info('app');
+  const r = route();
+  const following = r.id === 'app' && r.status === 'on';
   return (
     heading +
-    note('Changes here affect every app following Watchdog. Status · ' + live.state) +
-    `<div class="split">${btn('launch', 'Open app', 'desktop')}${btn('follow', 'Follow app', 'check', 'primary', '', !pc.first)}</div>
+    `<div class="panel">
+      ${fact('Connection', live.state)}
+      ${fact('Access', live.controls ? 'Shared controls' : 'Read only')}
+      ${following ? fact(r.policy.scope === 'all' ? 'Browser default' : 'This site', 'Following Watchdog') : ''}
+    </div>
+    <div class="${following || !pc.first ? '' : 'split'}">${btn('launch', 'Open app', 'desktop', 'wide')}${following || !pc.first ? '' : btn('follow', 'Follow app', 'check', 'primary')}</div>
+    ${!pc.first ? note('Connect to a server in Watchdog first.') : ''}
     ${
       live.controls
-        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'Let the app try backups if a server fails.'), 'auto')}</div>
-    ${btn('pc-fast', 'Find fastest alternative', 'bolt', 'wide')}`
+        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'Try backups for all linked apps if a server fails.'), 'auto')}</div>`
         : btn('unlock', 'Enable shared controls', 'lock', 'wide')
-    }
-    ${appSearch()}${section('App servers · ' + s.pc.length)}${appServerList()}`
+    }`
   );
-}
-const appSearch = () => search('Find an app server by country, protocol or ID');
-const appServerList = () =>
-  `<div class="panel" id="pcRows">${pcRows('') || note('Connect to a server in Watchdog first.')}</div>`;
-function pcRows(q) {
-  return s.pc
-    .filter((p) =>
-      [p.cc, Routes.regions[p.cc], p.protocol, p.name]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.toLowerCase()),
-    )
-    .sort((a, b) => Number(b.selected) - Number(a.selected))
-    .map(
-      (
-        p,
-      ) => `<button type="button" class="cell" aria-current="${!!p.selected}" ${attr('pc-server', p.id)} ${!live.controls || p.selected || p.blocked || p.metered ? 'disabled' : ''}>
-    ${flag(p.cc)}${line(Routes.regions[p.cc] + ' · ' + p.name, p.protocol + ' · ' + ms(p.ms) + (p.metered ? ' · Metered' : ''))}
-    ${p.selected ? tag('Active', 'green') : p.blocked ? tag('Blocked', 'rose') : p.metered ? tag('Metered') : live.controls ? tag('Switch') : ''}</button>`,
-    )
-    .join('');
 }
 function shared(request, title, detail = '') {
   if (request.action === 'hop' && s.activeGroup)
     detail += ' A successful switch stops the active group.';
+  const follows = s.enabled && route().id === 'app';
+  if (!follows && request.action === 'hop')
+    detail += ' This browser keeps its own routing settings.';
   modal(title, note('This affects every app following Watchdog. ' + detail), 'Apply', async () => {
     toast('Waiting for Watchdog…');
     await send({ cmd: 'desktop', request, confirmed: true, library: true });
     exits.clear();
-    redrawServers();
-    toast('Watchdog updated.');
+    if (view === 'pick' && follows) go('home');
+    else redrawServers();
+    toast(
+      request.action === 'hop' && !follows
+        ? 'Watchdog switched. Browser choice unchanged.'
+        : 'Watchdog updated.',
+    );
   });
 }
 function race() {
+  const search = $('query')?.value.trim().toLowerCase();
   const options = Object.entries(Routes.regions)
     .filter(([cc]) => cc !== 'XX')
     .sort((a, b) => a[1].localeCompare(b[1]));
   modal(
     'Find an alternative',
     `<label>Country<select id="country"><option value="">Any country</option>
-  ${options.map(([cc, name]) => `<option value="${cc}">${esc(name)}</option>`).join('')}</select></label>
+  ${options.map(([cc, name]) => `<option value="${cc}" ${search === name.toLowerCase() || search === cc.toLowerCase() ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
   <div class="cols"><label>Try up to<input id="count" type="number" min="1" max="8" value="3"></label>
   <label>Choose<select id="strategy"><option value="fast">Fastest</option><option value="first">First working</option></select></label></div>` +
       note('Metered servers are skipped. Speed tests can use up to 64 MiB per server.'),
@@ -346,8 +341,7 @@ function redrawServers() {
   if (query && $('query')) {
     $('query').value = query;
     if (view === 'library') updateLibrary();
-    else if ($('pcRows'))
-      render($('pcRows'), pcRows(query.trim()) || note('No matching app servers.'));
+    else if (view === 'pick') render($('options'), choices(query.trim()));
   }
   $('screen').scrollTop = pos;
 }

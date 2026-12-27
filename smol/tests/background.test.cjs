@@ -351,6 +351,29 @@ test('Firefox gates HTTPS credentials independently from site access, and clears
   assert.ok(!w.session.logins);
 });
 
+test('adding a proxy during site setup never selects it or changes the default', async () => {
+  for (const firefox of [false, true]) {
+    const w = worker(firefox);
+    const items = ProxyImport.parse({ text: 'https://private:fixture@one.example:1111' });
+    const saved = await w.send({ cmd: 'import', library: true, items, keepDefault: true });
+    assert.equal(Core.defaultId(saved.config), 'app');
+    assert.equal(saved.config.selected, null);
+    assert.deepEqual(Array.from(saved.config.rules), []);
+    assert.equal(w.sets, 0);
+    const chosen = await w.send({
+      cmd: 'route',
+      scope: 'site',
+      host: 'secret.example',
+      id: items[0].id,
+    });
+    assert.equal(Core.defaultId(chosen.config), 'app');
+    assert.equal(Core.target(chosen.config, 'secret.example'), items[0].id);
+    assert.equal(chosen.config.enabled, false);
+    assert.match(JSON.stringify(chosen.events), /Website → Browser proxy/);
+    assert.doesNotMatch(JSON.stringify(chosen.events), /secret|one\.example|private|fixture|1111/);
+    assert.equal(w.sets, 0);
+  }
+});
 test('a route change is reversible, but cannot undo newer edits or rewrite an active library', async () => {
   for (const firefox of [false, true]) {
     const w = worker(firefox);

@@ -9,7 +9,7 @@ const hints = {
   first: ['Getting started', 'Add your own proxies or follow the Watchdog app on this computer.'],
   library: [
     'Proxies',
-    'Use + Add to import browser proxies. Use Groups to create a backup list. Saved groups appear below your proxies.',
+    'Use + Add to import browser proxies. Choose New group to create a backup list. Saved groups appear below your proxies.',
   ],
   groupSource: [
     'New group',
@@ -21,7 +21,7 @@ const hints = {
   ],
   desktopGroup: [
     'Watchdog groups',
-    'Click a name to edit. Turn on one group to limit backups to those servers for every app following Watchdog.',
+    'Click a name for details. Turn a group off to edit it. Turn on one group to limit backups to those servers for every app following Watchdog.',
   ],
   appServers: [
     'Watchdog servers',
@@ -45,7 +45,7 @@ const hints = {
   ],
   pick: [
     'Choose a proxy',
-    'Pick a group for backups, Watchdog to follow your computer, or No proxy for a direct connection.',
+    'Shared switches change every linked app. Choose a browser proxy, a group or the Watchdog app to set a browser rule.',
   ],
   applyTo: [
     'Where does it apply?',
@@ -60,7 +60,7 @@ const hints = {
   ],
   pc: [
     'Follow or switch?',
-    'Follow app uses Watchdog’s connection in this browser. Switch changes it for every linked app.',
+    'Follow app uses Watchdog’s connection in this browser. Use Hop to switch servers for all linked apps.',
   ],
   auto: ['Auto-switch', 'If a server fails, Watchdog tries a backup for every app following it.'],
   inspect: [

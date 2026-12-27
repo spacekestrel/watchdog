@@ -310,8 +310,22 @@ header .icon svg {
   background: var(--red);
   box-shadow: 0 0 0 4px #ff9eae18;
 }
-.cap small {
+.routeContext {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
   margin-left: 20px;
+  font-size: 13px;
+}
+.routeContext small {
+  flex: none;
+  max-width: 46%;
+}
+.routeContext > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cap .lever {
   width: 50px;
@@ -686,6 +700,55 @@ textarea::placeholder {
 }
 .mask textarea {
   resize: none;
+}
+.endpoint {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.endpoint > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.endpoint > :last-child {
+  flex: none;
+}
+#head [data-action='groups'] {
+  white-space: nowrap;
+}
+@media (max-width: 365px) {
+  #head [data-action='groups'] svg {
+    display: none;
+  }
+  .routeContext {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .routeContext small {
+    font-size: 11px;
+  }
+}
+#screen .ruleBox [data-action='edit'] .label small {
+  white-space: normal;
+}
+#screen[data-view='backups'] h3 {
+  overflow-wrap: anywhere;
+}
+#testSummary,
+.picked h2,
+.newChoice .label strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.newChoice {
+  background: #ba90ff12;
+}
+.newChoice .label strong {
+  color: var(--purple);
+}
+.direct .status::before {
+  background: var(--green);
 }
 #raw:not(:placeholder-shown) {
   color: transparent;
@@ -1596,8 +1659,15 @@ input[readonly] {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.deskGroupRow .pencil {
-  color: var(--muted);
+.deskGroupRow button.cell:is(:enabled:hover, :focus-visible) {
+  background: #c695ff16;
+}
+.deskGroupRow button.cell:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: -3px;
+}
+.deskGroupRow .groupSwitch.suspended .lever {
+  background: var(--muted);
 }
 .deskGroupRow .groupSwitch {
   flex: none;

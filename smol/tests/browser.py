@@ -189,7 +189,7 @@ class Browser:
         shot = self.req("/element/" + next(iter(body.values())) + "/screenshot")
         (TEST / (self.kind + "-" + name + ".png")).write_bytes(base64.b64decode(shot))
 
-    def launch(self, stack, kind, home):
+    def launch(self, stack, kind, home, *, trust_tls=True):
         self.port = available()
         self.sid = ""
         self.kind = kind
@@ -213,7 +213,8 @@ class Browser:
             else home / "profile-firefox"
         )
         profile.mkdir(exist_ok=True)
-        trust_fixture(home, profile, kind)
+        if trust_tls:
+            trust_fixture(home, profile, kind)
         (home / ".config").mkdir(exist_ok=True)
         env.update(
             HOME=str(home),
@@ -420,13 +421,12 @@ def check_toolbar_help(b):
     print("Toolbar help survives popup resize notifications", flush=True)
 
 
-def check_refresh(b):
-    b.js("""
-        const query=document.querySelector('#query');
-        query.value='SOCKS5';
-        query.dispatchEvent(new Event('input',{bubbles:true}));
-    """)
-    assert b.js("return document.querySelectorAll('#pcRows button').length") == 1
+def check_refresh(b, *, library=False):
+    if library:
+        group_input(b, "#query", "SOCKS5")
+        assert b.js("return document.querySelectorAll('#pcRows button').length") == 1
+    else:
+        assert not b.js("return document.querySelector('#query, #pcRows, [data-action=pc-fast]')")
     assert b.js("""
         const button=document.querySelector('[data-action=pc-refresh]');
         button.focus();
@@ -436,9 +436,10 @@ def check_refresh(b):
           getComputedStyle(icon).animationName==='refresh-spin';
     """)
     b.wait("document.querySelector('[data-action=pc-refresh][data-state=done]')")
-    assert b.js(
-        "return document.querySelector('#query').value==='SOCKS5' && document.querySelectorAll('#pcRows button').length===1"
-    )
+    if library:
+        assert b.js(
+            "return document.querySelector('#query').value==='SOCKS5' && document.querySelectorAll('#pcRows button').length===1"
+        )
     assert b.js("return document.activeElement.dataset.action==='pc-refresh'")
     b.wait("document.querySelector('[data-action=pc-refresh]').textContent==='Refresh'")
 
@@ -659,12 +660,14 @@ def desktop_groups(b, home):
     assert active["live"]["selected"]["id"] == current and active["config"] == before["config"]
     assert shelves(b) == ["app", "desktopGroups"]
     click("edit-desktop", group_id)
+    assert b.js("return document.querySelector('#head h1').textContent") == "Group details"
     assert b.js(
         "return document.querySelector('#deskName').readOnly && !document.querySelector('#groupMenu, #groupBar button')"
     )
+    assert not b.js("return document.querySelector('[data-action=stop-desktop]')")
+    click("back")
     click("stop-desktop")
     click("close")
-    click("back")
     assert b.call(dict(cmd="read"))["live"]["activeGroup"]["id"] == group_id
     click("stop-desktop")
     click("confirm")
@@ -711,15 +714,15 @@ def companion(b, home):
         == "confirm"
     )
     b.wait("document.querySelector('#power')")
-    assert "Browser proxy off" in b.js("return document.body.innerText")
+    assert "Smol paused" in b.js("return document.body.innerText")
     b.shot("off")
     click = b.click
     click("settings")
     b.shot("settings")
     assert "Quick guide" not in b.js("return document.body.innerText")
     click("pc")
-    b.wait("document.querySelectorAll('[data-action=pc-server]').length===3")
-    b.shot("servers")
+    b.wait("document.querySelector('[data-action=follow]')")
+    b.shot("app-settings")
     b.js("document.querySelector('#screen').focus()")
     b.key("\ue004")  # Tab into the first help button.
     b.check_hint("pc", "Follow app")
@@ -779,7 +782,7 @@ def companion(b, home):
     assert b.js("return document.querySelector('#tooltip').hidden")
     assert "every app" in b.js("return document.querySelector('#dialog').innerText")
     click("close")
-    check_refresh(b)
+    check_refresh(b, library=True)
     b.js(
         "const q=document.querySelector('#query');q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))"
     )
@@ -792,12 +795,16 @@ def companion(b, home):
     desktop_groups(b, home)
     click("back")
     b.call(dict(cmd="scope", value="listed"))
-    click("settings")
-    click("pc")
+    click("change")
+    b.wait("document.querySelectorAll('[data-action=pc-server]').length===3")
+    b.shot("servers")
     b.js("document.querySelector('[data-action=pc-server]:enabled').click()")
     b.wait("document.querySelector('#dialog').open")
     click("close")
     assert b.call(dict(cmd="read"))["live"]["selected"]["id"] == on["live"]["selected"]["id"]
+    click("back")
+    click("settings")
+    click("pc")
     for wanted in [False, True]:
         # A standby check can briefly hold the test monitor's switch lock.
         for _ in range(3):
@@ -809,6 +816,8 @@ def companion(b, home):
                 break
             time.sleep(0.5)
         assert actual is wanted, (wanted, actual, notice)
+    click("home")
+    click("change")
     click("pc-fast")
     assert b.js("return document.querySelector('#country').options[0].text") == "Any country"
     b.shot("hop")
@@ -834,6 +843,10 @@ def companion(b, home):
     print("Browser toggle, site exceptions and original setting restore passed", flush=True)
     if os.environ.get("WD_TEST_GUI") == "1":
         # Only in the dedicated test D-Bus session and Xvfb display.
+        if b.js("return !!document.querySelector('[data-action=home]')"):
+            click("home")
+        click("settings")
+        click("pc")
         click("launch")
 
         subprocess.run(
@@ -1167,6 +1180,10 @@ def standalone(b, stack, ctx, home, env):
         click("review")
         assert "HTTPS" in b.js("return document.body.innerText")
         click("back")
+        assert "File loaded" in b.js("return document.querySelector('#filename').textContent")
+        click("review")
+        assert "proxy.example.org:8080" in b.js("return document.body.textContent")
+        click("back")
     click("method", "manual")
     b.shot("manual")
     b.js(
@@ -1180,6 +1197,11 @@ def standalone(b, stack, ctx, home, env):
     click("trial", 0)
     click("close")
     click("back")
+    assert b.js("""
+        return document.querySelector('#pass').value === 'fakepass' &&
+            document.querySelector('#user').value === 'fixtureuser' &&
+            document.querySelector('#meter').checked && !document.body.innerHTML.includes('fakepass')
+    """)
     b.js("document.querySelector('#meter').checked=false")
     click("method", "paste")
     b.js(

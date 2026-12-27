@@ -159,7 +159,7 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 <p align="center">
   <img src="docs/smol-home.png" width="31%" alt="Smol in Chrome showing the current proxy, Hop, Backups and Exit IP.">
   <img src="docs/smol-active-group.png" width="31%" alt="The Proxies list with a switch beside the active Streaming group.">
-  <img src="docs/smol-groups.png" width="31%" alt="Firefox shows Discard and Save after editing a two-server group.">
+  <img src="docs/smol-groups.png" width="31%" alt="Creating a Watchdog group in Firefox with Germany and Poland.">
 </p>
 
 **Smol 0.2.0 is available [from source on main](smol/README.md#build-from-source).** The screenshots show this build. The packaged Smol 0.1.0 and Watchdog 0.5.0 downloads predate groups.
@@ -173,17 +173,20 @@ Suppose you have 31 servers but only want to use Germany and Poland for work. Pu
 | One website or just your browser | [Browser groups](smol/README.md#browser-groups) use your own HTTP, HTTPS or SOCKS5 proxies. Assign different groups to different sites. No Watchdog app needed. |
 | Every app following Watchdog | [Watchdog groups](smol/README.md#watchdog-groups) use servers from the app, including VLESS subscriptions. One group can be active at a time. Watchdog keeps it running after you close the browser. |
 
-1. Open **Proxies → Groups** and add at least two servers. Choose **Fastest first** to rank them by measured delay or **My order** to set the priority yourself. **Save** creates the group without switching servers.
-2. Click a group name to edit its servers and order. **Save** and **Discard** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
+1. Open **Proxies → New group** and add at least two servers. Choose **Fastest first** to rank them by measured delay or **My order** to set the priority yourself. **Save** creates the group without switching servers.
+2. Click a group name to see its servers and order. Turn off an active Watchdog group before editing it. **Save** and **Discard** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
 3. For a browser group, click **Use** and choose where it applies. For a Watchdog group, turn on the switch beside its name and confirm. Turning it off keeps the current server and restores normal backups.
+
+Open **Backups** on the home screen to see the current server and which backups come next. If automatic switching is paused, you can resume it here.
 
 Shared groups need the [Watchdog app and bridge from the same checkout](smol/README.md#enable-shared-groups), shared controls and **Auto-switch**. Metered proxies stay out of groups.
 
 ### More browser controls
 
-- **Hop** to a different proxy for a site or the whole browser. Firefox can route a single tab. In Chrome, a temporary choice covers that hostname across tabs until you close the tab that set it.
+- **Hop** searches your browser proxies and linked Watchdog servers by country, name, port or ID. Under **All linked apps**, choose a server or **Find fastest**. Smol asks before switching everyone.
+- **Browser proxies** can apply to one site or the whole browser. A temporary choice follows one tab in Firefox. In Chrome it covers that hostname across tabs until the original tab closes.
 - **Websites** lets you check which saved rule matches a link before visiting it. Right-click a page to use or skip a proxy for that site.
-- **Activity** shows recent switches, checks and errors. **Exit IP** lets you request a check through the selected proxy.
+- **Activity** shows recent switches, checks and errors without logging site addresses. **Exit IP** checks your configured primary proxy on request.
 - **Import & export** lets you copy proxy addresses without logins or transfer browser groups and rules. [Privacy and permissions](smol/PRIVACY.md)
 
 [Build and install Smol 0.2.0](smol/README.md#build-from-source) · [Connect to Watchdog](smol/README.md#companion) · [Test the build](smol/TESTING.md)

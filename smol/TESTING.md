@@ -51,8 +51,12 @@ export WD_TEST="$(mktemp -d)"
   export GTK_A11Y=none GSK_RENDERER=cairo GDK_BACKEND=x11 WD_TEST_GUI=1
   dbus-run-session -- xvfb-run -a -s '-screen 0 1380x1050x24 -nolisten tcp' \
     python3 -IB smol/tests/browser.py
+  dbus-run-session -- xvfb-run -a -s '-screen 0 1380x1050x24 -nolisten tcp' \
+    python3 -IB smol/tests/ui_review.py
 )
 ```
+
+Run the integration tests sequentially because the temporary Watchdog monitors share default ports. The separate `ui_review.py` test uses a status-only fixture with 31 fictional servers. It checks Hop search and shared confirmation, long hosts and distinct ports at narrow widths, draft restoration and clearing, adding a proxy inside a website rule, linked app detection, group details, active and paused backups, group creation and assignments, direct routing, app settings, rule previews and redacted activity.
 
 Use a dedicated D-Bus session when testing GUI launch. Omit `WD_TEST_GUI` to skip launching the fixture GUI. Driver logs and screenshots go in `WD_TEST`. Each browser gets its own fresh profile and trusts the temporary HTTPS fixture only inside the temporary test home.
 
@@ -64,10 +68,10 @@ Repeat with `WD_TEST_LOGIN=1` for the optional sign-in path. In a disposable Fir
 
 ## Smol 0.2.0 source build checks
 
-- The linked library tests open Proxies, check the selected server, hide empty sections, verify direct import and group creation, check saving either type returns to its visible row below the proxy lists without changing the route, cancel a shared switch, and test tooltips. Hover, keyboard focus and tap help stay inside the popup and leave controls and confirmation dialogs alone. Moving away or pressing Escape dismisses the tip. The toolbar check opens the extension from a user gesture in each disposable profile and verifies that a resize notification cannot cancel pending hover help. Both Refresh buttons run against the local bridge with a filtered list. Tests check the animated indicator, completion, search and focus retention, and retry when the bridge is absent.
+- The linked library tests open Proxies, check the selected server, hide empty sections, verify direct import and group creation, check saving either type returns to its visible row below the proxy lists without changing the route, cancel a shared switch, and test tooltips. Hover, keyboard focus and tap help stay inside the popup and leave controls and confirmation dialogs alone. Moving away or pressing Escape dismisses the tip. The toolbar check opens the extension from a user gesture in each disposable profile and verifies that a resize notification cannot cancel pending hover help. Both Refresh buttons run against the local bridge. Only Proxies has a searchable list. Tests check the animated indicator, completion, search and focus retention, and retry when the bridge is absent.
 
 - Chrome for Testing 159.0.8154.112 and Firefox 155.0.1 passed the isolated standard and optional permission runs on Linux. Both tabs used the temporary proxy in Chrome. Only the chosen tab used it in Firefox. Closing its owner cleared the temporary choice in both.
-- All 32 JavaScript tests and the native suite passed. Firefox extension lint returned no errors, warnings or notices. Two fresh builds matched byte for byte.
+- All 35 JavaScript tests and the native suite passed. Firefox extension lint returned no errors, warnings or notices. Two fresh builds matched byte for byte.
 
 - JavaScript coverage includes individual proxies, mixed app and website routes, ranking and group validation, temporary choices, undo, session login scoping, permission errors, storage rollback and settings validation.
 - Test the optional checks helper with the native suite. It serves a small HTTPS trace locally, verifies the returned IP and country, and rejects an unexpected response. No public IP lookup is needed.

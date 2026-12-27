@@ -31,8 +31,35 @@ async function allowLogin(session = true) {
     return false;
   }
 }
+// The unparsed draft lives only in this popup. Never put it in markup or storage.
+let formFields = {},
+  fileSequence = 0,
+  recentImports = [];
+function clearDraft() {
+  fileSequence++;
+  mode = 'paste';
+  selectedType = 'http';
+  formFields = {};
+  draft = [];
+  fileText = '';
+  csv = draftMetered = passedOnly = autoLogin = false;
+  stopTests = true;
+}
+function restoreImport() {
+  $('type').value = selectedType;
+  for (const [id, value] of Object.entries(formFields)) if ($(id)) $(id).value = value;
+  if ($('raw')) $('masked').hidden = !$('raw').value;
+  if ($('filename') && fileText) $('filename').textContent = 'File loaded · Choose another';
+}
+window.addEventListener('pagehide', () => {
+  clearDraft();
+  if (view === 'review' || view === 'add') $('screen').replaceChildren();
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && ['review', 'add'].includes(view)) go('add', { root: true });
+});
 function add() {
-  return `<div class="between"><h2>Add proxies</h2>${location.hash === '#import' ? '' : btn('full', 'Open in tab', 'tab', 'link')}</div>
+  return `<div class="between"><h2>Add proxies</h2>${location.hash === '#import' || destination ? '' : btn('full', 'Open in tab', 'tab', 'link')}</div>
   ${seg(
     'method',
     [
@@ -46,7 +73,7 @@ function add() {
     mode === 'paste'
       ? `<label>Paste your list or drop a file
     <div class="mask"><textarea rows="3" spellcheck="false" id="raw" autocomplete="off" placeholder="Paste your provider’s text here. Smol detects common formats."></textarea>
-    <div id="masked" hidden>List received · Details hidden</div></div></label>`
+    <div id="masked" hidden>List hidden · Paste again to replace</div></div></label>`
       : mode === 'manual'
         ? `<div class="cols">${field('Host', 'host', 'proxy.example')}${field('Port', 'port', '8080', '', 'inputmode="numeric"')}</div>
     <div class="cols">${field('Username', 'user', 'Optional')}${field('Password', 'pass', 'Optional', '', 'type="password"')}</div>`
@@ -70,7 +97,7 @@ function review() {
       (
         p,
         i,
-      ) => `<div class="cell ${passedOnly && p.result !== 'Passed' ? 'excluded' : ''}">${line(p.name, p.host + ' · ' + p.scheme.toUpperCase() + ' · ' + p.port + (p.auth ? ' · Login' : ''))}
+      ) => `<div class="cell ${passedOnly && p.result !== 'Passed' ? 'excluded' : ''}">${proxyLine(p, p.scheme.toUpperCase() + (p.auth ? ' · Login' : ''))}
    ${p.result ? tag(p.result, p.result === 'Passed' ? 'green' : 'rose') : btn('trial', 'Test', '', 'small', i)}</div>`,
     )
     .join('')}</div>
@@ -82,21 +109,21 @@ function review() {
 async function loadFile(f) {
   if (!f || f.size > ProxyImport.maxBytes || !/\.(txt|csv)$/i.test(f.name))
     return toast('Use a TXT or CSV file under 1 MB.');
+  const sequence = ++fileSequence;
   let text;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer());
   } catch {
     return toast(importErrors.file);
   }
-  if (view !== 'add') return;
+  if (view !== 'add' || sequence !== fileSequence) return;
+  formFields = {};
   selectedType = $('type').value;
   draftMetered = $('meter').checked;
   mode = 'file';
   csv = /\.csv$/i.test(f.name);
   fileText = text;
   draw();
-  $('type').value = selectedType;
-  $('filename').textContent = 'File loaded · Choose another';
 }
 let selectedType = 'http',
   testing = false,
@@ -147,7 +174,12 @@ function parseList() {
     draft = list.map((p) => ({ ...p, metered: draftMetered }));
     autoLogin = false;
     passedOnly = false;
-    fileText = '';
+    fileSequence++;
+    formFields = Object.fromEntries(
+      ['raw', 'alias', 'host', 'port', 'user', 'pass']
+        .filter((id) => $(id))
+        .map((id) => [id, $(id).value]),
+    );
     go('review');
   } catch (e) {
     $('addError').hidden = false;
@@ -165,8 +197,15 @@ async function saveList() {
     auth: login && Core.canSendLogin(p, firefox) ? p.auth : !!p.auth,
   }));
   const fresh = !s.servers.length;
-  await send({ cmd: 'import', library: true, items, autoLogin: login });
+  const resumePicker = !!destination && stack.at(-2)?.view === 'pick';
+  await send({ cmd: 'import', library: true, items, autoLogin: login, keepDefault: resumePicker });
   folded.delete('servers');
+  if (resumePicker) {
+    recentImports = list.map((p) => p.id);
+    stack.pop(); // Skip the submitted form and preserve the original picker target.
+    Object.assign(stack.at(-1), { search: '', pos: 0, action: 'choose', id: recentImports[0] });
+    return back();
+  }
   go(fresh ? 'home' : 'library', { root: true });
   toast(countP(list.length) + ' saved.' + (s.enabled ? '' : ' Turn on routing when ready.'));
 }
@@ -247,9 +286,10 @@ Object.assign(actions, {
     draftMetered = $('meter').checked;
     selectedType = $('type').value;
     mode = id;
+    fileSequence++;
     fileText = '';
+    formFields = {};
     draw();
-    $('type').value = selectedType;
   },
   file: () => $('upload').click(),
   review: parseList,
@@ -274,6 +314,9 @@ Object.assign(actions, {
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'raw') $('masked').hidden = !e.target.value;
+});
+document.addEventListener('paste', (e) => {
+  if (e.target.id === 'raw' && e.target.value) e.target.select();
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'upload') loadFile(e.target.files[0]).catch(problem);

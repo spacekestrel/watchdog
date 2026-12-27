@@ -1,0 +1,385 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Reproduce the 12 UI review cases with a temporary profile and 31 fictional servers."""
+
+import contextlib
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import browser
+
+# The only native action accepted by this fixture is a local status read.
+HOST = b"""#!/usr/bin/python3 -IB
+import json, struct, sys
+from pathlib import Path
+size, = struct.unpack('=I', sys.stdin.buffer.read(4))
+assert json.loads(sys.stdin.buffer.read(size)) == {'action':'status'}
+msg = Path(__file__).with_name('snapshot.json').read_bytes()
+sys.stdout.buffer.write(struct.pack('=I',len(msg)) + msg)
+"""
+
+
+def snapshot(home, group=None, auto=True, controls=True):
+    countries = ["DE", "PL", "NL", "PL", "FR", "JP", "US", "GB"]
+    rows = [
+        dict(
+            cc=countries[i % 8],
+            id=f"{0x10AC1 + i * 15471:05x}" + "0" * 19,
+            ms=[276, 1941, 574, 842, 238, 1043, 362, 157][i % 8] + i // 8,
+            protocol="VLESS / TCP",
+            selected=i == 1,
+            blocked=False,
+            metered=False,
+        )
+        for i in range(31)
+    ]
+    data = dict(
+        ok=True,
+        groupSupport=True,
+        activeGroup=group,
+        port=23451,
+        controls=controls,
+        auto=auto,
+        cc="PL",
+        state="verified",
+        standby=3,
+        ms=1941,
+        rates=None,
+        trend=[],
+        selected=rows[1],
+        servers=rows,
+        total=len(rows),
+    )
+    path = browser.install.bridge_dir(home) / "snapshot.json"
+    assert path.is_relative_to(home)
+    path.write_text(json.dumps(data))
+
+
+def review(b, home):
+    click = b.click
+
+    def fill(selector, value):
+        browser.group_input(b, selector, value)
+
+    def text(selector="body"):
+        return b.js("return document.querySelector(arguments[0]).innerText", selector)
+
+    def count(selector):
+        return b.js("return document.querySelectorAll(arguments[0]).length", selector)
+
+    def reopen():
+        b.go(b.url)
+        b.wait("document.querySelector('#power')")
+
+    def read():
+        return b.call({"cmd": "read"})
+
+    def check_ports(selector):
+        assert b.js(
+            """
+            const rows = [...document.querySelectorAll(arguments[0] + ' .endpoint')];
+            return rows.length >= 3 && ['8001','8002','8003'].every(port =>
+              rows.some(el => {
+                const end = el.lastElementChild.getBoundingClientRect();
+                return el.textContent === 'proxy.example.org:' + port && end.width > 0 &&
+                  end.right <= el.closest('.cell').getBoundingClientRect().right;
+              }));
+        """,
+            selector,
+        ), selector
+
+    def rule(host):
+        click("site-new")
+        fill("#newSite", host)
+        click("confirm")
+        assert not count("[data-action=pc-server], [data-action=pc-fast]")
+
+    assert len(read()["live"]["servers"]) == 31
+    original = b.settings()["value"]
+    click("power")
+    click("confirm")
+    click("change")
+    assert count("[data-action=pc-fast]") and count("#pcRows button") == 4
+    click("all-servers")
+    assert count("#pcRows button") == 31
+    fill("#query", "Germany")
+    assert count("#pcRows button") == 4 and "All linked apps" in text()
+    b.shot("hop-germany")
+    click("pc-fast")
+    assert b.js("return document.querySelector('#country').value") == "DE"
+    click("close")
+    click("pc-server")
+    assert "every app" in text("#dialog") and "Germany" in text("#dialog")
+    click("close")
+    click("back")
+    click("settings")
+    click("pc")
+    assert "Following Watchdog" in text() and not count("#query, #pcRows, [data-action=follow]")
+    b.shot("following")
+    click("home")
+    click("library")
+    assert "New group" in text("#head")
+    click("groups")
+    fill("#deskName", "Europe")
+    click("desk-add")
+    click("desk-add")
+    b.js("document.activeElement.blur()")
+    b.shot("desktop-dirty31")
+    click("desk-mode", "manual")
+    b.shot("desktop-manual31")
+    click("desk-mode", "fast")
+    click("desk-add")
+    click("save-desktop")
+    group = read()["desktopGroups"][0]
+    assert not count(".deskGroupRow .i-edit")
+    assert count(".deskGroupRow button") == 2
+    b.shot("saved-list31")
+    snapshot(home, group)
+    reopen()
+    click("library")
+    click("edit-desktop")
+    assert "Group details" in text("#head")
+    assert b.js("return document.querySelector('#deskName').readOnly")
+    click("back")
+    click("back")
+    click("backups")
+    assert text().count("Europe") == 1 and not count(".deskGroupRow")
+    assert "Poland" in text(".deskRow") and "In use" in text(".deskRow")
+    assert "Backup 1" in text() and "Backup 2" in text()
+    b.shot("active-backups")
+    snapshot(home, group, auto=False)
+    reopen()
+    assert "Auto-switch paused" in text(".backupCard")
+    click("backups")
+    assert "Europe selected" in text() and count("[data-action=pc-auto]") == 1
+    assert "Backup 2" in text() and not count("[role=switch]")
+    b.shot("paused-backups")
+    click("pc-auto")
+    assert "Enable auto-switch" in text("#dialog")
+    click("close")
+    snapshot(home)
+    reopen()
+    click("power")
+    click("confirm")
+    assert b.settings()["value"] == original
+    print(
+        "Hop, shared scope, group controls, backup order, pause and app settings passed", flush=True
+    )
+
+    # Start again from a never-enabled profile so there is no remembered port.
+    b.js(
+        """
+        const done = arguments[0], api = globalThis.browser || chrome;
+        Promise.all([api.storage.local.clear(), api.storage.session.clear()]).then(() => done(true));
+    """,
+        async_=True,
+    )
+    reopen()
+    click("library")
+    click("add")
+    fill("#raw", "https://fixture:dummysecret@proxy.example.org:9000")
+    click("review")
+    click("back")
+    assert b.js("""
+        return !document.querySelector('#masked').hidden &&
+           document.querySelector('#raw').value.includes('dummysecret') &&
+           !document.body.innerHTML.includes('dummysecret')
+    """)
+    reopen()
+    click("library")
+    click("add")
+    assert not b.js("return document.querySelector('#raw').value")
+    entries = "\n".join(f"proxy.example.org:{port}" for port in (8001, 8002, 8003))
+    fill("#raw", entries)
+    fill("#type", "socks5")
+    click("review")
+    check_ports("#screen")
+    click("back")
+    assert b.js("return document.querySelector('#raw').value") == entries
+    assert b.js("return document.querySelector('#type').value") == "socks5"
+    b.shot("review-return")
+    click("review")
+    click("save-list")
+    saved = read()["config"]
+    assert saved["mode"] == "standalone" and not saved["enabled"]
+    assert saved["proxies"][0]["scheme"] == "socks5"
+    assert b.settings()["value"] == original
+    for _ in range(2):
+        click("library")
+        assert count("#pcRows button") == 4
+        check_ports("#items")
+        reopen()
+    click("change")
+    check_ports("#options")
+    fill("#query", "8002")
+    assert count("#options .choice") == 1 and ":8002" in text()
+    b.shot("find-port")
+    click("back")
+    click("library")
+    click("fold", "app")
+    b.shot("same-host")
+    click("back")
+    print(
+        "Draft restoration, clearing, port identity and standalone link detection passed",
+        flush=True,
+    )
+
+    click("settings")
+    click("websites")
+    rule("example.org")
+    fill("#query", "unmatched")
+    click("add")
+    fill("#raw", "https://tokyo.example.org:9090")
+    fill("#alias", "Tokyo")
+    click("review")
+    click("back")
+    assert b.js("return document.querySelector('#alias').value") == "Tokyo"
+    click("review")
+    click("save-list")
+    assert "Use Tokyo for example.org" in text(".newChoice")
+    assert not read()["config"]["rules"] and not count("[data-action=pc-server]")
+    b.shot("use-for-site")
+    click("back")
+    assert not read()["config"]["rules"] and read()["config"]["selected"] == saved["selected"]
+    rule("example.org")
+    click("add")
+    fill("#raw", "paris.example.org:8123")
+    fill("#alias", "Paris")
+    click("review")
+    click("save-list")
+    click("choose")
+    after = read()["config"]
+    assert after["rules"][0]["host"] == "example.org"
+    assert after["rules"][0]["id"] == after["proxies"][-1]["id"]
+    assert after["selected"] == saved["selected"] and not after["enabled"]
+    fill("#tester", "example.org")
+    assert text("#testSummary").count("Paris") == 1
+    assert "when Smol resumes" in text("#testSummary")
+    click("home")
+    click("power")
+    click("confirm")
+    click("inspect")
+    assert text().count("proxy.example.org:8001") == 1
+    assert "Configured primary" in text() and "Not checked" in text()
+    b.shot("inspect")
+    click("back")
+    click("change")
+    click("choose", "direct")
+    click("apply", "all")
+    click("confirm")
+    assert "Smol enabled" in text("#power") and "directly" in text(".routeContext")
+    assert "Browser default" in text(".routeContext")
+    b.shot("direct")
+    click("backups")
+    assert "Create group" in text() and "Choose a group" not in text()
+    click("make-group")
+    check_ports("#members")
+    click("include")
+    click("include")
+    browser.check_group_bar(b, True, False)
+    assert "Enter a group name" in text("#groupBar")
+    b.shot("group-required")
+    fill("#groupName", "Private")
+    browser.check_group_bar(b, True, True)
+    click("save-group")
+    group_id = read()["config"]["groups"][0]["id"]
+    click("back")
+    assert "Private" in text() and not count("[data-action=change]")
+    click("use-picked", group_id)
+    click("apply", "all")
+    click("settings")
+    click("websites")
+    for host in ("one.example.org", "two.example.org"):
+        rule(host)
+        click("choose", group_id)
+    fill("#tester", "example.org")
+    assert text("#testSummary") == "example.org would use Paris."
+    b.shot("rule-preview")
+    click("home")
+    click("library")
+    usage = text("[data-action=edit]")
+    assert "Browser default" in usage and "Used on 2 sites" in usage
+    assert "Use for" in text() and not count("[data-action=edit] [role=switch]")
+    fill("#query", "Private")
+    b.shot("assigned")
+    click("back")
+    click("settings")
+    click("activity")
+    log = text("#screen")
+    assert "Website → Browser group" in log and "Browser default → Direct connection" in log
+    assert all(value not in log for value in ("example.org", "dummysecret", "Paris", "Private"))
+    b.shot("activity")
+    click("home")
+    click("power")
+    click("confirm")
+    assert b.settings()["value"] == original
+    print(
+        "Picker return, rule preview, direct route, browser groups, inspection and activity passed",
+        flush=True,
+    )
+
+    # Reopen at a narrow width with a read-only link and a long, labeled hostname.
+    snapshot(home, controls=False)
+    click("library")
+    click("add")
+    host = "long-name-for-a-residential-provider-gateway.example.org"
+    fill("#raw", "https://" + host + ":54321")
+    fill("#alias", "London")
+    click("review")
+    click("save-list")
+    b.js("""
+        const frame = document.createElement('iframe');
+        frame.width = '320';
+        frame.height = '600';
+        frame.src = location.href;
+        document.body.replaceChildren(frame);
+    """)
+    frame = b.req("/element", {"using": "css selector", "value": "iframe"})
+    b.req("/frame", {"id": frame})
+    b.wait("document.querySelector('#power')")
+    click("library")
+    assert not count("[data-action=pc-server]:enabled")
+    assert count("[data-action=unlock]")
+    fill("#query", "54321")
+    assert b.js(
+        """
+        const p = document.querySelector('.endpoint');
+        const end = p.lastElementChild.getBoundingClientRect();
+        const head = document.querySelector('#head');
+        return p.textContent === arguments[0] + ':54321' &&
+            p.firstElementChild.scrollWidth > p.firstElementChild.clientWidth &&
+            end.right <= p.closest('.cell').getBoundingClientRect().right &&
+            head.scrollWidth <= head.clientWidth && document.body.clientWidth <= 320;
+    """,
+        host,
+    )
+    b.shot("narrow")
+    click("back")
+    click("change")
+    assert not count("[data-action=pc-fast], [data-action=pc-server]:enabled")
+    assert count("[data-action=unlock]")
+    b.req("/frame", {"id": None})
+    print("Narrow layout, long address and read-only Watchdog passed", flush=True)
+
+
+def run(kind):
+    with contextlib.ExitStack() as stack:
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        home = root / "tester home"
+        target = "firefox" if kind == "firefox" else "google-chrome-for-testing"
+        for path, data, mode in browser.install.files(home, True, [target]):
+            assert path.is_relative_to(home)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(HOST if path.name == "bridge.py" else data)
+            path.chmod(mode)
+        snapshot(home)
+        b = browser.Browser()
+        b.launch(stack, kind, home, trust_tls=False)
+        review(b, home)
+
+
+if __name__ == "__main__":
+    for kind in sys.argv[1:] or browser.BROWSERS:
+        run(kind)

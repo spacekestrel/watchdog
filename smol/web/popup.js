@@ -21,7 +21,7 @@ const messages = {
   no_passing_alternative: 'None of the other servers worked. Check Watchdog and try again.',
   blocked_country: 'That country is blocked in Watchdog.',
   switch_failed: 'Switch failed. Check Watchdog for the current route.',
-  active: 'Turn Browser proxy off before changing modes.',
+  active: 'Pause Smol before changing modes.',
   in_use: 'Select another proxy or turn off routing before removing this one.',
   duplicate: 'This proxy appears twice or is already saved. Remove that line and retry.',
   credentials: 'Remove the username and password. HTTP and HTTPS can ask you to sign in later.',
@@ -129,6 +129,14 @@ const flag = (cc) =>
     : `<span class="flag globe">${ico('globe')}</span>`;
 const line = (name, sub = '') =>
   `<span class="label"><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
+// Only the host may truncate. Keep the port readable at every width.
+function endpoint(p) {
+  return `<span class="endpoint" title="${esc(address(p))}"><span>${esc(p.host)}</span><span>:${esc(p.port)}</span></span>`;
+}
+function proxyLine(p, sub) {
+  const title = hasLabel(p) ? esc(p.name) : endpoint(p);
+  return `<span class="label proxyLabel"><strong>${title}</strong>${hasLabel(p) ? '<small>' + endpoint(p) + '</small>' : ''}<small>${esc(sub)}</small></span>`;
+}
 const row = (a, i, title, hint, tail = '', id = '', cls = '') =>
   `<button type="button" class="cell ${cls}" ${attr(a, id)}>${i ? `<span class="tile">${ico(i, 19)}</span>` : ''}${line(title, hint)}${tail}${ico('right', 16)}</button>`;
 const toggle = (a, enabled, title, hint) =>
@@ -238,12 +246,16 @@ function header() {
     library: 'Proxies',
     groupSource: 'New group',
     editor: edit?.id ? 'Edit group' : 'New group',
-    desktopEditor: deskEdit?.id ? 'Edit group' : 'New group',
+    desktopEditor: !deskEdit?.id
+      ? 'New group'
+      : !live?.ok || sameGroup(deskEdit)
+        ? 'Group details'
+        : 'Edit group',
   }[view];
   if (local) {
     const right =
       view === 'library'
-        ? btn('groups', 'Groups', 'group', 'small') + btn('add', 'Add', 'plus', 'primary small')
+        ? btn('groups', 'New group', 'group', 'small') + btn('add', 'Add', 'plus', 'primary small')
         : groupMenu();
     render($('head'), ib('back', 'Back', 'left') + '<h1>' + local + '</h1>' + right);
     return;
@@ -290,6 +302,7 @@ function draw(keep = false) {
       transferPage,
     }[view](),
   );
+  if (view === 'add') restoreImport();
   drawGroupBar();
   here.scrollTop = keep ? pos : 0;
   bindHopHover(document.querySelector('#popup .mainAction'));
@@ -323,6 +336,8 @@ function go(next, options = {}) {
     selection = restore.selection;
     destination = restore.destination;
   }
+  if (view === 'pick' && next !== 'add') recentImports = [];
+  if (view === 'pick' && options.back) destination = null;
   view = next;
   if (next === 'home' || options.root) {
     destination = null;
@@ -375,9 +390,11 @@ function rules() {
     ${overrides.length ? section(firefox ? 'Temporary tabs' : 'Temporary sites') + '<div class="panel">' + overrides.map((t) => policy(t.title, t.override, 'tab-rule', t.id)).join('') + '</div>' : ''}
     ${section('Saved sites')}<div class="panel">${entries.length ? entries.map(([host, id]) => policy(host, id, 'site-rule', host)).join('') : note('No site rules yet.')}</div>
     ${section('All other sites')}<div class="panel">${policy('Browser default', s.defaultId, 'default-rule', '')}</div>
-    ${section('Test a rule')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Test a site without tab overrides"><div id="testSummary" role="status"></div>`;
+    ${section('Check a saved rule')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Check saved rules for a site"><div id="testSummary" role="status"></div>${note('Preview only. This skips temporary choices and never contacts the website.')}`;
 }
 function chooseFor(type, host = '', whichTab = tab().id) {
+  showEveryServer = false;
+  recentImports = [];
   destination = type ? { type, host, whichTab } : null;
   go('pick');
 }
@@ -449,8 +466,6 @@ function start() {
     if (e.target.id === 'deskName' || e.target.id === 'groupName') updateGroupBar();
     if (e.target.id === 'query') {
       const q = e.target.value.trim();
-      if (view === 'pc' && $('pcRows'))
-        render($('pcRows'), pcRows(q) || note('No matching app servers.'));
       if (view === 'pick') render($('options'), choices(q));
       if (view === 'library') updateLibrary();
       if (view === 'desktopEditor') filterDesktop(q);
@@ -460,8 +475,15 @@ function start() {
         const h = domain(e.target.value),
           rule = Routes.siteRule(s, h),
           a = info(rule.id);
+        const description = a.id === 'direct' ? 'connect directly' : 'use ' + a.name;
+        const reason =
+          rule.scope === 'all'
+            ? ' (browser default)'
+            : rule.host !== h
+              ? ' (rule for ' + rule.host + ')'
+              : '';
         $('testSummary').textContent =
-          (rule.host || 'Default') + ' → ' + a.name + ' · ' + Routes.routeTitle(s, { host: h });
+          h + ' would ' + description + reason + (s.enabled ? '.' : ' when Smol resumes.');
       } catch {
         $('testSummary').textContent = e.target.value ? 'Enter a valid website.' : '';
       }
@@ -548,8 +570,10 @@ async function request(m) {
   return data;
 }
 function setData(data) {
-  ({ config, live, signedIn, level } = data);
-  s = Routes.model(data, active);
+  ({ config, signedIn, level } = data);
+  // A standalone operation omits the app snapshot. An explicit error replaces it.
+  if (data.live !== undefined) live = data.live;
+  s = Routes.model({ ...data, live }, active);
 }
 let sequence = 0;
 async function send(m, minimumMs = 0) {
@@ -595,7 +619,7 @@ function powerSwitch() {
     return chooseFor('all');
   if (s.defaultId === 'app' && !live?.ok) return actions.pc();
   modal(
-    'Turn browser proxy on?',
+    'Enable Smol across the browser?',
     note(
       'New requests follow your saved rules. Default route · ' +
         info(s.defaultId).name +
@@ -610,7 +634,7 @@ function powerSwitch() {
 async function boot() {
   const [a] = await api.tabs.query({ active: true, currentWindow: true });
   if (a) active = { id: a.id, host: Core.site(a.url) };
-  await send({ cmd: 'read' });
+  await send({ cmd: 'appStatus' });
   const fresh =
     !s.enabled && !s.servers.length && !s.rules.size && !s.tabs.length && !live?.ok && !config.port;
   go(location.hash === '#import' ? 'add' : fresh ? 'first' : 'home', { root: true });
@@ -659,7 +683,7 @@ async function poll() {
   if (screen !== 'home' && !live?.ok) return;
   polling = true;
   try {
-    const data = await request({ cmd: 'read' });
+    const data = await request({ cmd: live?.ok ? 'appStatus' : 'read' });
     if (before !== sequence || view !== screen || $('dialog').open || undoAction || pending) return;
     if (screen !== 'home') {
       const signature = (x) =>
@@ -683,6 +707,8 @@ async function poll() {
       return;
     }
     const old = route(),
+      oldAuto = s.pcAuto,
+      oldGroup = s.activeGroup?.id,
       prev = live?.state;
     setData(data);
     const r = route();
@@ -691,6 +717,10 @@ async function poll() {
       r.status !== old.status ||
       old.server?.id !== r.server?.id ||
       prev !== live?.state ||
+      oldAuto !== s.pcAuto ||
+      oldGroup !== s.activeGroup?.id ||
+      old.policy.host !== r.policy.host ||
+      old.name !== r.name ||
       old.policy.scope !== r.policy.scope ||
       old.list.length !== r.list.length ||
       old.server?.name !== r.server?.name

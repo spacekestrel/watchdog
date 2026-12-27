@@ -23,10 +23,10 @@ function desktopGroupRow(g) {
   const label = line(g.name, subtitle);
   const title = g.external
     ? `<div class="cell">${label}</div>`
-    : `<button type="button" class="cell" ${attr('edit-desktop', g.id)} aria-label="Edit ${esc(g.name)}">${label}<span class="pencil">${ico('edit', 15)}</span></button>`;
+    : `<button type="button" class="cell" ${attr('edit-desktop', g.id)} aria-label="${active || !live?.ok ? 'View' : 'Edit'} ${esc(g.name)}">${label}</button>`;
   return `<div class="ruleBox deskGroupRow">${title}
-    ${active ? tag(s.pcAuto ? 'Active' : 'Paused', s.pcAuto ? 'green' : '') : ''}
-    <button class="groupSwitch" type="button" role="switch" aria-label="Use ${esc(g.name)} for all linked apps" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
+    ${active ? tag(s.pcAuto ? 'Active' : 'Selected', s.pcAuto ? 'green' : '') : ''}
+    <button class="groupSwitch${active && !s.pcAuto ? ' suspended' : ''}" type="button" role="switch" aria-label="Use ${esc(g.name)} for all linked apps" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
 }
 function desktopGroupHelp() {
   if (!live?.ok) return btn('pc', 'Reconnect Watchdog', 'desktop', 'link');
@@ -105,7 +105,7 @@ function desktopEditor() {
     return (
       form +
       (live.controls
-        ? btn('stop-desktop', 'Turn off group to edit', '', 'wide', deskEdit.id)
+        ? note('To edit this group, turn it off in Proxies.')
         : btn('unlock', 'Enable controls to edit', 'lock', 'wide'))
     );
   const available = desktopAvailable('');

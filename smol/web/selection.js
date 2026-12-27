@@ -23,15 +23,18 @@ function summary(r) {
   const grouped = r.id === 'app' && s.activeGroup;
   const count =
     r.id === 'app' && !grouped ? (s.pcAuto ? live?.standby : 0) : Math.max(0, r.list.length - 1);
-  const value = count
-    ? count + (grouped ? ' in group' : r.id === 'app' ? ' ready' : ' configured')
-    : r.id === 'app'
-      ? s.pcAuto
-        ? 'None ready'
-        : 'Off'
-      : r.id === 'direct'
-        ? 'Inactive'
-        : 'Set up';
+  const value =
+    grouped && !s.pcAuto
+      ? 'Auto-switch paused'
+      : count
+        ? count + (grouped ? ' in group' : r.id === 'app' ? ' ready' : ' configured')
+        : r.id === 'app'
+          ? s.pcAuto
+            ? 'None ready'
+            : 'Off'
+          : r.id === 'direct'
+            ? 'Inactive'
+            : 'Set up';
   const action = p
     ? 'Check'
     : r.status === 'paused'
@@ -55,95 +58,130 @@ function home() {
     r = route(),
     p = r.server,
     pc = r.id === 'app';
-  const state = {
-    on: 'Browser proxy on',
-    direct: 'No proxy for this site',
-    blocked: 'Check connection',
-    paused: 'Browser proxy off',
-    bypass: 'Direct connection',
+  const state = s.enabled ? 'Smol enabled' : 'Smol paused';
+  const scope =
+    r.policy.scope === 'site' ? 'Saved for ' + r.policy.host : scopeNames[r.policy.scope];
+  const source = pc ? 'Watchdog' : r.group || (p && hasLabel(p)) ? r.name : 'a browser proxy';
+  const noteText = {
+    paused: 'Paused on all websites',
+    direct: t.host ? 'This site connects directly' : 'Sites connect directly',
+    blocked:
+      level !== 'controlled_by_this_extension'
+        ? 'Proxy settings unavailable'
+        : 'Check the Watchdog app',
+    on: t.host
+      ? 'This site uses ' + source
+      : pc
+        ? 'Following Watchdog'
+        : r.group
+          ? 'Group · ' + r.name
+          : 'Using ' + source,
   }[r.status];
-  const scope = {
-    tab: firefox ? 'This tab only' : 'Temporary · ' + t.host,
-    site: 'Always on ' + r.policy.host,
-    all: s.rules.size ? (t.host ? t.host + ' · ' : '') + 'Browser default' : 'All websites',
-  }[r.policy.scope];
-  const noteText =
-    {
-      paused: 'Paused on all websites',
-      direct: t.host || 'Browser default',
-      blocked:
-        level !== 'controlled_by_this_extension'
-          ? 'Proxy settings unavailable'
-          : 'Check the Watchdog app',
-      bypass: t.host + ' sees your regular IP',
-    }[r.status] || scope;
-  const title = p
-    ? r.group
-      ? r.name + ' · ' + p.name
-      : p.cc !== 'XX'
-        ? Routes.regions[p.cc] + ' · ' + p.name
-        : p.name
-    : {
-        blocked: r.name,
-        paused: pc && r.first ? Routes.regions[r.first.cc] + ' · ' + r.first.name : r.name,
-        direct: 'No proxy',
-        bypass: 'No proxy',
-      }[r.status];
+  const server = p || r.first;
+  const title =
+    r.status === 'direct'
+      ? 'No proxy'
+      : r.status === 'blocked'
+        ? 'Check connection'
+        : server
+          ? (pc ? Routes.regions[server.cc] + ' · ' : '') + proxyName(server)
+          : r.name;
   const details = {
     paused: 'Resume with the switch above',
     blocked: 'Open Exit IP for details',
-    direct: 'Using your regular connection',
-    bypass: 'All servers offline · Using your regular connection',
+    direct:
+      r.policy.scope === 'all'
+        ? s.rules.size
+          ? 'Saved website rules still apply'
+          : 'Hop to choose a proxy'
+        : 'Other websites keep their own rules',
   }[r.status];
+  const showAddress = server?.host && (!hasLabel(server) || (p && !r.group));
   return `<section class="hero ${r.status}" aria-label="Browser proxy">
-      <button id="power" class="cap" role="switch" aria-label="Browser proxy" aria-checked="${s.enabled}" title="${s.enabled ? 'Pause Smol everywhere' : 'Resume Smol'}" ${attr('power')}>
-        <span class="label"><strong class="status">${esc(state)}</strong><small title="${esc(noteText)}">${esc(noteText)}</small></span><span class="lever"></span>
+      <button id="power" class="cap" role="switch" aria-label="Enable Smol across the browser" aria-checked="${s.enabled}" title="${s.enabled ? 'Pause Smol everywhere' : 'Resume Smol'}" ${attr('power')}>
+        <span class="label"><strong class="status">${esc(state)}</strong></span><span class="lever"></span>
       </button>
+      <div class="routeContext"><span title="${esc(noteText)}">${esc(noteText)}</span>${s.enabled ? `<small title="${esc(scope)}">${esc(scope)}</small>` : ''}</div>
       ${sky(p ? 'work' : ['blocked', 'bypass'].includes(r.status) ? 'lost' : 'stopped')}
       <div class="row single routeName">
         ${p ? flag(p.cc) : ico(r.status === 'paused' ? 'pause' : r.status === 'blocked' ? 'lock' : 'skip', 20)}
-        <strong title="${esc(title + (p ? ' · ' + p.protocol : ''))}">${esc(title)}</strong>
+        <strong title="${esc(title + (p ? ' · ' + p.protocol : ''))}">${showAddress && r.status !== 'blocked' ? endpoint(server) : esc(title)}</strong>
         ${hopButton()}
       </div>
       <div class="foot">${p ? `<span class="source">${pc ? 'All apps' : 'Browser'}</span><span id="flow">${pc ? traffic() : esc(p.protocol + (p.metered ? ' · Metered' : ''))}</span><span class="latency">${pc ? 'Delay ' + ms(p.ms) : p.ms ? 'Last test · ' + ms(p.ms) : latency(p)}</span>` : esc(details)}</div>
       ${summary(r)}
     </section>`;
 }
+function groupBackups() {
+  const name = allDesktopGroups().find(sameGroup).name;
+  const members = Routes.desktopMembers(s, s.activeGroup);
+  const current = s.pc.find((p) => p.selected);
+  let index = 0;
+  const rows = members
+    .filter((p) => !p.selected)
+    .map(
+      (p) =>
+        `<div class="cell deskRow">${desktopLabel(p)}${deskEligible(p) ? desktopDelay(p.delay) + tag('Backup ' + ++index) : tag('Unavailable', 'rose')}</div>`,
+    )
+    .join('');
+  return (
+    section(name + (s.pcAuto ? '' : ' selected · Auto-switch paused')) +
+    '<div class="panel">' +
+    (current
+      ? `<div class="cell deskRow">${desktopLabel(current)}${desktopDelay(current.ms)}${tag('In use', 'green')}</div>`
+      : note('No server in use.')) +
+    rows +
+    '</div>' +
+    note(
+      s.pcAuto
+        ? 'Watchdog tries these backups for all linked apps. Recently failed servers wait until later.'
+        : 'Watchdog will stay on the current server until you resume automatic switching.',
+    ) +
+    (!s.pcAuto
+      ? live.controls
+        ? btn('pc-auto', 'Resume auto-switch', 'refresh', 'wide primary')
+        : btn('unlock', 'Enable controls to resume', 'lock', 'wide')
+      : '')
+  );
+}
+function browserBackups(r) {
+  if (r.group) return btn('edit', 'Edit group', 'edit', 'wide', r.id);
+  const groups = s.groups.map((g) => libraryRow(g, true)).join('');
+  return (
+    (config.fallback ? btn('no-fallback', 'Turn off list backups', 'pause', 'wide') : '') +
+    (groups ? section('Browser groups') + '<div class="panel">' + groups + '</div>' : '') +
+    (canGroupBrowser()
+      ? btn('make-group', 'Create group', 'plus', groups ? 'wide' : 'primary wide')
+      : note('A group needs at least two unmetered browser proxies.') +
+        btn('add', 'Add proxies', 'plus', 'wide primary'))
+  );
+}
 function backups() {
   const r = route();
-  const heading = headingHelp('Automatic backups', 'backups');
-
   const pc = r.id === 'app';
-  if (pc && s.activeGroup)
-    return (
-      heading +
-      note(s.pcAuto ? 'Watchdog can only switch inside this group.' : 'Group backups are paused.') +
-      '<div class="panel">' +
-      desktopGroupRow(allDesktopGroups().find(sameGroup)) +
-      '</div>' +
-      btn('pc', 'Watchdog app settings', 'desktop', 'wide')
-    );
+  const heading = headingHelp('Automatic backups', pc ? 'auto' : 'backups');
+  if (pc && s.activeGroup) return heading + groupBackups();
   const content = r.list
     .map(
       (p, i) =>
-        `<div class="cell">${flag(p.cc)}${line(p.name, p.protocol + ' · ' + (pc ? ms(p.ms) : latency(p)))}${tag(i ? (pc ? 'Standby' : i === 1 ? 'Next up' : 'Backup') : 'Primary', i ? '' : 'green')}</div>`,
+        `<div class="cell">${pc ? desktopLabel(p) + desktopDelay(p.ms) : flag(p.cc) + proxyLine(p, p.protocol + ' · ' + latency(p))}${tag(i ? (pc ? 'Standby' : 'Backup ' + i) : pc ? 'In use' : 'Primary', i ? '' : 'green')}</div>`,
     )
     .join('');
   return (
     heading +
     note(
       pc
-        ? 'Watchdog manages backups for all linked apps.'
+        ? s.pcAuto
+          ? 'Watchdog manages backups for all linked apps.'
+          : 'Auto-switch is paused in the Watchdog app.'
         : r.list.length > 1
           ? 'The browser tries the next proxy on connection failure. A website error or rejected login may not trigger a retry.'
-          : 'Choose a group of at least two unmetered proxies for automatic backups.',
+          : s.groups.length
+            ? 'Choose a browser group to use its backups.'
+            : 'Group proxies together so the browser can try the next one if a connection fails.',
     ) +
-    (content ? section(r.name) + '<div class="panel">' + content + '</div>' : '') +
-    (pc
-      ? btn('pc', 'Watchdog app settings', 'desktop', 'wide')
-      : r.group
-        ? btn('edit', 'Edit group', 'edit', 'wide', r.id)
-        : `<div class="panel">${config.fallback ? row('no-fallback', 'pause', 'Turn off list backups', 'Use just the selected proxy') : ''}${row('change', 'switch', 'Choose a group', 'Use your existing backups')}${row('make-group', 'plus', 'New smart group', 'Pick the proxies to try together')}</div>`) +
+    (content ? (r.group ? section(r.name) : '') + '<div class="panel">' + content + '</div>' : '') +
+    (pc ? btn('pc', 'Watchdog app settings', 'desktop', 'wide') : browserBackups(r)) +
     `<div class="panel">${row('privacy', 'lock', 'If all proxies fail', s.protected ? 'No direct fallback' : 'Sites may see your regular IP')}</div>`
   );
 }
@@ -152,13 +190,17 @@ function targetTab() {
     (destination?.type === 'tab' && s.tabs.find((t) => t.id === destination.whichTab)) || tab()
   );
 }
-function pick() {
-  const target =
+function pickerTarget() {
+  return (
     destination &&
-    { tab: targetTab().title, site: destination.host, all: 'All other websites' }[destination.type];
+    { tab: targetTab().title, site: destination.host, all: 'All other websites' }[destination.type]
+  );
+}
+function pick() {
+  const target = pickerTarget();
   return `<div class="between">${headingHelp('Choose a proxy', 'pick')}${btn('add', 'Add', 'plus', 'link')}</div>
     ${target ? note('For ' + target) : ''}
-    ${search('Search by country, city or name')}
+    ${search('Search country, name, port or ID')}
     <div id="options">${choices('')}</div>`;
 }
 function choices(q) {
@@ -172,7 +214,9 @@ function choices(q) {
       a.name,
       a.cc,
       Routes.regions[a.cc],
-      ...a.list.map((p) => [p.host, p.name, p.protocol].join(' ')),
+      ...a.list.map((p) =>
+        [p.host, p.port, p.name, p.protocol, p.cc, Routes.regions[p.cc]].join(' '),
+      ),
     ]
       .join(' ')
       .toLowerCase()
@@ -186,14 +230,25 @@ function choices(q) {
       ? 'Use the server on this computer'
       : a.group
         ? a.first
-          ? p.name + ' · ' + (bk ? bk + ' backup' + (bk === 1 ? '' : 's') : 'No backups ready')
+          ? proxyName(p) +
+            ' · ' +
+            (bk ? bk + ' backup' + (bk === 1 ? '' : 's') : 'No backups ready')
           : 'No servers online'
-        : [Routes.regions[a.cc], p.protocol, p.metered ? 'Metered' : '']
+        : [a.cc === 'XX' ? '' : Routes.regions[a.cc], p.protocol, p.metered ? 'Metered' : '']
             .filter(Boolean)
             .join(' · ');
-    return `<button type="button" class="cell choice ${active ? 'selected' : ''}" ${attr('choose', a.id)} aria-current="${active}" title="${esc(a.name)}">
-      ${pc ? ico('desktop', 24) : flag(a.cc)}${line(a.name, desc)}
-      ${a.first ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : tag('Setup')}
+    const added = recentImports.includes(a.id);
+    const label = added
+      ? line(
+          'Use ' + a.name + ' for ' + pickerTarget(),
+          (hasLabel(p) ? address(p) + ' · ' : '') + p.protocol,
+        )
+      : pc || a.group
+        ? line(a.name, desc)
+        : proxyLine(p, desc);
+    return `<button type="button" class="cell choice ${added ? 'newChoice' : ''} ${active ? 'selected' : ''}" ${attr('choose', a.id)} aria-current="${active}" title="${esc(a.name)}">
+      ${pc ? ico('desktop', 24) : flag(a.cc)}${label}
+      ${!a.first ? tag('Setup') : a.first.ms ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}
       ${active ? ico('check') : ico('right', 16)}</button>`;
   };
   const block = (title, items) =>
@@ -203,13 +258,38 @@ function choices(q) {
   const groups = s.groups.map((g) => info(g.id)).filter(matches),
     servers = s.servers.map((p) => info(p.id)).filter(matches);
   const app = info('app');
+  const added = block(
+    'Just added',
+    servers.filter((a) => recentImports.includes(a.id)),
+  );
   const normal =
-    block('Groups with automatic backups', groups) + block('Individual proxies', servers);
-  const pc = matches(app)
-    ? app.first
-      ? choice(app)
-      : row('pc', 'desktop', 'Watchdog app', 'Link this computer')
+    block('Browser groups', groups) +
+    block(
+      'Browser proxies',
+      servers.filter((a) => !recentImports.includes(a.id)),
+    );
+  // A rule can follow the app, but it can never switch the shared server.
+  const linked = !destination && live?.ok ? matchingServers(q) : [];
+  const sharedList = linked.length
+    ? section(
+        'All linked apps',
+        live.controls
+          ? btn('pc-fast', 'Find fastest', 'bolt', 'link')
+          : btn('unlock', 'Enable controls', 'lock', 'link'),
+        'appServers',
+      ) + serverList(linked, q)
     : '';
+  const pc =
+    !q || 'watchdog app'.includes(q.toLowerCase())
+      ? app.first
+        ? choice(app)
+        : row(
+            'pc',
+            'desktop',
+            'Watchdog app',
+            live?.ok ? 'Connect a server in Watchdog' : 'Link this computer',
+          )
+      : '';
   const direct =
     !q || 'no proxy direct'.includes(q.toLowerCase())
       ? row('choose', 'skip', 'No proxy', 'Use your regular connection', '', 'direct')
@@ -229,6 +309,8 @@ function choices(q) {
       : '';
   return (
     (rule.scope === 'tab' ? clear : '') +
+      added +
+      sharedList +
       normal +
       (pc || direct
         ? section('Other options') + '<div class="panel">' + pc + direct + '</div>'
@@ -250,7 +332,14 @@ function applyTo() {
     a.id === 'direct'
       ? 'Sites will see your regular IP.'
       : p
-        ? [p.name, p.protocol, ms(p.ms)].join(' · ')
+        ? [
+            p.host ? (hasLabel(p) ? address(p) : '') : Routes.regions[p.cc] + ' · ' + p.name,
+            a.group ? proxyName(p) : '',
+            p.protocol,
+            ms(p.ms),
+          ]
+            .filter(Boolean)
+            .join(' · ')
         : 'Offline';
   const keep = policy.scope !== 'all' && policy.id !== selection;
   const help = keep
