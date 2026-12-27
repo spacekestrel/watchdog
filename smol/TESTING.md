@@ -35,7 +35,7 @@ The test helper suite requires `/usr/bin/curl`. It checks install and removal al
 
 ## Browser integration
 
-Both browsers exercise the one-screen group editor, filtered additions, manual priority, saving without switching, editing with an older bridge, the disabled switch and update guide in Proxies, confirming and cancelling shared changes, the active group lock, stopping and deleting. The tests check that the Save bar appears only for edits, that Discard restores the original group and that removing a group via **•••** preserves its proxies. Browser-only groups and saved site routes run separately.
+Both browsers exercise the one-screen group editor, filtered additions, manual priority, saving without switching, editing with an older bridge, the disabled switch and update guide in Proxies, confirming and cancelling shared changes, the active group lock, stopping and deleting. The tests check that the Save bar appears only for edits, that Cancel restores the original group and that removing a group via **•••** preserves its proxies. Browser-only groups and saved site routes run separately.
 
 Install the matching browser drivers, Xvfb, xauth, D-Bus, the GUI dependencies and NSS `certutil` in the test environment. Set `CHROME`, `CHROMEDRIVER`, `FIREFOX`, `GECKODRIVER` and `WD_XRAY` to absolute paths. Use Chrome for Testing for unpacked loading and the Firefox executable directly. Run in a disposable graphical session.
 
@@ -56,7 +56,7 @@ export WD_TEST="$(mktemp -d)"
 )
 ```
 
-Run the integration tests sequentially because the temporary Watchdog monitors share default ports. The separate `ui_review.py` test uses a status-only fixture with 31 fictional servers. It checks Hop search and shared confirmation, long hosts and distinct ports at narrow widths, draft restoration and clearing, adding a proxy inside a website rule, linked app detection, group details, active and paused backups, group creation and assignments, direct routing, app settings, rule previews and redacted activity.
+Run the integration tests sequentially because the temporary Watchdog monitors share default ports. The separate `ui_review.py` test uses a status-only fixture with 31 fictional servers. It checks one-click pause and resume, restoring browser settings, the separate Watchdog and browser choices in Hop, live data estimates, shared confirmation, long hosts and distinct ports at narrow widths, draft restoration and clearing, adding a proxy inside a website rule, linked app detection, group details, active and paused backups, group creation and assignments, direct routing, undo after removing a rule, app settings, rule previews and redacted activity.
 
 Use a dedicated D-Bus session when testing GUI launch. Omit `WD_TEST_GUI` to skip launching the fixture GUI. Driver logs and screenshots go in `WD_TEST`. Each browser gets its own fresh profile and trusts the temporary HTTPS fixture only inside the temporary test home.
 

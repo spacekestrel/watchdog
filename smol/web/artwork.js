@@ -128,7 +128,7 @@ function makeFlight(art) {
 }
 art.flight = makeFlight(art);
 const hopButton = () =>
-  `<button type="button" class="mainAction" aria-label="Hop" title="Choose a proxy" ${attr('change')}><canvas width="352" height="164" aria-hidden="true"></canvas></button>`;
+  `<button type="button" class="mainAction" aria-label="Hop" title="Switch servers or choose how to connect" ${attr('change')}><canvas width="352" height="164" aria-hidden="true"></canvas></button>`;
 const phase = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 function softStep(x, a, b) {
   const u = phase(x, a, b);

@@ -722,7 +722,7 @@ def companion(b, home):
         == "confirm"
     )
     b.wait("document.querySelector('#power')")
-    assert "Smol paused" in b.js("return document.body.innerText")
+    assert "Smol is paused" in b.js("return document.body.innerText")
     b.shot("off")
     click = b.click
     click("settings")
@@ -733,7 +733,7 @@ def companion(b, home):
     b.shot("app-settings")
     b.js("document.querySelector('#screen').focus()")
     b.key("\ue004")  # Tab into the first help button.
-    b.check_hint("pc", "Follow app")
+    b.check_hint("pc", "Follow Watchdog")
     b.key("\ue00c")  # Escape dismisses help without navigating.
     assert b.js(
         "return document.querySelector('#tooltip').hidden && document.activeElement.dataset.id==='pc'"
@@ -741,14 +741,14 @@ def companion(b, home):
     b.js(
         "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))"
     )
-    b.check_hint("pc", "Follow app")
+    b.check_hint("pc", "Follow Watchdog")
     b.key("\ue004")
     assert b.js("return document.querySelector('#tooltip').hidden")
     check_refresh(b)
     click("home")
     b.call(dict(cmd="rule", how="only", host="test.wd.invalid"))
     click("power")
-    click("confirm")
+    assert b.js("return !document.querySelector('#dialog').open")
     on = b.call(dict(cmd="read"))
     time.sleep(0.45)
     b.shot("companion")
@@ -829,12 +829,11 @@ def companion(b, home):
     click("pc-fast")
     assert b.js("return document.querySelector('#country').options[0].text") == "Any country"
     b.shot("hop")
-    click("confirm")
     assert "192 MiB" in b.js("return document.querySelector('#dialog').textContent")
     click("close")
     click("pc-fast")
-    b.js("document.querySelector('#strategy').value='first'")
-    click("confirm")
+    b.js("const s=document.querySelector('#strategy');s.value='first';s.dispatchEvent(new Event('change'))")
+    assert "first working" in b.js("return document.querySelector('#estimate').textContent")
     assert "every app" in b.js("return document.querySelector('#dialog').textContent")
     b.shot("confirm")
     click("confirm", timeout=40)
@@ -976,9 +975,8 @@ def popup_features(b):
     click("back")
     click("inspect")
     b.shot("inspect")
-    click("recheck")
-    assert "Cloudflare" in b.js("return document.querySelector('#dialog').textContent")
-    click("close")
+    assert "Cloudflare" in b.js("return document.querySelector('#screen').textContent")
+    assert b.js("return !!document.querySelector('[data-action=recheck]')")
     click("back")
     click("settings")
     click("keys")
@@ -1007,7 +1005,7 @@ def popup_features(b):
     click("activity")
     click("log")
     text = b.js("return document.querySelector('#logText').value")
-    assert "Route changed" in text and "wd.invalid" not in text and "127.0.0.1" not in text
+    assert "Connection changed" in text and "wd.invalid" not in text and "127.0.0.1" not in text
     click("close")
     click("clear-log")
     assert not b.call(dict(cmd="read"))["events"]
@@ -1227,8 +1225,7 @@ def standalone(b, stack, ctx, home, env):
     )
     b.shot("preview")
     click("trial", 1)
-    b.shot("confirm-test")
-    click("confirm")
+    # A single proxy with no credentials starts its test directly.
     b.wait(
         "document.querySelector('#dialog').open && document.querySelector('#cmd')?.value.includes('--checks-only')"
     )
@@ -1274,7 +1271,9 @@ def standalone(b, stack, ctx, home, env):
     paste(f"127.0.0.1:{fixture.server_port}:sample:abc:123")
     assert not fixture.seen
     click("trial", 0)
-    click("confirm")
+    if b.kind == "chrome":
+        # Firefox deliberately omits plain HTTP credentials.
+        click("confirm")
     b.wait("document.querySelector('#screen').textContent.includes('Login needed')")
     expected_login = "Basic " + base64.b64encode(b"sample:abc:123").decode()
     assert fixture.seen == [None if b.kind == "firefox" else expected_login]
@@ -1301,7 +1300,7 @@ def standalone(b, stack, ctx, home, env):
     assert b.js("return document.querySelectorAll('.shelf').length") == 1
     assert b.js("return document.querySelector('[data-action=fold]').dataset.id") == "servers"
     click("groups")
-    b.wait("document.querySelector('#notice').textContent.includes('two unmetered')")
+    b.wait("document.querySelector('#notice').textContent.includes('two proxies')")
     click("add")
     b.wait("document.querySelector('#raw')")
     paste(
@@ -1349,7 +1348,7 @@ def standalone(b, stack, ctx, home, env):
     b.shot("rules")
     click("home")
     click("power")
-    click("confirm")
+    assert b.js("return !document.querySelector('#dialog').open")
     time.sleep(0.35)
     b.shot("standalone")
     click("change")

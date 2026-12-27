@@ -98,7 +98,7 @@ const Routes = (() => {
       (id === 'app'
         ? 'Watchdog app'
         : id === 'direct'
-          ? 'No proxy'
+          ? 'Direct connection'
           : list[0]
             ? proxyName(list[0])
             : 'Unavailable');

@@ -7,10 +7,11 @@ const Core = require('../web/core.js');
 
 // A WebDriver tab showing popup.html has no website hostname. Exercise the
 // same renderer with a normal active site and each browser's temporary scope.
-function popup(firefox) {
+function popup(firefox, inspect = () => {}) {
   const api = { runtime: { getBrowserInfo: firefox ? () => ({}) : undefined } };
   const ctx = vm.createContext({
     Core,
+    performance,
     browser: api,
     chrome: api,
     matchMedia: () => ({ matches: true }),
@@ -28,6 +29,7 @@ function popup(firefox) {
       level: 'controlled_by_this_extension',
       live: { error: 'no_bridge' },
     });
+    inspect(ctx);
     return ctx.home();
   };
 }
@@ -49,21 +51,60 @@ for (const firefox of [false, true]) {
       };
       const saved = home(config);
       assert.match(saved, />This site uses Paris</);
-      assert.match(saved, />Saved for example.org</);
-      assert.match(saved, />Smol enabled</);
+      assert.match(saved, />Rule for example.org</);
+      assert.match(saved, />Smol is on</);
       const temp = home(config, [{ id: 'direct', tabId: 5, host: 'shop.example.org' }]);
-      assert.match(temp, />This site connects directly</);
+      assert.match(temp, />This site skips the proxy</);
       assert.match(temp, firefox ? />This tab only</ : />Temporary site</);
       assert.match(temp, /aria-checked="true"/);
       const direct = home({ ...config, rules: [] });
-      assert.match(direct, />This site connects directly</);
-      assert.match(direct, />Browser default</);
+      assert.match(direct, />This site skips the proxy</);
+      assert.match(direct, />Default connection</);
       const paused = home({ ...config, enabled: false });
-      assert.match(paused, />Smol paused</);
+      assert.match(paused, />Smol is paused</);
       assert.doesNotMatch(paused, /This site uses/);
       const missing = home({ ...config, mode: 'companion', scope: 'all', rules: [] });
       assert.match(missing, />Check the Watchdog app</);
-      assert.doesNotMatch(missing, /This site connects directly/);
+      assert.doesNotMatch(missing, /This site skips the proxy/);
+    },
+  );
+
+  test(
+    (firefox ? 'Firefox' : 'Chrome') +
+      ' explains the real scope and clears the displayed parent rule',
+    async () => {
+      let ctx;
+      const home = popup(firefox, (context) => {
+        ctx = context;
+      });
+      const proxy = Core.parseLine('https://one.example.org:5124', 'https', 'Paris');
+      home({
+        ...Core.initial(),
+        mode: 'standalone',
+        selected: proxy.id,
+        enabled: true,
+        proxies: [proxy],
+        rules: [{ host: 'example.org', id: 'direct' }],
+      });
+      ctx.id = proxy.id;
+      const options = vm.runInContext('selection = id; applyTo()', ctx);
+      assert.match(options, firefox ? /Just this tab/ : /shop.example.org in every tab/);
+      assert.match(options, /Make it my default/);
+      const direct = vm.runInContext("selection = 'direct'; applyTo()", ctx);
+      assert.match(direct, /Sites may see your usual IP/);
+      assert.equal(direct.includes('data-id="tab"'), firefox);
+      // Test the request before the UI redraw. No confirmation should be required.
+      let request;
+      ctx.send = async (m) => {
+        request = m;
+      };
+      ctx.go = () => {};
+      ctx.toast = () => {};
+      await ctx.inheritChoice();
+      assert.equal(request.cmd, 'route');
+      assert.equal(request.scope, 'site');
+      assert.equal(request.host, 'example.org');
+      assert.equal(request.id, null);
     },
   );
 }

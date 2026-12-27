@@ -18,9 +18,9 @@ const importErrors = {
   conflicting_type: 'The address and type column disagree. Check your provider’s proxy type.',
   gateway: 'Use just one login per host and port. Remove the other entry first.',
   proxy_limit: 'You can keep up to 100 proxies in this browser.',
-  vless: 'For VLESS, import the link in the Watchdog app. Then choose Follow app in Smol.',
+  vless: 'For VLESS, import the link in the Watchdog app. Then choose Follow Watchdog in Smol.',
   socks_login:
-    'For SOCKS5 with a login, add the proxy in the Watchdog app. Then choose Follow app in Smol.',
+    'For SOCKS5 with a login, add the proxy in the Watchdog app. Then choose Follow Watchdog in Smol.',
 };
 async function allowLogin(session = true) {
   try {
@@ -71,18 +71,18 @@ function add() {
   )}
   ${
     mode === 'paste'
-      ? `<label>Paste your list or drop a file
-    <div class="mask"><textarea rows="3" spellcheck="false" id="raw" autocomplete="off" placeholder="Paste your provider’s text here. Smol detects common formats."></textarea>
+      ? `<label>Paste your proxy details or drop a file
+    <div class="mask"><textarea rows="3" spellcheck="false" id="raw" autocomplete="off" placeholder="Paste what your provider gave you. Smol recognizes common formats automatically."></textarea>
     <div id="masked" hidden>List hidden · Paste again to replace</div></div></label>`
       : mode === 'manual'
         ? `<div class="cols">${field('Host', 'host', 'proxy.example')}${field('Port', 'port', '8080', '', 'inputmode="numeric"')}</div>
     <div class="cols">${field('Username', 'user', 'Optional')}${field('Password', 'pass', 'Optional', '', 'type="password"')}</div>`
         : `<button class="drop" ${attr('file')}>${ico('upload', 22)}<span id="filename">Choose a TXT or CSV file</span></button><input id="upload" type="file" accept=".txt,.csv" hidden>`
   }
-  ${mode !== 'file' ? field('Label for a single proxy', 'alias', 'Optional', '', 'maxlength="64"') : ''}
+  ${mode !== 'file' ? field('Name for a single proxy', 'alias', 'Optional', '', 'maxlength="64"') : ''}
   ${note('Up to 100 proxies. Review before saving. Nothing connects until you test or use a proxy.')}
-  <div class="typeField"><div class="withHint"><label for="type">${mode === 'manual' ? 'Proxy type' : 'If the list leaves out the type, use'}</label>${hintButton('type')}</div><select id="type"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks5">SOCKS5</option></select></div>
-  <div class="panel"><div class="withHint explained"><label class="cell"><input id="meter" type="checkbox" ${draftMetered ? 'checked' : ''}>${line('Residential or pay per GB', 'Exclude from groups and bulk tests.')}</label>${hintButton('meter')}</div></div>
+  <div class="typeField"><div class="withHint"><label for="type">${mode === 'manual' ? 'Proxy type' : 'Default proxy type'}</label>${hintButton('type')}</div><select id="type"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks5">SOCKS5</option></select></div>
+  <div class="panel"><div class="withHint explained"><label class="cell"><input id="meter" type="checkbox" ${draftMetered ? 'checked' : ''}>${line('I pay for data usage', 'Skip groups and bulk tests to limit charges.')}</label>${hintButton('meter')}</div></div>
   <div id="addError" class="warning" hidden role="alert"></div>
   ${btn('review', 'Review proxies', 'arrow', 'wide primary')}`;
 }
@@ -102,7 +102,7 @@ function review() {
     )
     .join('')}</div>
   ${done ? note(good + ' of ' + draft.length + ' passed.') : ''}
-  ${good && good < draft.length ? toggle('filter', passedOnly, 'Save passed only', 'Leave failed servers out of this import.') : ''}
+  ${good && good < draft.length ? toggle('filter', passedOnly, 'Only save working proxies', 'Skip failed and untested proxies.') : ''}
   <div class="sticky split">${draftMetered || done ? '' : btn('trials', 'Test all', 'bolt')}
    ${btn('save-list', 'Save ' + countP(passedOnly ? good : draft.length), '', 'primary')}</div>`;
 }
@@ -141,12 +141,12 @@ function loginOptions() {
         )
       : '') +
     (withLogin.some((p) => Core.canSendLogin(p, firefox))
-      ? `<div class="panel">${toggle('auto-login', autoLogin, 'Sign in for this session', 'Requests site access for proxy prompts. Leave off to discard logins when saving.')}</div>`
+      ? `<div class="panel">${toggle('auto-login', autoLogin, 'Sign in until ' + browserName + ' closes', 'Allow site access for automatic sign-in. Leave off to discard logins when saving.')}</div>`
       : '') +
     note(
       draftMetered
-        ? 'Metered proxies stay out of automatic groups and bulk tests.'
-        : 'Tests are optional. Save now to use your list without testing.',
+        ? 'These proxies won’t join groups or bulk tests.'
+        : 'Optional tests contact Google through each proxy.',
     )
   );
 }
@@ -207,7 +207,7 @@ async function saveList() {
     return back();
   }
   go(fresh ? 'home' : 'library', { root: true });
-  toast(countP(list.length) + ' saved.' + (s.enabled ? '' : ' Turn on routing when ready.'));
+  toast(countP(list.length) + ' saved.' + (s.enabled ? '' : ' Turn on Smol when ready.'));
 }
 async function probe(message) {
   try {
@@ -222,57 +222,62 @@ function testItems(items, reviewing) {
   const login = items.some(
     (p) => Core.canSendLogin(p, firefox) && (reviewing ? p.auth : signedIn.includes(p.id)),
   );
+  const run = async () => {
+    if (login && firefox && reviewing && !(await allowLogin(false)))
+      throw Error('login_permission');
+    if (testing) return;
+    const startView = view;
+    testing = true;
+    stopTests = false;
+    let passed = 0,
+      n = 0;
+    try {
+      if (reviewing) draw(true);
+      for (const p of items) {
+        if (view !== startView || stopTests) break;
+        toast('Testing ' + (n + 1) + ' of ' + items.length + '…');
+        const result = await probe(
+          reviewing
+            ? { item: { ...p, auth: Core.canSendLogin(p, firefox) ? p.auth : null } }
+            : { id: p.id },
+        );
+        n++;
+        const ok = result.result === 'passed';
+        if (ok) passed++;
+        p.result =
+          {
+            passed: 'Passed',
+            timeout: 'Timeout',
+            login: 'Login needed',
+            certificate: 'TLS error',
+            unavailable: 'Unavailable',
+          }[result.result] || 'Failed';
+        if (ok) p.ms = result.ms;
+        if (reviewing && view === startView) draw(true);
+      }
+    } finally {
+      testing = false;
+      if (view === startView) {
+        if (!reviewing) await send({ cmd: 'read' });
+        draw(true);
+      }
+    }
+    if (view === startView)
+      toast(passed + ' of ' + n + ' passed.' + (n === 1 ? ' ' + items[0].result : ''));
+  };
+  // The inline hint covers a single test without credentials. Ask again
+  // only for bulk traffic, a possible charge, or sending credentials.
+  if (items.length === 1 && !login && !items[0].metered && !(reviewing && draftMetered))
+    return run();
   modal(
     'Test ' + countP(items.length) + '?',
     note(
-      'The optional local helper requests a small HTTPS response from Google through each proxy. Tests use data.' +
+      'Smol contacts Google through each proxy. Tests use data.' +
         (login ? ' Supplied logins go to those proxies. HTTP sends them unencrypted.' : '') +
-        (reviewing ? '' : ' Fastest-first groups will use the new results.'),
+        (reviewing ? '' : ' This can change which proxy a group tries first.'),
     ),
     'Test',
-    async () => {
-      if (login && firefox && reviewing && !(await allowLogin(false)))
-        throw Error('login_permission');
-      if (testing) return;
-      const startView = view;
-      testing = true;
-      stopTests = false;
-      let passed = 0,
-        n = 0;
-      try {
-        if (reviewing) draw(true);
-        for (const p of items) {
-          if (view !== startView || stopTests) break;
-          toast('Testing ' + (n + 1) + ' of ' + items.length + '…');
-          const result = await probe(
-            reviewing
-              ? { item: { ...p, auth: Core.canSendLogin(p, firefox) ? p.auth : null } }
-              : { id: p.id },
-          );
-          n++;
-          const ok = result.result === 'passed';
-          if (ok) passed++;
-          p.result =
-            {
-              passed: 'Passed',
-              timeout: 'Timeout',
-              login: 'Login needed',
-              certificate: 'TLS error',
-              unavailable: 'Unavailable',
-            }[result.result] || 'Failed';
-          if (ok) p.ms = result.ms;
-          if (reviewing && view === startView) draw(true);
-        }
-      } finally {
-        testing = false;
-        if (view === startView) {
-          if (!reviewing) await send({ cmd: 'read' });
-          draw(true);
-        }
-      }
-      if (view === startView)
-        toast(passed + ' of ' + n + ' passed.' + (n === 1 ? ' ' + items[0].result : ''));
-    },
+    run,
   );
 }
 Object.assign(actions, {

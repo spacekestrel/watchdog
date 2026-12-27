@@ -7,13 +7,13 @@ let edit,
   draftMetered = false,
   passedOnly = false;
 const countP = (n) => n + (n === 1 ? ' proxy' : ' proxies');
-const groupName = (a) => (a.group.auto ? 'Fastest first' : 'Your order');
+const groupName = (a) => (a.group.auto ? 'Lowest ping' : 'My order');
 const folded = new Set();
 let showEveryServer = false;
 function library() {
   const searchable = s.pc.length + s.servers.length + s.groups.length + s.desktopGroups.length > 0;
   return (
-    (searchable ? search('Search country, name, port or ID') : '') +
+    (searchable ? search('Search by country, name, address or ID') : '') +
     `<div id="items">${libraryList('')}</div>`
   );
 }
@@ -26,20 +26,17 @@ function newGroup() {
   if (browser) return editGroup('');
   toast(
     live?.ok
-      ? 'A group needs two unmetered servers from the same list. Blocked servers can’t join.'
-      : 'Use + Add to save at least two unmetered browser proxies first.',
+      ? 'Choose two servers from the same list. Blocked and pay-per-GB servers can’t join.'
+      : 'Add two proxies without a data charge to create a group.',
   );
 }
 function groupSource() {
   return (
-    '<h2>Which proxies should work together?</h2><div class="panel">' +
-    row(
-      'new-desktop',
-      'desktop',
-      'Watchdog servers',
-      'Shared backups for every app following Watchdog',
-    ) +
-    row('make-group', 'globe', 'Browser proxies', 'Backups for specific websites or this browser') +
+    '<h2>Where should these backups work?</h2>' +
+    note('If one server fails, the next one in the group takes over.') +
+    '<div class="panel">' +
+    row('new-desktop', 'desktop', 'All apps using Watchdog', 'Use servers from the Watchdog app.') +
+    row('make-group', 'globe', browserName + ' only', 'Use browser proxies for one site or many.') +
     '</div>'
   );
 }
@@ -47,7 +44,7 @@ function groupUsage(id) {
   const sites = [...s.rules.values()].filter((v) => v === id).length;
   const tabs = s.tabs.filter((t) => t.override === id).length;
   return [
-    s.defaultId === id && 'Browser default',
+    s.defaultId === id && 'Default connection',
     sites && 'Used on ' + sites + (sites === 1 ? ' site' : ' sites'),
     tabs && (firefox ? tabs + (tabs === 1 ? ' tab' : ' tabs') : tabs + ' temporary'),
   ]
@@ -60,8 +57,8 @@ function libraryRow(item, isGroup = false) {
   const usage = isGroup && groupUsage(a.id);
   const title = isGroup
     ? line(a.name, usage || countP(a.list.length) + ' · ' + groupName(a))
-    : proxyLine(p, p.protocol + (p.metered ? ' · Metered' : ''));
-  return `<div class="ruleBox"><button ${attr(isGroup ? 'edit' : 'details', a.id)} class="cell">${flag(a.cc)}${title}${!isGroup && p.ms ? `<span class="delay">${esc(ms(p.ms))}</span>` : ''}${ico('right', 16)}</button>${btn('use-picked', usage ? 'Use for…' : 'Use', '', 'small', a.id)}</div>`;
+    : proxyLine(p, p.protocol + (p.metered ? ' · Pay per GB' : ''));
+  return `<div class="ruleBox"><button ${attr(isGroup ? 'edit' : 'details', a.id)} class="cell">${flag(a.cc)}${title}${!isGroup && p.ms ? `<span class="delay">${esc(ms(p.ms))}</span>` : ''}${ico('right', 16)}</button>${btn('use-picked', 'Use for…', '', 'small', a.id)}</div>`;
 }
 function matchingServers(q) {
   return s.pc
@@ -105,15 +102,15 @@ function libraryList(query) {
   let html = '';
   if (linked && (!q || pc.length)) {
     const rows = serverList(pc, q);
-    const extra = `<div class="between shelfNote">${note(live?.controls ? 'Switches every app using Watchdog.' : live?.ok ? 'View only. Enable controls to switch.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
+    const extra = `<div class="between shelfNote">${note(live?.controls ? 'Switching affects every app using Watchdog.' : live?.ok ? 'View only. Allow control to switch servers.' : 'Watchdog is unavailable.')}${refreshButton()}</div>`;
     const controls = !live?.ok
       ? btn('pc', 'Check app connection', 'desktop', 'wide')
       : !live.controls
-        ? btn('unlock', 'Enable shared controls', 'lock', 'wide')
+        ? btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
         : '';
     html += display(
       'app',
-      'Watchdog app',
+      'Watchdog servers',
       pc.length,
       'desktop',
       controls +
@@ -124,8 +121,16 @@ function libraryList(query) {
   }
   if (browser.length) {
     const content = '<div class="panel">' + browser.map((p) => libraryRow(p)).join('') + '</div>';
-    const extra = `<div class="between shelfNote">${note('Use a separate proxy just for ' + (firefox ? 'Firefox.' : 'Chrome.'))}${s.servers.some((p) => !p.metered) ? btn('check-list', 'Test list', 'bolt', 'link') : ''}</div>`;
-    html += display('servers', 'Browser only', browser.length, 'globe', content, 'servers', extra);
+    const extra = `<div class="between shelfNote">${note('Choose which sites use each proxy.')}${s.servers.some((p) => !p.metered) ? btn('check-list', 'Test proxies', 'bolt', 'link') : ''}</div>`;
+    html += display(
+      'servers',
+      browserName + ' proxies',
+      browser.length,
+      'globe',
+      content,
+      'servers',
+      extra,
+    );
   }
   if (appGroups.length)
     html += display(
@@ -142,7 +147,7 @@ function libraryList(query) {
   if (groups.length)
     html += display(
       'groups',
-      'Browser groups',
+      browserName + ' groups',
       0,
       'group',
       '<div class="panel">' + groups.map((g) => libraryRow(g, true)).join('') + '</div>',
@@ -160,11 +165,11 @@ function libraryList(query) {
 function desktopRow(p) {
   const disabled = !live.controls || p.selected || p.metered || p.blocked;
   const tail = p.selected
-    ? '<span class="onNow">Active</span>'
+    ? '<span class="onNow">Current</span>'
     : p.blocked
       ? tag('Blocked', 'rose')
       : p.metered
-        ? tag('Metered')
+        ? tag('Pay per GB')
         : desktopDelay(p.ms);
   return `<button type="button" class="cell deskRow" aria-current="${!!p.selected}" title="${esc(p.protocol)}" ${attr('pc-server', p.id)} ${disabled ? 'disabled' : ''}>${desktopLabel(p)}${tail}</button>`;
 }
@@ -210,13 +215,14 @@ function details() {
   <div class="panel">
   ${fact('Address', address(p))}
   ${fact('Protocol', p.protocol + (p.login ? ' · Login required' : ''))}
-  ${fact('Exit IP', exitFor(p)?.ip || 'Not checked')}
+  ${fact('Proxy IP', exitFor(p)?.ip || 'Not checked')}
   ${fact('Country', Routes.regions[p.cc])}
   ${fact('Last check', latency(p))}
-  ${fact('Data plan', p.metered ? 'Pay per GB' : 'Unmetered')}
+  ${fact('Pay per GB', p.metered ? 'Yes' : 'No')}
   </div>
-  <div class="split">${btn('test-single', 'Test proxy', 'bolt')}${btn('use-picked', 'Use proxy', 'check', 'primary', p.id)}</div>
-  <div class="panel">${p.login && Core.canSendLogin(p, firefox) ? row('login', 'lock', signedIn.includes(p.id) ? 'Forget session login' : 'Sign in for this session', 'Your password is never saved to disk by Smol') : ''}${row('rename', 'edit', 'Edit label & country', 'Keep your library easy to scan')}</div>
+  ${note('Testing contacts Google through this proxy.')}
+  <div class="split">${btn('test-single', 'Test proxy', 'bolt')}${btn('use-picked', 'Use for…', 'check', 'primary', p.id)}</div>
+  <div class="panel">${p.login && Core.canSendLogin(p, firefox) ? row('login', 'lock', signedIn.includes(p.id) ? 'Forget login' : 'Sign in until ' + browserName + ' closes', 'Your password is never saved to disk by Smol') : ''}${row('rename', 'edit', 'Edit name & country', 'Only changes how this proxy appears.')}</div>
   ${btn('delete', 'Remove proxy', 'trash', 'link danger', p.id)}`;
 }
 // Both editors work on a copy. Nothing reaches the browser or Watchdog until Save.
@@ -242,7 +248,7 @@ function drawGroupBar() {
   render(
     bar,
     '<span role="status">Unsaved edits</span>' +
-      btn('discard-group', 'Discard', '', 'small') +
+      btn('discard-group', 'Cancel', '', 'small') +
       btn(desktop ? 'save-desktop' : 'save-group', 'Save', 'check', 'small primary'),
   );
   updateGroupBar();
@@ -264,11 +270,11 @@ function updateGroupBar() {
     !desktop && !name
       ? 'Enter a group name'
       : draft.members.length < 2
-        ? 'Pick at least 2'
+        ? 'Select at least 2 servers'
         : desktop && !validMembers(Routes.desktopMembers(s, draft))
-          ? 'Remove unavailable'
+          ? 'Remove unavailable servers'
           : '';
-  bar.querySelector('[role=status]').textContent = reason || 'Unsaved edits';
+  bar.querySelector('[role=status]').textContent = reason || 'Unsaved changes';
   save.disabled = bar.hidden || !!reason;
 }
 function discardGroup() {
@@ -284,22 +290,22 @@ function discardGroup() {
 }
 function editor() {
   return `${field('Group name · Required', 'groupName', 'e.g. Streaming', edit.name, 'maxlength="32" required')}
-   <div class="between orderLine"><div class="withHint"><h3>Backup order</h3>${hintButton('editor')}</div>${seg(
+   <div class="between orderLine"><div class="withHint"><h3>Order</h3>${hintButton('editor')}</div>${seg(
      'order',
      [
-       ['auto', 'Fastest first'],
+       ['auto', 'Lowest ping'],
        ['manual', 'My order'],
      ],
      edit.auto ? 'auto' : 'manual',
    )}</div>
-   ${note(edit.auto ? 'Last successful test times come first. Untested proxies follow, then failed ones.' : 'Smol tries these proxies from top to bottom.')}
+   ${note(edit.auto ? 'Try the quickest response first, then untested proxies. Failed proxies come last.' : 'Smol tries these proxies from top to bottom.')}
    <div id="members">${groupMembers()}</div>`;
 }
 function groupMembers() {
   const ordered = edit.members.map((id) => s.servers.find((p) => p.id === id));
   if (edit.auto) ordered.sort((a, b) => Core.rank(a) - Core.rank(b));
   const rest = s.servers.filter((p) => !edit.members.includes(p.id) && !p.metered);
-  return `${section('Members · ' + ordered.length)}<div class="panel">${
+  return `${section('In this group · ' + ordered.length)}<div class="panel">${
     ordered
       .map(
         (p, i) => `<div class="cell">
@@ -311,10 +317,10 @@ function groupMembers() {
       .join('') || note('Choose two or more proxies below.')
   }</div>
    ${rest.length ? section('Add to group') + '<div class="panel">' + rest.map((p) => `<button class="cell" ${attr('include', p.id)}>${flag(p.cc)}${proxyLine(p, p.protocol)}${ico('plus')}</button>`).join('') + '</div>' : ''}
-   ${s.servers.some((p) => p.metered) ? note('Metered proxies stay out of automatic groups.') : ''}`;
+   ${s.servers.some((p) => p.metered) ? note('Groups skip pay-per-GB proxies.') : ''}`;
 }
 function editGroup(id) {
-  if (!canGroupBrowser()) return toast('Add two unmetered proxies to create a group.');
+  if (!canGroupBrowser()) return toast('Add two proxies without a data charge to create a group.');
 
   edit = groupDraft(id ? info(id).group : null);
   go('editor');
@@ -390,7 +396,7 @@ Object.assign(actions, {
       note(
         view === 'editor'
           ? 'Your browser proxies will stay in Proxies.'
-          : 'Remove this item from Proxies.',
+          : 'You’ll need the proxy details to add it back.',
       ),
       view === 'editor' ? 'Delete' : 'Remove',
       async () => {
@@ -403,7 +409,7 @@ Object.assign(actions, {
     const p = info(picked).first;
     modal(
       'Edit proxy',
-      field('Label', 'label', 'Name', p.name, 'maxlength="64"') +
+      field('Name', 'label', 'Name', p.name, 'maxlength="64"') +
         `<label>Country<select id="region">${Object.entries(Routes.regions)
           .sort((a, b) => a[1].localeCompare(b[1]))
           .map(
@@ -433,13 +439,13 @@ Object.assign(actions, {
     };
     if (signedIn.includes(p.id))
       return modal(
-        'Forget session login?',
-        note('Your browser may still remember a successful login until restart.'),
+        'Forget login?',
+        note('Your browser may remember this login until you restart it.'),
         'Forget',
         () => apply(null),
       );
     modal(
-      'Sign in for this session',
+      'Sign in until ' + browserName + ' closes',
       note(p.id) +
         (p.scheme === 'http' ? note('HTTP sends the proxy login unencrypted.', 'warning') : '') +
         field('Username', 'user', '') +

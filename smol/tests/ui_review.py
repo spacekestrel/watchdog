@@ -90,6 +90,13 @@ def review(b, home):
             selector,
         ), selector
 
+    def power():
+        before = read()["config"]["enabled"]
+        click("power")
+        assert not count("dialog[open]")
+        assert read()["config"]["enabled"] is not before
+        assert b.js("return document.querySelector('#power').ariaChecked") == str(not before).lower()
+
     def rule(host):
         click("site-new")
         fill("#newSite", host)
@@ -98,17 +105,34 @@ def review(b, home):
 
     assert len(read()["live"]["servers"]) == 31
     original = b.settings()["value"]
-    click("power")
-    click("confirm")
+    power()
+    assert read()["config"]["enabled"]
+    b.shot("one-click-on")
+    power()
+    assert b.settings()["value"] == original
+    power()
     click("change")
+    assert "Follow Watchdog" in text() and "Connect directly" in text()
+    assert "Other options" not in text() and "No proxy" not in text()
+    assert "every app using Watchdog" in text() and "Test & switch" in text()
+    assert count('[data-action=choose][data-id=app].selected') == 1
+    assert not count('[data-action=choose][data-id=app] .delay')
+    assert b.js("const s=document.querySelector('#screen'); return s.scrollHeight <= s.clientHeight")
+    b.shot("hop")
     assert count("[data-action=pc-fast]") and count("#pcRows button") == 4
     click("all-servers")
     assert count("#pcRows button") == 31
     fill("#query", "Germany")
-    assert count("#pcRows button") == 4 and "All linked apps" in text()
+    assert count("#pcRows button") == 4 and "Watchdog servers" in text()
     b.shot("hop-germany")
     click("pc-fast")
     assert b.js("return document.querySelector('#country').value") == "DE"
+    b.shot("test-and-switch")
+    assert "192 MiB" in text("#estimate")
+    fill("#count", "5")
+    assert "320 MiB" in text("#estimate")
+    fill("#count", "9")
+    assert count("[data-action=confirm]:disabled")
     click("close")
     click("pc-server")
     assert "every app" in text("#dialog") and "Germany" in text("#dialog")
@@ -161,9 +185,10 @@ def review(b, home):
     click("close")
     snapshot(home)
     reopen()
-    click("power")
-    click("confirm")
+    power()
     assert b.settings()["value"] == original
+    assert not read()["config"]["enabled"]
+    b.shot("one-click-paused")
     print(
         "Hop, shared scope, group controls, backup order, pause and app settings passed", flush=True
     )
@@ -258,20 +283,26 @@ def review(b, home):
     assert text("#testSummary").count("Paris") == 1
     assert "when Smol resumes" in text("#testSummary")
     click("home")
-    click("power")
-    click("confirm")
+    power()
     click("inspect")
     assert text().count("proxy.example.org:8001") == 1
-    assert "Configured primary" in text() and "Not checked" in text()
+    assert "First-choice server" in text() and "Not checked" in text()
     b.shot("inspect")
+    # The fixture has no optional testing tool. Go straight to setup, with no confirmation.
+    click("recheck")
+    b.wait("document.querySelector('#dialog').open && document.querySelector('#cmd')?.value.includes('--checks-only')")
+    click("close")
     click("back")
     click("change")
     click("choose", "direct")
     click("apply", "all")
-    click("confirm")
-    assert "Smol enabled" in text("#power") and "directly" in text(".routeContext")
-    assert "Browser default" in text(".routeContext")
+    assert not count("dialog[open]") and count("[data-action=undo]")
+    assert "Smol is on" in text("#power") and "skip the proxy" in text(".routeContext")
+    assert "Default connection" in text(".routeContext")
     b.shot("direct")
+    click("change")
+    assert count('[data-action=choose][data-id=direct].selected') == 1
+    click("back")
     click("backups")
     assert "Create group" in text() and "Choose a group" not in text()
     click("make-group")
@@ -297,10 +328,15 @@ def review(b, home):
     fill("#tester", "example.org")
     assert text("#testSummary") == "example.org would use Paris."
     b.shot("rule-preview")
+    click("remove-site", "one.example.org")
+    assert not count("dialog[open]")
+    assert not any(rule["host"] == "one.example.org" for rule in read()["config"]["rules"])
+    click("undo")
+    assert any(rule["host"] == "one.example.org" for rule in read()["config"]["rules"])
     click("home")
     click("library")
     usage = text("[data-action=edit]")
-    assert "Browser default" in usage and "Used on 2 sites" in usage
+    assert "Default connection" in usage and "Used on 2 sites" in usage
     assert "Use for" in text() and not count("[data-action=edit] [role=switch]")
     fill("#query", "Private")
     b.shot("assigned")
@@ -308,12 +344,11 @@ def review(b, home):
     click("settings")
     click("activity")
     log = text("#screen")
-    assert "Website → Browser group" in log and "Browser default → Direct connection" in log
+    assert "Website → Browser group" in log and "Default connection → Direct connection" in log
     assert all(value not in log for value in ("example.org", "dummysecret", "Paris", "Private"))
     b.shot("activity")
     click("home")
-    click("power")
-    click("confirm")
+    power()
     assert b.settings()["value"] == original
     print(
         "Picker return, rule preview, direct route, browser groups, inspection and activity passed",

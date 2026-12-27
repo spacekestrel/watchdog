@@ -175,7 +175,7 @@ async function readyPort() {
 async function paint(s, live, level, temps = []) {
   let color = '#95839a',
     text = '',
-    title = 'Browser proxy off';
+    title = 'Smol is paused';
   if (s.enabled) {
     const shared = Core.defaultId(s) === 'app';
     if (level !== ours) {
@@ -193,7 +193,7 @@ async function paint(s, live, level, temps = []) {
     } else if (!shared) {
       color = '#57dda3';
       text = 'ON';
-      title = 'Browser proxy on';
+      title = 'Smol is on';
     } else if (
       live?.error ||
       live?.port !== s.port ||
@@ -349,11 +349,11 @@ async function sessionLogins() {
 function routeEvent(s, { scope, id }) {
   const target = {
     site: 'Website',
-    all: 'Browser default',
+    all: 'Default connection',
     tab: firefox ? 'Tab' : 'Temporary site',
   }[scope];
   const choice = !id
-    ? 'Choice cleared'
+    ? 'Rule removed'
     : id === 'direct'
       ? 'Direct connection'
       : id === 'app'
@@ -552,15 +552,15 @@ async function handle(m) {
     await api.storage.session.set({ logins });
   }
   const title = {
-    route: 'Route changed',
+    route: 'Connection changed',
     undo: 'Change undone',
     restore: 'Settings restored',
     group: 'Group saved',
-    enable: next.enabled ? 'Routing on' : 'Routing paused',
+    enable: next.enabled ? 'Smol is on' : 'Smol is paused',
     prefs: 'Preferences changed',
-    discard: 'Removed from library',
+    discard: 'Removed from Proxies',
     rule: 'Site rule updated',
-    rename: 'Label updated',
+    rename: 'Name updated',
   }[m.cmd];
   if (title) await log(title, m.cmd === 'route' ? routeEvent(next, m) : '');
   return report(next, live);
@@ -634,8 +634,8 @@ api.runtime.onInstalled.addListener(() => {
   const createMenus = () => {
     for (const [id, title] of [
       ['always', 'Use proxy for this site'],
-      ['never', 'Skip proxy for this site'],
-      ['only', 'Only use proxy for this site…'],
+      ['never', 'Connect directly on this site'],
+      ['only', 'Replace rules and proxy only this site…'],
       ['reset', 'Remove this site rule'],
     ]) {
       api.contextMenus.create({

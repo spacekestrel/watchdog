@@ -7,40 +7,40 @@ function inspect() {
   const exit = exitFor(p);
   const primary = p?.host ? proxyName(p) : p ? Routes.regions[p.cc] + ' · ' + p.name : '';
   const groupName = r.group?.name || (r.id === 'app' && allDesktopGroups().find(sameGroup)?.name);
-  return `${headingHelp('Connection check', 'inspect')}
-  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog connection and browser permissions.' : p ? 'The helper checks the primary server. Your browser may have retried a backup.' : r.status === 'paused' ? 'Resume Smol to check your proxy.' : 'This route uses your regular connection.')}
+  return `${headingHelp('Connection details', 'inspect')}
+  ${note(r.status === 'blocked' ? messages[level] || messages[live?.error] || 'Check your Watchdog connection and browser permissions.' : p ? 'The check contacts Cloudflare through your first-choice server. A backup may have a different IP.' : r.status === 'paused' ? 'Resume Smol to check your proxy.' : 'You’re connecting directly, without Smol’s proxy.')}
   <div class="panel">
   ${fact('Applied rule', r.policy.scope === 'site' ? r.policy.host : scopeNames[r.policy.scope])}
   ${groupName && groupName !== primary ? fact('Group', groupName) : ''}
-  ${p ? fact('Configured primary', primary) + (p.host && hasLabel(p) ? fact('Address', address(p)) : '') : fact('Saved choice', r.name)}
-  ${p ? fact('Last checked exit IP', exit?.ip || 'Not checked') + (exit ? fact('Exit country', Routes.regions[exit.cc]) + fact('Checked', exit.time) : '') + fact('Delay', ms(p.ms)) : ''}
-  ${fact('WebRTC policy', s.webrtc ? 'Restrict direct UDP' : 'Browser default')}
+  ${p ? fact('First-choice server', primary) + (p.host && hasLabel(p) ? fact('Address', address(p)) : '') : fact('Saved choice', r.name)}
+  ${p ? fact('Last proxy IP', exit?.ip || 'Not checked') + (exit ? fact('Exit country', Routes.regions[exit.cc]) + fact('Checked', exit.time) : '') + fact('Ping', ms(p.ms)) : ''}
+  ${fact('WebRTC', s.webrtc ? 'Limited' : 'Browser settings')}
   </div>
-  ${p ? `<div class="split">${exit ? btn('copy-ip', 'Copy IP', 'copy') : ''}${btn('recheck', exit ? 'Check again' : 'Check exit IP', 'refresh', 'primary wide')}</div>` : ''}
-  <div class="panel">${row('privacy', 'lock', 'Privacy settings', 'WebRTC and fallback behavior')}</div>`;
+  ${p ? `<div class="split">${exit ? btn('copy-ip', 'Copy IP', 'copy') : ''}${btn('recheck', exit ? 'Check again' : 'Check proxy IP', 'refresh', 'primary wide')}</div>` : ''}
+  <div class="panel">${row('privacy', 'lock', 'Privacy settings', 'Calls and proxy failures')}</div>`;
 }
 function activity() {
   return `<div class="between"><h2>Activity</h2>${btn('clear-log', 'Clear', '', 'link', '', !s.history.length)}</div>
   ${note('This browser session only. No website addresses or logins are recorded.')}
-  <div class="panel">${s.history.map((e) => `<div class="cell event"><span class="time">${esc(e.time)}</span>${line(e.title, e.text)}</div>`).join('') || note('Nothing here yet. Try changing a route.')}</div>
+  <div class="panel">${s.history.map((e) => `<div class="cell event"><span class="time">${esc(e.time)}</span>${line(e.title, e.text)}</div>`).join('') || note('No changes or tests yet.')}</div>
   <div class="sticky">${btn('log', 'View & copy log', 'copy', 'wide', '', !s.history.length)}</div>`;
 }
 function settings() {
   return `<h2>Settings</h2>
   <div class="panel">
-  ${row('websites', 'globe', 'Websites', 'Saved sites, temporary tabs and defaults')}
-  ${row('activity', 'history', 'Activity', 'Route changes, proxy checks and errors')}
-  ${row('privacy', 'lock', 'Privacy', 'WebRTC and what to do if a proxy fails')}
-  ${row('pc', 'desktop', 'Watchdog app', 'Use the same server as your computer')}
-  ${row('transferPage', 'file', 'Import & export', 'Move browser proxies, groups and site rules')}
+  ${row('websites', 'globe', 'Website rules', 'Choose which sites use a proxy.')}
+  ${row('activity', 'history', 'Activity', 'Recent changes, proxy tests and errors.')}
+  ${row('privacy', 'lock', 'Privacy', 'Choose what happens if a proxy fails.')}
+  ${row('pc', 'desktop', 'Watchdog app', 'Control Watchdog from ' + browserName + '.')}
+  ${row('transferPage', 'file', 'Import & export', 'Move proxies, groups and website rules.')}
   </div>
-  <div class="panel">${toggle('keys', s.keys, 'Keyboard shortcuts', 'On the home screen, press R to change proxy, 2 for proxies, 3 for websites or 4 for activity.')}</div>`;
+  <div class="panel">${toggle('keys', s.keys, 'Keyboard shortcuts', 'From Home, press R to hop, 2 for proxies, 3 for website rules or 4 for activity.')}</div>`;
 }
 function privacy() {
   return `<h2>Privacy</h2>
   <div class="panel">
-  ${explainControl(toggle('protect', s.protected, 'Block when proxies fail', 'Stop requests if all chosen proxies are offline.'), 'protect')}
-  ${explainControl(toggle('rtc', s.webrtc, 'Limit WebRTC', 'Limit direct connections in voice and video calls.'), 'rtc')}
+  ${explainControl(toggle('protect', s.protected, 'Block direct retries', 'If every proxy fails, stop loading the page instead of exposing your usual IP.'), 'protect')}
+  ${explainControl(toggle('rtc', s.webrtc, 'Limit WebRTC', 'Limit direct connections during calls. Some calls may stop working.'), 'rtc')}
   </div>
   ${note('WebRTC settings apply to the whole browser, even while Smol is paused.')}`;
 }
@@ -62,8 +62,8 @@ function setupGuide(checks = false) {
     `<textarea readonly id="cmd" rows="2">${cmd}</textarea>${btn('copy-text', 'Copy command', 'copy', 'wide', 'cmd')}` +
     note(
       checks
-        ? 'This adds only the optional checks helper.'
-        : 'The default link is read-only. Add --allow-control to enable changes for all linked apps.',
+        ? 'This installs Smol’s optional proxy testing tool.'
+        : 'Smol can read Watchdog’s status by default. With --allow-control, it can also switch servers and manage backups for all apps using Watchdog.',
     )
   );
 }
@@ -78,40 +78,59 @@ function companion() {
   const pc = info('app');
   const r = route();
   const following = r.id === 'app' && r.status === 'on';
+  const state =
+    {
+      verified: 'Connected',
+      unverified: 'Connected · Exit unverified',
+      pending: 'Checking…',
+      stale: 'Check overdue',
+      blocked: 'Blocked',
+      stopped: 'Stopped',
+      starting: 'Starting…',
+      stopping: 'Stopping…',
+      down: 'Disconnected',
+      unmonitored: 'Checks off',
+      offline: 'Offline',
+      waking: 'Reconnecting…',
+      'DNS unavailable': 'DNS unavailable',
+    }[live.state] || 'Unknown';
   return (
     heading +
     `<div class="panel">
-      ${fact('Connection', live.state)}
-      ${fact('Access', live.controls ? 'Shared controls' : 'Read only')}
-      ${following ? fact(r.policy.scope === 'all' ? 'Browser default' : 'This site', 'Following Watchdog') : ''}
+      ${fact('Connection', state)}
+      ${fact('Access', live.controls ? 'Can change servers' : 'Read only')}
+      ${following ? fact(r.policy.scope === 'all' ? 'Default connection' : 'This site', 'Following Watchdog') : ''}
     </div>
-    <div class="${following || !pc.first ? '' : 'split'}">${btn('launch', 'Open app', 'desktop', 'wide')}${following || !pc.first ? '' : btn('follow', 'Follow app', 'check', 'primary')}</div>
+    <div class="${following || !pc.first ? '' : 'split'}">${btn('launch', 'Open Watchdog', 'desktop', 'wide')}${following || !pc.first ? '' : btn('follow', 'Follow Watchdog', 'check', 'primary')}</div>
     ${!pc.first ? note('Connect to a server in Watchdog first.') : ''}
     ${
       live.controls
-        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'Try backups for all linked apps if a server fails.'), 'auto')}</div>`
-        : btn('unlock', 'Enable shared controls', 'lock', 'wide')
+        ? `<div class="panel">${explainControl(toggle('pc-auto', s.pcAuto, 'Auto-switch', 'If a server fails, switch every app using Watchdog to a backup.'), 'auto')}</div>`
+        : btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
     }`
   );
 }
-function shared(request, title, detail = '') {
-  if (request.action === 'hop' && s.activeGroup)
-    detail += ' A successful switch stops the active group.';
+function switchNotice() {
+  let text = 'This switches every app using Watchdog.';
+  if (s.activeGroup) text += ' Switching also turns off your current backup group.';
+  if (!s.enabled || route().id !== 'app') text += ' Your browser rules stay the same.';
+  return note(text);
+}
+async function runShared(request) {
   const follows = s.enabled && route().id === 'app';
-  if (!follows && request.action === 'hop')
-    detail += ' This browser keeps its own routing settings.';
-  modal(title, note('This affects every app following Watchdog. ' + detail), 'Apply', async () => {
-    toast('Waiting for Watchdog…');
-    await send({ cmd: 'desktop', request, confirmed: true, library: true });
-    exits.clear();
-    if (view === 'pick' && follows) go('home');
-    else redrawServers();
-    toast(
-      request.action === 'hop' && !follows
-        ? 'Watchdog switched. Browser choice unchanged.'
-        : 'Watchdog updated.',
-    );
-  });
+  toast('Waiting for Watchdog…');
+  await send({ cmd: 'desktop', request, confirmed: true, library: true });
+  exits.clear();
+  if (view === 'pick' && follows) go('home');
+  else redrawServers();
+  if (request.action === 'auto')
+    return toast(request.enabled ? 'Automatic switching is on.' : 'Automatic switching is off.');
+  const server = info('app').first;
+  toast(
+    server
+      ? 'Watchdog switched to ' + Routes.regions[server.cc] + ' · ' + server.name + '.'
+      : 'Watchdog switched servers.',
+  );
 }
 function race() {
   const search = $('query')?.value.trim().toLowerCase();
@@ -119,28 +138,35 @@ function race() {
     .filter(([cc]) => cc !== 'XX')
     .sort((a, b) => a[1].localeCompare(b[1]));
   modal(
-    'Find an alternative',
+    'Test & switch',
     `<label>Country<select id="country"><option value="">Any country</option>
   ${options.map(([cc, name]) => `<option value="${cc}" ${search === name.toLowerCase() || search === cc.toLowerCase() ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
   <div class="cols"><label>Try up to<input id="count" type="number" min="1" max="8" value="3"></label>
-  <label>Choose<select id="strategy"><option value="fast">Fastest</option><option value="first">First working</option></select></label></div>` +
-      note('Metered servers are skipped. Speed tests can use up to 64 MiB per server.'),
-    'Review',
+  <label>Switch to<select id="strategy"><option value="fast">Fastest download</option><option value="first">First that works</option></select></label></div>
+  <p class="note" id="estimate" aria-live="polite"></p>` + switchNotice(),
+    'Test & switch',
     () => {
       const count = Number($('count').value),
         country = $('country').value,
         fastest = $('strategy').value === 'fast';
       if (!Number.isInteger(count) || count < 1 || count > 8)
         return toast('Choose between 1 and 8 servers.');
-      shared(
-        { action: 'hop', count, fastest, ...(country ? { country } : {}) },
-        'Try up to ' + count + ' servers' + (country ? ' in ' + Routes.regions[country] : '') + '?',
-        fastest
-          ? 'Speed tests can use up to ' + count * 64 + ' MiB.'
-          : 'Stops at the first one that works.',
-      );
+      return runShared({ action: 'hop', count, fastest, ...(country ? { country } : {}) });
     },
   );
+  const update = () => {
+    const count = Number($('count').value);
+    const valid = Number.isInteger(count) && count >= 1 && count <= 8;
+    $('dialog').querySelector('[data-action="confirm"]').disabled = !valid;
+    $('estimate').textContent = valid
+      ? ($('strategy').value === 'fast'
+          ? 'Speed tests can use up to ' + count * 64 + ' MiB.'
+          : 'Stops at the first working server.') + ' Skips pay-per-GB servers.'
+      : 'Choose between 1 and 8 servers.';
+  };
+  $('count').addEventListener('input', update);
+  $('strategy').addEventListener('change', update);
+  update();
 }
 async function transfer(value) {
   // Match a library in any order without putting plaintext endpoints into settings.
@@ -189,7 +215,7 @@ Object.assign(actions, {
       return modal(
         'Allow direct connections?',
         note('If all chosen proxies fail, sites may see your regular IP.'),
-        'Allow direct',
+        'Allow connections',
         apply,
       );
     return apply();
@@ -209,22 +235,31 @@ Object.assign(actions, {
     destination = null;
     chooseProxy('app');
   },
-  unlock: () => modal('Enable shared controls', setupGuide()),
+  unlock: () => modal('Allow Smol to control Watchdog', setupGuide()),
   launch: async () => {
     await send({ cmd: 'desktop', library: true, request: { action: 'open' } });
   },
-  'pc-auto': () =>
-    shared(
-      { action: 'auto', enabled: !s.pcAuto },
-      s.pcAuto ? 'Disable auto-switch?' : 'Enable auto-switch?',
-    ),
+  'pc-auto': () => {
+    const enabled = !s.pcAuto;
+    modal(
+      enabled ? 'Enable auto-switch?' : 'Pause auto-switch?',
+      note(
+        enabled
+          ? 'If a server fails, every app using Watchdog will switch to a backup.'
+          : 'Watchdog will stop trying backups for every app using it.',
+      ),
+      enabled ? 'Enable' : 'Pause',
+      () => runShared({ action: 'auto', enabled }),
+    );
+  },
   'pc-fast': race,
   'pc-server': (id) => {
     const p = s.pc.find((p) => p.id === id);
-    shared(
-      { action: 'hop', id },
+    modal(
       'Switch to ' + Routes.regions[p.cc] + ' · ' + p.name + '?',
-      p.metered ? 'Your provider may charge for data.' : '',
+      switchNotice() + (p.metered ? note('Your provider may charge for data.') : ''),
+      'Switch server',
+      () => runShared({ action: 'hop', id }),
     );
   },
   'clear-log': async () => {
@@ -277,19 +312,19 @@ Object.assign(actions, {
     modal(
       'Replace your settings?',
       note(
-        'Only use settings you trust. This replaces groups, website rules and the default. Routing stays paused.',
+        'Only use settings you trust. This replaces groups, website rules and the default. Smol stays paused.',
       ) +
         note(
           data.allowDirect
-            ? 'Direct fallback will be allowed. Sites may see your regular IP.'
-            : 'No direct fallback.',
+            ? 'If every proxy fails, sites may see your usual IP.'
+            : 'If every proxy fails, the page won’t load.',
           data.allowDirect ? 'warning' : '',
         ),
       'Replace',
       async () => {
         await send({ cmd: 'restore', data, confirmed: true });
         go('home');
-        toast('Settings restored. Routing is paused.');
+        toast('Settings restored. Smol is paused.');
       },
     );
   },
@@ -300,7 +335,7 @@ Object.assign(actions, {
       await navigator.clipboard.writeText(ip);
       toast('IP copied.');
     } catch {
-      modal('Copy IP', field('Exit IP', 'ipText', '', ip, 'readonly'));
+      modal('Copy IP', field('Proxy IP', 'ipText', '', ip, 'readonly'));
       $('ipText').select();
     }
   },
@@ -308,27 +343,29 @@ Object.assign(actions, {
     const r = route(),
       p = r.server;
     if (!p) return;
+    const check = async () => {
+      toast('Checking proxy IP…');
+      const result = await probe({ id: r.id === 'app' ? 'app' : p.id, exit: true });
+      if (!result.ip) {
+        exits.delete(p.id);
+        draw();
+        return toast('Check failed. Smol didn’t bypass the proxy.');
+      }
+      exits.set(p.id, { ...result, time: new Date().toLocaleTimeString() });
+      draw();
+    };
+    if (!p.metered && !signedIn.includes(p.id)) return check();
     modal(
-      'Check exit IP?',
+      'Check proxy IP?',
       note(
-        'The local checks helper will contact Cloudflare through ' +
+        'Smol will contact Cloudflare through ' +
           p.name +
-          '. Cloudflare sees the proxy’s IP. No direct retry.' +
-          (p.metered ? ' This uses metered data.' : '') +
+          '. Cloudflare sees the proxy’s IP.' +
+          (p.metered ? ' Your provider may charge for data.' : '') +
           (signedIn.includes(p.id) ? ' Your session login will be sent to the proxy.' : ''),
       ),
       'Check',
-      async () => {
-        toast('Checking the primary…');
-        const result = await probe({ id: r.id === 'app' ? 'app' : p.id, exit: true });
-        if (!result.ip) {
-          exits.delete(p.id);
-          draw();
-          return toast('Check failed. No direct retry.');
-        }
-        exits.set(p.id, { ...result, time: new Date().toLocaleTimeString() });
-        draw();
-      },
+      check,
     );
   },
 });

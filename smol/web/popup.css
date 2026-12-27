@@ -283,7 +283,11 @@ header .icon svg {
   background: transparent;
 }
 .cap:focus-visible {
-  outline-offset: 6px;
+  outline: none;
+}
+.cap:focus-visible .lever {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 .status {
   display: flex;
@@ -411,10 +415,19 @@ header .icon svg {
   height: 17px;
   margin-inline: auto;
   flex: 0 1 65px;
-  min-width: 20px;
+  min-width: 0;
 }
 .foot span {
   white-space: nowrap;
+}
+.foot .source:empty {
+  display: none;
+}
+.foot .source {
+  flex-shrink: 0;
+}
+.foot .latency {
+  flex-shrink: 0;
 }
 .download {
   color: var(--green);
@@ -770,6 +783,9 @@ textarea::placeholder {
   text-decoration: line-through;
   color: var(--muted);
 }
+dialog .cols:has(#strategy) {
+  grid-template-columns: minmax(64px, 1fr) minmax(172px, 2fr);
+}
 .cols {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -1100,6 +1116,20 @@ button.strip:hover:enabled,
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Keep both connection choices visible beneath four Watchdog servers. */
+#screen[data-view='pick'] {
+  padding-block: 9px;
+  gap: 8px;
+}
+#options {
+  gap: 8px;
+}
+#options .deskRow {
+  min-height: 41px;
+}
+#options .choice {
+  padding-block: 9px;
+}
 #screen[data-view='pick'] .search {
   position: sticky;
   top: 0;
@@ -1335,6 +1365,8 @@ h2 {
 #popup:has([data-view='first']) {
   height: auto;
 }
+#screen:is([data-view='privacy'], [data-view='details'], [data-view='review'], [data-view='pc'], [data-view='add']) .label small,
+#screen .choice:not(:has(.proxyLabel)) .label small,
 #screen[data-view='first'] small,
 .wrap small,
 .destinations small {

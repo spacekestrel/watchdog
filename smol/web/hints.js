@@ -4,24 +4,24 @@
 const hints = {
   home: [
     'Hop',
-    'Hop changes your proxy. The big switch pauses or resumes Smol across the browser.',
+    'Hop lets you pick a server or change how a site connects. The switch pauses Smol for the whole browser.',
   ],
   first: ['Getting started', 'Add your own proxies or follow the Watchdog app on this computer.'],
   library: [
     'Proxies',
-    'Use + Add to import browser proxies. Choose New group to create a backup list. Saved groups appear below your proxies.',
+    'Choose Add to save proxies in this browser. Choose New group to set up backups.',
   ],
   groupSource: [
     'New group',
-    'Choose Watchdog for all linked apps, or browser proxies for specific sites. Each group uses one list.',
+    'Watchdog groups affect all apps using Watchdog. Browser groups can apply to one website.',
   ],
   desktopEditor: [
     'Backup order',
-    'Fastest first sorts by delay. Untested servers come last. Choose My order to move servers with the arrows. Saving won’t switch servers.',
+    'Lowest ping starts with the quickest response. Untested servers come last. My order lets you move servers with the arrows. Saving won’t switch servers.',
   ],
   desktopGroup: [
     'Watchdog groups',
-    'Click a name for details. Turn a group off to edit it. Turn on one group to limit backups to those servers for every app following Watchdog.',
+    'Only one Watchdog group can be on. All apps using Watchdog share its backups. Turn the group off to edit it.',
   ],
   appServers: [
     'Watchdog servers',
@@ -29,43 +29,43 @@ const hints = {
   ],
   servers: [
     'Browser proxies',
-    'These proxies work only in this browser. Choose Use to pick which sites use one.',
+    'Select a proxy, then pick the sites that should use it. Other apps won’t change.',
   ],
   groups: [
     'Browser groups',
-    'If a proxy can’t connect, the browser tries the next one in the group.',
+    'Group three German proxies together and give the group to one site. If one proxy fails, the browser tries the next.',
   ],
   editor: [
     'Which order?',
-    'Fastest first uses recent test times. Choose My order to move proxies with the arrows.',
+    'Lowest ping tries the quickest response first. My order lets you move proxies with the arrows.',
   ],
   rules: [
     'Which rule wins?',
-    'Temporary choices win. Next comes the most specific site rule, then the browser default.',
+    'Temporary rules come first. A rule for shop.example.org takes priority over example.org. Everything else uses your default connection.',
   ],
   pick: [
     'Choose a proxy',
-    'Shared switches change every linked app. Choose a browser proxy, a group or the Watchdog app to set a browser rule.',
+    'Follow Watchdog to use the app’s current server, or connect directly to skip the proxy. The app keeps running either way.',
   ],
   applyTo: [
     'Where does it apply?',
     (firefox
-      ? 'This tab only follows you as you browse the tab.'
+      ? 'Just this tab applies even when you visit another site.'
       : 'A temporary choice covers this site in all tabs until you close the original tab.') +
-      ' Saved sites include subdomains. All websites keeps saved exceptions.',
+      ' Saved rules include subdomains. Changing your default keeps those rules.',
   ],
   backups: [
-    'Automatic backups',
+    'Backup servers',
     'The browser tries another proxy if it can’t connect. Login or website errors may not trigger a retry.',
   ],
   pc: [
     'Follow or switch?',
-    'Follow app uses Watchdog’s connection in this browser. Use Hop to switch servers for all linked apps.',
+    'Follow Watchdog uses the app’s connection in this browser. Use Hop to switch servers for everyone using Watchdog.',
   ],
   auto: ['Auto-switch', 'If a server fails, Watchdog tries a backup for every app following it.'],
   inspect: [
-    'Exit IP',
-    'Check asks what IP a website sees through your first proxy. A backup or rotating proxy can change it.',
+    'Proxy IP',
+    'This is the IP a website sees through your first-choice proxy. A backup or rotating proxy can give you a different IP.',
   ],
   add: [
     'Adding proxies',
@@ -73,7 +73,7 @@ const hints = {
   ],
   type: [
     'Which proxy type?',
-    'Use the type from your provider. Smol detects http://, https:// and socks5:// automatically. Add VLESS in Watchdog.',
+    'Smol uses this type when your provider leaves it out. It recognizes http://, https:// and socks5://. Add VLESS in Watchdog.',
   ],
   meter: [
     'Do I pay by the GB?',
@@ -85,11 +85,11 @@ const hints = {
   ],
   settings: [
     'Settings',
-    'Websites sets where proxies apply. Activity shows recent changes. Watchdog app controls the shared connection.',
+    'Website rules let you choose a proxy for a site. Activity shows recent changes.',
   ],
   protect: [
     'If all proxies fail',
-    'Blocks direct retries that could reveal your IP. Sites set to No proxy still connect directly.',
+    'If all backups fail, this stops the browser from trying your usual connection. Sites set to Connect directly are exempt.',
   ],
   rtc: [
     'What is WebRTC?',
@@ -101,7 +101,7 @@ const hints = {
   ],
   details: [
     'Proxy details',
-    'Changing the label or country helps you find the proxy. Its connection stays the same.',
+    'Changing a proxy’s name or country helps you find it. The server stays the same.',
   ],
   activity: ['Activity', 'Clearing this session’s history keeps your proxies and site rules.'],
 };

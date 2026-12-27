@@ -2,11 +2,12 @@
 'use strict';
 const api = typeof browser !== 'undefined' && browser.runtime.getBrowserInfo ? browser : chrome;
 const firefox = !!api.runtime.getBrowserInfo;
+const browserName = firefox ? 'Firefox' : 'Chrome';
 const messages = {
-  no_bridge: 'Smol can’t reach the Watchdog app. Check the link or use your own proxy list.',
-  install_watchdog: 'Install Watchdog with the graphical dashboard first.',
-  bridge_error: 'Couldn’t read Watchdog. Check the bridge installation.',
-  read_only: 'Open the setup guide to allow shared controls.',
+  no_bridge: 'Smol can’t reach Watchdog. Open the app or check its browser connection.',
+  install_watchdog: 'Install the Watchdog app on this computer first.',
+  bridge_error: 'Smol can’t read Watchdog’s status. Check the browser connection.',
+  read_only: 'Allow Smol to control Watchdog in Settings → Watchdog app.',
   need_private:
     'Firefox needs permission for private windows. Open about:addons → Watchdog Smol → Run in Private Windows → Allow. This affects both window types.',
   conflict: 'Another extension or browser policy controls proxy settings.',
@@ -16,16 +17,16 @@ const messages = {
   bad_port: 'Enter a port between 1 and 65535.',
   busy: 'Watchdog is busy. Try again shortly.',
   rule_limit: 'You can save up to 200 rules.',
-  confirm: 'Review the switch first.',
+  confirm: 'Choose a server in Hop first.',
   no_eligible_alternative: 'No other servers match. Try another country or add a server.',
   no_passing_alternative: 'None of the other servers worked. Check Watchdog and try again.',
   blocked_country: 'That country is blocked in Watchdog.',
-  switch_failed: 'Switch failed. Check Watchdog for the current route.',
+  switch_failed: 'Couldn’t switch servers. Open Watchdog to see which one is in use.',
   active: 'Pause Smol before changing modes.',
-  in_use: 'Select another proxy or turn off routing before removing this one.',
+  in_use: 'Select another proxy or pause Smol before removing this one.',
   duplicate: 'This proxy appears twice or is already saved. Remove that line and retry.',
   credentials: 'Remove the username and password. HTTP and HTTPS can ask you to sign in later.',
-  protocol: 'Use HTTP, HTTPS or SOCKS5. VLESS requires Companion mode.',
+  protocol: 'For VLESS, add the server in Watchdog and choose Follow Watchdog here.',
   format: 'Use an address and port like proxy.example.org:8080. Leave out paths and passwords.',
   label: 'Choose a name up to 64 characters.',
   proxy_limit: 'Save up to 100 proxies at a time.',
@@ -163,8 +164,8 @@ const route = () => Routes.resolve(s, tab());
 const info = (id) => Routes.describe(s, id);
 const scopeNames = {
   tab: firefox ? 'This tab only' : 'Temporary site',
-  site: 'Saved for this site',
-  all: 'Browser default',
+  site: 'Website rule',
+  all: 'Default connection',
 };
 const actions = {};
 let view = 'home',
@@ -385,12 +386,12 @@ function rules() {
     const a = info(id);
     return `<div class="ruleBox"><button class="cell" ${attr(which, key)}>${a.id === 'direct' ? ico('skip') : flag(a.cc)}${line(name, a.name)}${ico('edit', 16)}</button>${which !== 'default-rule' ? ib(which === 'site-rule' ? 'remove-site' : 'remove-tab', 'Clear ' + name, 'trash', key) : ''}</div>`;
   };
-  return `<div class="between">${headingHelp('Websites', 'rules')}${btn('site-new', 'Add site', 'plus', 'small primary')}</div>
-    ${note(firefox ? 'A tab choice comes first. Then the closest matching website, then the default.' : 'Temporary choices affect the exact site in every tab until the original tab closes. Saved choices also cover subdomains.')}
-    ${overrides.length ? section(firefox ? 'Temporary tabs' : 'Temporary sites') + '<div class="panel">' + overrides.map((t) => policy(t.title, t.override, 'tab-rule', t.id)).join('') + '</div>' : ''}
-    ${section('Saved sites')}<div class="panel">${entries.length ? entries.map(([host, id]) => policy(host, id, 'site-rule', host)).join('') : note('No site rules yet.')}</div>
-    ${section('All other sites')}<div class="panel">${policy('Browser default', s.defaultId, 'default-rule', '')}</div>
-    ${section('Check a saved rule')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Check saved rules for a site"><div id="testSummary" role="status"></div>${note('Preview only. This skips temporary choices and never contacts the website.')}`;
+  return `<div class="between">${headingHelp('Website rules', 'rules')}${btn('site-new', 'Add rule', 'plus', 'small primary')}</div>
+    ${note('Choose how ' + browserName + ' connects to each website.')}
+    ${overrides.length ? section(firefox ? 'Until these tabs close' : 'Temporary rules · All tabs') + '<div class="panel">' + overrides.map((t) => policy(t.title, t.override, 'tab-rule', t.id)).join('') + '</div>' : ''}
+    ${section('Saved rules')}<div class="panel">${entries.length ? entries.map(([host, id]) => policy(host, id, 'site-rule', host)).join('') : note('No site rules yet.')}</div>
+    ${section('Everything else')}<div class="panel">${policy('Default connection', s.defaultId, 'default-rule', '')}</div>
+    ${section('Check a website')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Check saved rules for a site"><div id="testSummary" role="status"></div>${note('Checks saved rules only. Smol won’t visit the site.')}`;
 }
 function chooseFor(type, host = '', whichTab = tab().id) {
   showEveryServer = false;
@@ -399,10 +400,10 @@ function chooseFor(type, host = '', whichTab = tab().id) {
   go('pick');
 }
 function first() {
-  return `<h2>Where are your proxies?</h2>${sky('work')}
-  <div class="panel">${row('add', 'stack', 'Use my own list', 'Paste text, drop a file or enter an address.')}
-  ${row('onboard-pc', 'desktop', 'Use the Watchdog app', 'Follow this computer. Choose this for VLESS.')}</div>
-  ${note('You bring the proxies. Smol won’t change browser routing until you turn it on.')}`;
+  return `<h2>How would you like to connect?</h2>${sky('work')}
+  <div class="panel">${row('add', 'stack', 'Add my own proxies', 'Paste text, drop a file or enter an address.')}
+  ${row('onboard-pc', 'desktop', 'Use the Watchdog app', 'Use Watchdog’s connection, including VLESS.')}</div>
+  ${note('Smol starts paused. You’ll need your own proxies.')}`;
 }
 Object.assign(actions, {
   close: () => $('dialog').close(),
@@ -435,10 +436,10 @@ Object.assign(actions, {
   'remove-site': (host) => clearRoute('site', null, host),
   'site-new': () =>
     modal(
-      'New site rule',
+      'New website rule',
       field('Website', 'newSite', 'example.org') +
-        note('Also applies to subdomains. A more specific rule takes priority.'),
-      'Choose proxy',
+        note('A rule for example.org also covers shop.example.org.'),
+      'Choose connection',
       () => {
         try {
           chooseFor('site', domain($('newSite').value));
@@ -478,7 +479,7 @@ function start() {
         const description = a.id === 'direct' ? 'connect directly' : 'use ' + a.name;
         const reason =
           rule.scope === 'all'
-            ? ' (browser default)'
+            ? ' (default connection)'
             : rule.host !== h
               ? ' (rule for ' + rule.host + ')'
               : '';
@@ -545,23 +546,23 @@ Object.assign(messages, {
   group_active: 'Stop using the group before editing or removing it.',
   group_changed: 'The group changed elsewhere. Refresh Watchdog and try again.',
   group_failed: 'Couldn’t activate this group. Refresh the list and check the selected servers.',
-  group_upgrade: 'Update Watchdog and the Smol bridge to use desktop groups.',
+  group_upgrade: 'Update Watchdog and reinstall its browser connector to use groups.',
   auto_paused: 'Enable Auto-switch in the Watchdog app first.',
-  bad_group: 'Use a unique group name and at least two unmetered proxies.',
+  bad_group: 'Choose a new name and at least two proxies that don’t charge by data usage.',
   no_tab: 'Open a normal website, then click the Smol icon there.',
   rtc_unavailable: 'Your browser or another extension controls this WebRTC setting.',
-  expired: 'The settings changed. Open Websites to review the current rules.',
+  expired: 'The settings changed. Open Website rules to see what changed.',
   pause_first: 'Pause Smol and clear temporary choices before restoring settings.',
   in_use: 'Change the default, group or website that uses this item first.',
   tab_permission: 'Allow website access to use a Firefox tab choice.',
   invalid: 'Check the settings and make sure this is the same proxy library.',
-  no_checks: 'Install the checks helper from the Smol bundle to run this test.',
-  invalid_request: 'Update the checks helper from the new Smol bundle.',
+  no_checks: 'Install Smol’s optional testing tool to check your proxies.',
+  invalid_request: 'Reinstall the testing tool from the latest Smol download.',
 });
 function problem(e) {
   const text = messages[e.message] || messages.setting_error;
   if (e.message === 'need_private' || e.message === 'no_checks' || e.message === 'invalid_request')
-    modal('One more step', note(text) + (e.message === 'need_private' ? '' : setupGuide(true)));
+    modal('Setup required', note(text) + (e.message === 'need_private' ? '' : setupGuide(true)));
   else warn(text);
 }
 async function request(m) {
@@ -592,44 +593,21 @@ async function send(m, minimumMs = 0) {
     $('popup').removeAttribute('aria-busy');
   }
 }
-function powerSwitch() {
+async function powerSwitch() {
+  const keyboard = $('power').matches(':focus-visible');
   const on = !s.enabled;
-  const apply = async () => {
-    await send({ cmd: 'enable', on });
-    go('home');
-    toast(
-      on
-        ? 'Routing on. Reload open sites to reconnect.'
-        : 'Smol paused. Browser settings restored.',
-    );
-  };
-  if (!on)
-    return modal(
-      'Pause everywhere?',
-      note(
-        'Your normal browser settings will apply to all tabs. Sites may see your regular IP. Your rules stay saved.',
-      ),
-      'Pause Smol',
-      apply,
-    );
-  if (
-    s.defaultId === 'direct' &&
-    ![...s.rules.values(), ...s.tabs.map((t) => t.override)].some((v) => v !== 'direct')
-  )
-    return chooseFor('all');
-  if (s.defaultId === 'app' && !live?.ok) return actions.pc();
-  modal(
-    'Enable Smol across the browser?',
-    note(
-      'New requests follow your saved rules. Default route · ' +
-        info(s.defaultId).name +
-        '. Localhost stays direct.' +
-        (firefox ? ' Includes private windows.' : '') +
-        (info(s.defaultId).first?.metered ? ' Your provider may charge for data.' : ''),
-    ),
-    'Turn on',
-    apply,
-  );
+  if (on) {
+    // A fresh profile still needs a connection before Smol can take control.
+    if (
+      s.defaultId === 'direct' &&
+      ![...s.rules.values(), ...s.tabs.map((t) => t.override)].some((v) => v !== 'direct')
+    )
+      return chooseFor('all');
+    if (s.defaultId === 'app' && !live?.ok) return actions.pc();
+  }
+  await send({ cmd: 'enable', on });
+  go('home');
+  if (keyboard) $('power').focus({ preventScroll: true });
 }
 async function boot() {
   const [a] = await api.tabs.query({ active: true, currentWindow: true });
@@ -647,13 +625,13 @@ async function boot() {
         menu.host,
         note(
           {
-            only: 'Replace all website rules. Other websites will connect directly.',
-            never: 'This site and subdomains will use your regular IP.',
+            only: 'Replace all website rules. All other sites will connect directly.',
+            never: 'This site and its subdomains may see your usual IP address.',
             always: 'Use the chosen proxy on this site and subdomains.',
-            reset: 'Return to the next matching rule or browser default.',
-          }[how] + (s.enabled ? '' : ' Routing will stay off.'),
+            reset: 'Remove this rule and use the next matching rule or your default connection.',
+          }[how] + (s.enabled ? '' : ' Smol will stay paused.'),
         ),
-        'Save rule',
+        how === 'only' ? 'Replace rules' : how === 'reset' ? 'Remove rule' : 'Save rule',
         async () => {
           if (!Core.primary(config) && ['always', 'only'].includes(how))
             return chooseFor('site', menu.host);
@@ -727,8 +705,9 @@ async function poll() {
     )
       draw();
     else if (r.id === 'app' && r.server && $('flow')) {
+      document.querySelector('.foot .source').textContent = live?.rates ? 'Watchdog traffic' : '';
       render($('flow'), traffic());
-      document.querySelector('.latency').textContent = 'Delay ' + ms(r.server.ms);
+      document.querySelector('.latency').textContent = 'Ping ' + ms(r.server.ms);
     }
   } catch {
     /* Retry when the background wakes up. */

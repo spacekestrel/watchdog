@@ -27,27 +27,21 @@ function summary(r) {
     grouped && !s.pcAuto
       ? 'Auto-switch paused'
       : count
-        ? count + (grouped ? ' in group' : r.id === 'app' ? ' ready' : ' configured')
+        ? count + (grouped ? ' in group' : r.id === 'app' ? ' ready' : ' saved')
         : r.id === 'app'
           ? s.pcAuto
             ? 'None ready'
             : 'Off'
           : r.id === 'direct'
-            ? 'Inactive'
-            : 'Set up';
-  const action = p
-    ? 'Check'
-    : r.status === 'paused'
-      ? 'Paused'
-      : r.status === 'direct'
-        ? 'No proxy'
-        : 'Details';
+            ? 'Not in use'
+            : 'Add backups';
+  const action = r.status === 'paused' ? 'Paused' : 'Details';
   return `<div class="summary">
     <button class="strip backupCard" type="button" ${attr('backups')}>
-      ${badge(backupBadge)}<b>Backups</b><span class="push ${count ? 'ok' : ''}">${esc(value)}</span>${ico('right', 16)}
+      ${badge(backupBadge)}<b>Backup servers</b><span class="push ${count ? 'ok' : ''}">${esc(value)}</span>${ico('right', 16)}
     </button>
     <div class="strip ipCard">
-      <button class="check" type="button" ${attr('inspect')} title="View connection details">${badge(worldBadge)}<b>Exit IP</b>
+      <button class="check" type="button" ${attr('inspect')} title="View connection details">${badge(worldBadge)}<b>Proxy IP</b>
       ${ip ? '' : `<span class="push">${action}</span>${ico('right', 16)}`}</button>
       ${ip ? `<button class="ip" type="button" ${attr('copy-ip')} title="Copy last checked IP"><span>${esc(ip)}</span>${ico('copy', 15)}</button>` : ''}
     </div>
@@ -58,13 +52,13 @@ function home() {
     r = route(),
     p = r.server,
     pc = r.id === 'app';
-  const state = s.enabled ? 'Smol enabled' : 'Smol paused';
+  const state = s.enabled ? 'Smol is on' : 'Smol is paused';
   const scope =
-    r.policy.scope === 'site' ? 'Saved for ' + r.policy.host : scopeNames[r.policy.scope];
+    r.policy.scope === 'site' ? 'Rule for ' + r.policy.host : scopeNames[r.policy.scope];
   const source = pc ? 'Watchdog' : r.group || (p && hasLabel(p)) ? r.name : 'a browser proxy';
   const noteText = {
-    paused: 'Paused on all websites',
-    direct: t.host ? 'This site connects directly' : 'Sites connect directly',
+    paused: browserName + ' is using its usual settings',
+    direct: t.host ? 'This site skips the proxy' : 'Sites skip the proxy',
     blocked:
       level !== 'controlled_by_this_extension'
         ? 'Proxy settings unavailable'
@@ -80,15 +74,15 @@ function home() {
   const server = p || r.first;
   const title =
     r.status === 'direct'
-      ? 'No proxy'
+      ? 'Direct connection'
       : r.status === 'blocked'
         ? 'Check connection'
         : server
           ? (pc ? Routes.regions[server.cc] + ' · ' : '') + proxyName(server)
           : r.name;
   const details = {
-    paused: 'Resume with the switch above',
-    blocked: 'Open Exit IP for details',
+    paused: 'Turn Smol on to resume your saved rules',
+    blocked: 'Open Proxy IP for details',
     direct:
       r.policy.scope === 'all'
         ? s.rules.size
@@ -96,9 +90,10 @@ function home() {
           : 'Hop to choose a proxy'
         : 'Other websites keep their own rules',
   }[r.status];
+  const trafficLabel = pc ? (live?.rates ? 'Watchdog traffic' : '') : browserName;
   const showAddress = server?.host && (!hasLabel(server) || (p && !r.group));
   return `<section class="hero ${r.status}" aria-label="Browser proxy">
-      <button id="power" class="cap" role="switch" aria-label="Enable Smol across the browser" aria-checked="${s.enabled}" title="${s.enabled ? 'Pause Smol everywhere' : 'Resume Smol'}" ${attr('power')}>
+      <button id="power" class="cap" role="switch" aria-label="Enable Smol across the browser" aria-checked="${s.enabled}" title="${s.enabled ? 'Pause Smol in ' + browserName : 'Resume Smol'}" ${attr('power')}>
         <span class="label"><strong class="status">${esc(state)}</strong></span><span class="lever"></span>
       </button>
       <div class="routeContext"><span title="${esc(noteText)}">${esc(noteText)}</span>${s.enabled ? `<small title="${esc(scope)}">${esc(scope)}</small>` : ''}</div>
@@ -108,7 +103,7 @@ function home() {
         <strong title="${esc(title + (p ? ' · ' + p.protocol : ''))}">${showAddress && r.status !== 'blocked' ? endpoint(server) : esc(title)}</strong>
         ${hopButton()}
       </div>
-      <div class="foot">${p ? `<span class="source">${pc ? 'All apps' : 'Browser'}</span><span id="flow">${pc ? traffic() : esc(p.protocol + (p.metered ? ' · Metered' : ''))}</span><span class="latency">${pc ? 'Delay ' + ms(p.ms) : p.ms ? 'Last test · ' + ms(p.ms) : latency(p)}</span>` : esc(details)}</div>
+      <div class="foot">${p ? `<span class="source">${trafficLabel}</span><span id="flow">${pc ? traffic() : esc(p.protocol + (p.metered ? ' · Pay per GB' : ''))}</span><span class="latency">${pc ? 'Ping ' + ms(p.ms) : p.ms ? 'Last test · ' + ms(p.ms) : latency(p)}</span>` : esc(details)}</div>
       ${summary(r)}
     </section>`;
 }
@@ -134,13 +129,13 @@ function groupBackups() {
     '</div>' +
     note(
       s.pcAuto
-        ? 'Watchdog tries these backups for all linked apps. Recently failed servers wait until later.'
-        : 'Watchdog will stay on the current server until you resume automatic switching.',
+        ? 'Watchdog only tries servers in this group. If one fails, it waits before trying it again.'
+        : 'Watchdog won’t try backups until you turn automatic switching back on.',
     ) +
     (!s.pcAuto
       ? live.controls
         ? btn('pc-auto', 'Resume auto-switch', 'refresh', 'wide primary')
-        : btn('unlock', 'Enable controls to resume', 'lock', 'wide')
+        : btn('unlock', 'Allow Smol to control Watchdog', 'lock', 'wide')
       : '')
   );
 }
@@ -149,17 +144,17 @@ function browserBackups(r) {
   const groups = s.groups.map((g) => libraryRow(g, true)).join('');
   return (
     (config.fallback ? btn('no-fallback', 'Turn off list backups', 'pause', 'wide') : '') +
-    (groups ? section('Browser groups') + '<div class="panel">' + groups + '</div>' : '') +
+    (groups ? section(browserName + ' groups') + '<div class="panel">' + groups + '</div>' : '') +
     (canGroupBrowser()
       ? btn('make-group', 'Create group', 'plus', groups ? 'wide' : 'primary wide')
-      : note('A group needs at least two unmetered browser proxies.') +
+      : note('Add two proxies without a data charge to create a backup group.') +
         btn('add', 'Add proxies', 'plus', 'wide primary'))
   );
 }
 function backups() {
   const r = route();
   const pc = r.id === 'app';
-  const heading = headingHelp('Automatic backups', pc ? 'auto' : 'backups');
+  const heading = headingHelp('Backup servers', pc ? 'auto' : 'backups');
   if (pc && s.activeGroup) return heading + groupBackups();
   const content = r.list
     .map(
@@ -172,7 +167,7 @@ function backups() {
     note(
       pc
         ? s.pcAuto
-          ? 'Watchdog manages backups for all linked apps.'
+          ? 'These backups apply to every app using Watchdog.'
           : 'Auto-switch is paused in the Watchdog app.'
         : r.list.length > 1
           ? 'The browser tries the next proxy on connection failure. A website error or rejected login may not trigger a retry.'
@@ -182,7 +177,7 @@ function backups() {
     ) +
     (content ? (r.group ? section(r.name) : '') + '<div class="panel">' + content + '</div>' : '') +
     (pc ? btn('pc', 'Watchdog app settings', 'desktop', 'wide') : browserBackups(r)) +
-    `<div class="panel">${row('privacy', 'lock', 'If all proxies fail', s.protected ? 'No direct fallback' : 'Sites may see your regular IP')}</div>`
+    `<div class="panel">${row('privacy', 'lock', 'If all proxies fail', s.protected ? 'Stop loading the page' : 'Sites may see your regular IP')}</div>`
   );
 }
 function targetTab() {
@@ -198,9 +193,9 @@ function pickerTarget() {
 }
 function pick() {
   const target = pickerTarget();
-  return `<div class="between">${headingHelp('Choose a proxy', 'pick')}${btn('add', 'Add', 'plus', 'link')}</div>
+  return `<div class="between">${headingHelp(target ? 'Choose a connection' : 'Hop', 'pick')}${btn('add', 'Add proxy', 'plus', 'link')}</div>
     ${target ? note('For ' + target) : ''}
-    ${search('Search country, name, port or ID')}
+    ${search('Search by country, name, address or ID')}
     <div id="options">${choices('')}</div>`;
 }
 function choices(q) {
@@ -227,13 +222,13 @@ function choices(q) {
       active = a.id === current,
       bk = a.ready.length - 1;
     const desc = pc
-      ? 'Use the server on this computer'
+      ? 'Use whichever server Watchdog is using.'
       : a.group
         ? a.first
           ? proxyName(p) +
             ' · ' +
             (bk ? bk + ' backup' + (bk === 1 ? '' : 's') : 'No backups ready')
-          : 'No servers online'
+          : 'No servers available'
         : [a.cc === 'XX' ? '' : Routes.regions[a.cc], p.protocol, p.metered ? 'Metered' : '']
             .filter(Boolean)
             .join(' · ');
@@ -244,11 +239,11 @@ function choices(q) {
           (hasLabel(p) ? address(p) + ' · ' : '') + p.protocol,
         )
       : pc || a.group
-        ? line(a.name, desc)
+        ? line(pc ? 'Follow Watchdog' : a.name, desc)
         : proxyLine(p, desc);
     return `<button type="button" class="cell choice ${added ? 'newChoice' : ''} ${active ? 'selected' : ''}" ${attr('choose', a.id)} aria-current="${active}" title="${esc(a.name)}">
       ${pc ? ico('desktop', 24) : flag(a.cc)}${label}
-      ${!a.first ? tag('Setup') : a.first.ms ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}
+      ${!a.first ? tag('Set up') : !pc && a.first.ms ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}
       ${active ? ico('check') : ico('right', 16)}</button>`;
   };
   const block = (title, items) =>
@@ -263,36 +258,44 @@ function choices(q) {
     servers.filter((a) => recentImports.includes(a.id)),
   );
   const normal =
-    block('Browser groups', groups) +
+    block(browserName + ' groups', groups) +
     block(
-      'Browser proxies',
+      browserName + ' proxies',
       servers.filter((a) => !recentImports.includes(a.id)),
     );
   // A rule can follow the app, but it can never switch the shared server.
   const linked = !destination && live?.ok ? matchingServers(q) : [];
   const sharedList = linked.length
     ? section(
-        'All linked apps',
+        'Watchdog servers',
         live.controls
-          ? btn('pc-fast', 'Find fastest', 'bolt', 'link')
-          : btn('unlock', 'Enable controls', 'lock', 'link'),
+          ? btn('pc-fast', 'Test & switch', 'bolt', 'link')
+          : btn('unlock', 'Allow control', 'lock', 'link'),
         'appServers',
-      ) + serverList(linked, q)
+      ) +
+      note(
+        live.controls
+          ? 'Switching affects every app using Watchdog.'
+          : 'Allow Smol to control Watchdog to switch servers.',
+      ) +
+      serverList(linked, q)
     : '';
   const pc =
-    !q || 'watchdog app'.includes(q.toLowerCase())
+    !q || 'follow watchdog app'.includes(q.toLowerCase())
       ? app.first
         ? choice(app)
         : row(
             'pc',
             'desktop',
-            'Watchdog app',
-            live?.ok ? 'Connect a server in Watchdog' : 'Link this computer',
+            'Set up Watchdog',
+            live?.ok ? 'Choose a server in Watchdog first.' : 'Use the app on this computer.',
           )
       : '';
   const direct =
-    !q || 'no proxy direct'.includes(q.toLowerCase())
-      ? row('choose', 'skip', 'No proxy', 'Use your regular connection', '', 'direct')
+    !q || 'no proxy connect directly'.includes(q.toLowerCase())
+      ? `<button type="button" class="cell choice${current === 'direct' ? ' selected' : ''}" ${attr('choose', 'direct')} aria-current="${current === 'direct'}">
+          ${ico('skip', 24)}${line('Connect directly', destination ? 'Skip the proxy. Sites may see your usual IP.' : live?.ok ? 'Skip the proxy. Watchdog keeps running.' : 'Browse without a proxy.')}
+          ${current === 'direct' ? ico('check') : ico('right', 16)}</button>`
       : '';
   const clear =
     !destination && !q && rule.scope !== 'all'
@@ -300,9 +303,9 @@ function choices(q) {
           'inherit',
           rule.scope === 'tab'
             ? firefox
-              ? 'Clear this tab’s choice'
-              : 'Clear temporary site choice'
-            : 'Remove saved choice for ' + rule.host,
+              ? 'Remove this tab’s rule'
+              : 'Remove temporary rule'
+            : 'Remove rule for ' + rule.host,
           'refresh',
           'link wide',
         )
@@ -313,7 +316,11 @@ function choices(q) {
       sharedList +
       normal +
       (pc || direct
-        ? section('Other options') + '<div class="panel">' + pc + direct + '</div>'
+        ? section('How ' + browserName + ' connects') +
+          '<div class="panel">' +
+          pc +
+          direct +
+          '</div>'
         : '') +
       (rule.scope === 'site' ? clear : '') || note('No matches. Try another name or add a proxy.')
   );
@@ -330,7 +337,7 @@ function applyTo() {
     p = a.first;
   const desc =
     a.id === 'direct'
-      ? 'Sites will see your regular IP.'
+      ? 'Sites may see your usual IP address.'
       : p
         ? [
             p.host ? (hasLabel(p) ? address(p) : '') : Routes.regions[p.cc] + ' · ' + p.name,
@@ -343,36 +350,37 @@ function applyTo() {
         : 'Offline';
   const keep = policy.scope !== 'all' && policy.id !== selection;
   const help = keep
-    ? (policy.scope === 'site' ? policy.host : 'This tab') +
-      ' will still use ' +
-      info(policy.id).name +
-      '.'
+    ? (policy.scope === 'site' || !firefox ? policy.host : 'This tab') +
+      (policy.id === 'direct'
+        ? ' will still connect directly.'
+        : ' will still use ' + info(policy.id).name + '.')
     : '';
   return `<div class="picked">
     ${a.id === 'direct' ? ico('skip', 22) : a.id === 'app' ? ico('desktop', 26) : flag(a.cc)}
-    <h2>${a.id === 'direct' ? 'Skip the proxy for…' : 'Use ' + esc(a.name) + ' for…'}</h2><p>${esc(desc)}</p>
+    <h2>${a.id === 'direct' ? 'Connect directly' : a.id === 'app' ? 'Where should ' + browserName + ' follow Watchdog?' : 'Where should ' + browserName + ' use ' + esc(a.name) + '?'}</h2><p>${esc(desc)}</p>
     </div>
+    ${!s.enabled && a.id !== 'direct' ? note('Choosing an option turns Smol back on with your saved rules.' + (firefox ? ' This includes private windows.' : '')) : ''}
     <div class="panel destinations">
-      ${t.host && (firefox || selection !== 'direct') ? row('apply', 'tab', firefox ? 'This tab only' : 'Until this tab closes', firefox ? 'Follows this tab across websites · Requires site access' : t.host + ' in every tab', '', 'tab') : ''}
-      ${t.host ? row('apply', 'globe', 'Always on ' + t.host, 'Also covers its subdomains', '', 'site') : ''}
-      ${row('apply', 'stack', 'All websites', 'Keep existing exceptions', '', 'all')}
+      ${t.host && (firefox || selection !== 'direct') ? row('apply', 'tab', firefox ? 'Just this tab' : t.host + ' in every tab', firefox ? 'Even if you visit another site. Ends when you close this tab.' : 'Until you close this tab.', '', 'tab') : ''}
+      ${t.host ? row('apply', 'globe', 'Always on ' + t.host, 'Includes subdomains', '', 'site') : ''}
+      ${row('apply', 'stack', 'Make it my default', 'Keep existing website and temporary rules.', '', 'all')}
     </div>
-    ${!t.host ? note('Open Smol on a website for tab and site choices. You can also add a site in Settings → Websites.') : ''}
-    ${help ? `<div class="exception">${ico('rules', 18)}<p><b>If you choose all websites</b><br>${esc(help)} ${btn('websites', 'Manage exceptions', '', 'link')}</p></div>` : ''}`;
+    ${!t.host ? note('Open Smol on a website for tab and site choices. You can also add a site in Settings → Website rules.') : ''}
+    ${help ? `<div class="exception">${ico('rules', 18)}<p><b>If you make this your default</b><br>${esc(help)} ${btn('websites', 'Manage exceptions', '', 'link')}</p></div>` : ''}`;
 }
 
 function inheritChoice() {
   const policy = Routes.source(s, tab());
   if (policy.scope === 'all') return;
-  return applyChoice(policy.scope, null);
+  return applyChoice(policy.scope, null, policy.host);
 }
 
 function clearRoute(scope, whichTab, host = '') {
   destination = { type: scope, whichTab, host };
   return applyChoice(scope, null);
 }
-function applyChoice(scope, id = selection) {
-  const host = destination?.host || tab().host;
+function applyChoice(scope, id = selection, ruleHost) {
+  const host = ruleHost || destination?.host || tab().host;
   const tabId = destination?.whichTab ?? (id ? tab().id : tab().owner);
   const fromSettings = !!destination;
   const apply = async () => {
@@ -394,52 +402,33 @@ function applyChoice(scope, id = selection) {
     });
     yay = performance.now() + 2000;
     go(fromSettings ? 'rules' : 'home', { root: true });
+    const scopeName =
+      scope === 'tab'
+        ? firefox
+          ? 'This tab'
+          : host + ' in every tab'
+        : scope === 'all'
+          ? 'Default'
+          : host;
     const text = !s.enabled
-      ? 'Rule saved. Routing stays paused.'
+      ? (id ? 'Rule saved.' : 'Rule removed.') + ' Smol is still paused.'
       : id
-        ? 'Choice applied. Reload open sites.'
-        : 'Choice cleared.';
+        ? scopeName + ' · ' + info(id).name + (fromSettings ? '' : '. Reload open pages.')
+        : 'Rule removed. Reload open pages.';
     toast(text, async () => {
       await send({ cmd: 'undo' });
       draw();
       toast('Change undone.');
     });
   };
-  if (!id)
+  // The target and scope are explicit. Ordinary changes are reversible via Undo.
+  if (id && info(id).first?.metered)
     return modal(
-      'Clear this choice?',
-      note(
-        'The next matching rule or browser default will take over. Sites may see your regular IP.',
-      ),
-      'Clear choice',
+      'Use a pay-per-GB proxy?',
+      note('Your provider may charge for data.'),
+      'Use proxy',
       apply,
     );
-  if (id === 'direct')
-    return modal(
-      'Use your regular connection?',
-      note(
-        'Sites will see your regular IP. ' +
-          (scope === 'all' ? 'Saved exceptions stay in place.' : ''),
-      ),
-      'Use no proxy',
-      apply,
-    );
-  const cost = info(id).first?.metered ? ' Your provider may charge for data.' : '';
-  if (!s.enabled && (!fromSettings || scope === 'tab'))
-    return modal(
-      'Turn routing on?',
-      note(
-        'Apply this choice and resume saved routes. ' +
-          (scope === 'all'
-            ? 'Existing site exceptions stay in place.'
-            : 'Other websites follow your current default · ' + info(s.defaultId).name + '.') +
-          (firefox ? ' Includes private windows.' : '') +
-          cost,
-      ),
-      'Turn on',
-      apply,
-    );
-  if (cost) return modal('Use a metered proxy?', note(cost), 'Use proxy', apply);
   return apply();
 }
 actions['no-fallback'] = async () => {

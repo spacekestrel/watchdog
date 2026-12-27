@@ -19,25 +19,25 @@ function desktopGroupRow(g) {
     live?.ok && live.controls && (active || (live.groupSupport && s.pcAuto && !invalid));
   const subtitle = invalid
     ? 'Replace unavailable servers'
-    : g.members.length + ' servers · ' + (g.auto ? 'Fastest first' : 'My order');
+    : g.members.length + ' servers · ' + (g.auto ? 'Lowest ping' : 'My order');
   const label = line(g.name, subtitle);
   const title = g.external
     ? `<div class="cell">${label}</div>`
     : `<button type="button" class="cell" ${attr('edit-desktop', g.id)} aria-label="${active || !live?.ok ? 'View' : 'Edit'} ${esc(g.name)}">${label}</button>`;
   return `<div class="ruleBox deskGroupRow">${title}
     ${active ? tag(s.pcAuto ? 'Active' : 'Selected', s.pcAuto ? 'green' : '') : ''}
-    <button class="groupSwitch${active && !s.pcAuto ? ' suspended' : ''}" type="button" role="switch" aria-label="Use ${esc(g.name)} for all linked apps" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
+    <button class="groupSwitch${active && !s.pcAuto ? ' suspended' : ''}" type="button" role="switch" aria-label="Use ${esc(g.name)} for every app using Watchdog" aria-checked="${active}" ${attr(active ? 'stop-desktop' : 'use-desktop', g.id)} ${enabled ? '' : 'disabled'}><span class="lever"></span></button></div>`;
 }
 function desktopGroupHelp() {
   if (!live?.ok) return btn('pc', 'Reconnect Watchdog', 'desktop', 'link');
-  if (!live.controls) return btn('unlock', 'Enable controls to use groups', 'lock', 'link');
+  if (!live.controls) return btn('unlock', 'Allow Smol to manage groups', 'lock', 'link');
   if (!live.groupSupport)
     return `<button type="button" class="link" ${attr('group-setup')} aria-expanded="false" aria-controls="groupGuide">Update Watchdog to use groups ${ico('down', 15)}</button>
     <div id="groupGuide" hidden>
       ${note('You can still save and edit groups. To turn one on, update Watchdog and restart its monitor. Then run this in the updated Smol bundle.')}
       <textarea id="cmd" aria-label="Smol setup command" readonly rows="2">python3 -IB native/install.py --allow-control</textarea>
       ${btn('copy-text', 'Copy command', 'copy', 'small', 'cmd')}
-      ${note('This lets Smol switch servers for all linked apps. Reopen Smol after setup.')}
+      ${note('This lets Smol switch servers for every app using Watchdog. Reopen Smol after setup.')}
     </div>`;
   if (!s.pcAuto) return btn('pc', 'Turn on Auto-switch to use groups', 'gear', 'link');
   return '';
@@ -77,13 +77,13 @@ function desktopSuggestion() {
 function desktopEditor() {
   const active = sameGroup(deskEdit);
   const editable = live?.ok && !active;
-  const order = deskEdit.auto ? 'Fastest first' : 'My order';
+  const order = deskEdit.auto ? 'Lowest ping' : 'My order';
   const members = Routes.desktopMembers(s, deskEdit);
   const options = editable
     ? seg(
         'desk-mode',
         [
-          ['fast', 'Fastest first'],
+          ['fast', 'Lowest ping'],
           ['manual', 'My order'],
         ],
         deskEdit.auto ? 'fast' : 'manual',
@@ -97,7 +97,7 @@ function desktopEditor() {
       deskEdit.name,
       editable ? 'maxlength="32"' : 'readonly',
     ) +
-    `<div class="between orderLine"><div class="withHint"><h3>Backup order</h3>${hintButton('desktopEditor')}</div>${options}</div>
+    `<div class="between orderLine"><div class="withHint"><h3>Order</h3>${hintButton('desktopEditor')}</div>${options}</div>
     <div class="between listCaption" id="deskCount" aria-live="polite">${desktopCount(members, editable)}</div>
     <div id="priorities" class="panel">${priorityRows(members, editable)}</div>`;
   if (!live?.ok) return form + btn('pc', 'Reconnect Watchdog to edit', 'desktop', 'wide');
@@ -106,7 +106,7 @@ function desktopEditor() {
       form +
       (live.controls
         ? note('To edit this group, turn it off in Proxies.')
-        : btn('unlock', 'Enable controls to edit', 'lock', 'wide'))
+        : btn('unlock', 'Allow Smol to manage groups', 'lock', 'wide'))
     );
   const available = desktopAvailable('');
   return (
@@ -146,7 +146,7 @@ function priorityRows(members, editable) {
           : p.blocked
             ? 'Blocked'
             : p.metered
-              ? 'Metered'
+              ? 'Pay per GB'
               : '';
       const state = issue
         ? tag(issue, 'rose')
@@ -179,7 +179,7 @@ function desktopChoices(list, q) {
       q
         ? 'No more matches. Try another search.'
         : desktopMatches('').length < 2
-          ? 'You need two unblocked, unmetered servers.'
+          ? 'Choose two servers without a block or data charge.'
           : 'All available servers are in this group.',
     )
   );
@@ -240,13 +240,11 @@ function setDesktopGroup(id, on) {
     on ? 'Use ' + g.name + '?' : 'Stop using ' + g.name + '?',
     note(
       on
-        ? 'Every app following Watchdog will switch together. If a server fails, Watchdog will only try servers in this group, even after the browser closes.'
-        : 'Keep the current server and let Watchdog use its usual backup list again.',
+        ? 'All apps using Watchdog will switch together. Watchdog will only try servers in this group, even after you close the browser.'
+        : 'Your current server stays connected. Watchdog can use its other backups again.',
     ) +
       (on && expected ? note('This replaces the current Watchdog group.', 'warning') : '') +
-      (on && (!s.enabled || route().id !== 'app')
-        ? note('This browser keeps its own routing settings.')
-        : ''),
+      (on && (!s.enabled || route().id !== 'app') ? note('Your browser rules stay the same.') : ''),
     on ? 'Use group' : 'Stop using group',
     async () => {
       toast('Waiting for Watchdog…');
