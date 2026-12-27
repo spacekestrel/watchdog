@@ -197,20 +197,74 @@ function details() {
   <div class="panel">${p.login && Core.canSendLogin(p, firefox) ? row('login', 'lock', signedIn.includes(p.id) ? 'Forget session login' : 'Sign in for this session', 'Your password is never saved to disk by Smol') : ''}${row('rename', 'edit', 'Edit label & country', 'Keep your library easy to scan')}</div>
   ${btn('delete', 'Remove proxy', 'trash', 'link danger', p.id)}`;
 }
+// Both editors work on a copy. Nothing reaches the browser or Watchdog until Save.
+let originalGroup;
+function groupDraft(group) {
+  originalGroup = group || { name: '', members: [], auto: true };
+  return structuredClone(originalGroup);
+}
+function groupMenu() {
+  const desktop = view === 'desktopEditor';
+  if (!desktop && view !== 'editor') return '';
+  if (!originalGroup.id || (desktop && sameGroup(originalGroup))) return '';
+  return `<button type="button" class="icon" aria-label="More group actions" popovertarget="groupMenu">${ico('more')}</button>
+    <div id="groupMenu" popover>${btn(desktop ? 'delete-desktop' : 'delete', 'Delete group', 'trash', 'danger', originalGroup.id)}</div>`;
+}
+function drawGroupBar() {
+  const bar = $('groupBar');
+  bar.hidden = true;
+  bar.replaceChildren();
+  if (view !== 'editor' && view !== 'desktopEditor') return;
+  const desktop = view === 'desktopEditor';
+  if (desktop && (!live?.ok || sameGroup(deskEdit))) return;
+  render(
+    bar,
+    '<span role="status">Unsaved edits</span>' +
+      btn('discard-group', 'Discard', '', 'small') +
+      btn(desktop ? 'save-desktop' : 'save-group', 'Save', 'check', 'small primary'),
+  );
+  updateGroupBar();
+}
+function updateGroupBar() {
+  const bar = $('groupBar');
+  const save = bar.querySelector('.primary');
+  if (!save) return;
+  const desktop = view === 'desktopEditor';
+  const draft = desktop ? deskEdit : edit;
+  const name = $(desktop ? 'deskName' : 'groupName').value.trim();
+  const original = originalGroup;
+  bar.hidden =
+    name === original.name &&
+    draft.auto === original.auto &&
+    draft.members.length === original.members.length &&
+    draft.members.every((id, i) => id === original.members[i]);
+  save.disabled =
+    bar.hidden ||
+    (desktop ? !validMembers(Routes.desktopMembers(s, draft)) : !name || draft.members.length < 2);
+}
+function discardGroup() {
+  const query = $('query')?.value;
+  if (view === 'desktopEditor') deskEdit = structuredClone(originalGroup);
+  else edit = structuredClone(originalGroup);
+  draw(true);
+  if (query) {
+    $('query').value = query;
+    filterDesktop(query.trim());
+  }
+  $('screen').focus({ preventScroll: true });
+}
 function editor() {
-  return `<div class="between">${headingHelp(edit.id ? 'Edit group' : 'New smart group', 'editor')}${edit.id ? btn('delete', 'Delete', 'trash', 'link danger', edit.id) : ''}</div>
-   ${field('Group name', 'groupName', 'e.g. Streaming', edit.name, 'maxlength="32"')}
-   ${seg(
+  return `${field('Group name', 'groupName', 'e.g. Streaming', edit.name, 'maxlength="32"')}
+   <div class="between orderLine"><div class="withHint"><h3>Backup order</h3>${hintButton('editor')}</div>${seg(
      'order',
      [
        ['auto', 'Fastest first'],
        ['manual', 'My order'],
      ],
      edit.auto ? 'auto' : 'manual',
-   )}
+   )}</div>
    ${note(edit.auto ? 'Last successful test times come first. Untested proxies follow, then failed ones.' : 'Smol tries these proxies from top to bottom.')}
-   <div id="members">${groupMembers()}</div>
-   <div class="sticky">${btn('save-group', 'Save group', 'check', 'primary wide')}</div>`;
+   <div id="members">${groupMembers()}</div>`;
 }
 function groupMembers() {
   const ordered = edit.members.map((id) => s.servers.find((p) => p.id === id));
@@ -233,15 +287,19 @@ function groupMembers() {
 function editGroup(id) {
   if (!canGroupBrowser()) return toast('Add two unmetered proxies to create a group.');
 
-  edit = id ? structuredClone(info(id).group) : { name: '', members: [], auto: true };
+  edit = groupDraft(id ? info(id).group : null);
   go('editor');
+}
+function updateBrowserMembers() {
+  render($('members'), groupMembers());
+  updateGroupBar();
 }
 function move(id, delta) {
   const i = edit.members.indexOf(id);
   if (i < 0 || i + delta < 0 || i + delta >= edit.members.length) return;
   edit.members.splice(i, 1);
   edit.members.splice(i + delta, 0, id);
-  render($('members'), groupMembers());
+  updateBrowserMembers();
 }
 function clearDraft() {
   mode = 'paste';
@@ -255,6 +313,7 @@ function clearDraft() {
 }
 Object.assign(actions, {
   edit: editGroup,
+  'discard-group': discardGroup,
   'make-group': () => editGroup(''),
   groups: newGroup,
   fold: (key) => {
@@ -285,11 +344,11 @@ Object.assign(actions, {
   },
   unpick: (id) => {
     edit.members = edit.members.filter((v) => v !== id);
-    render($('members'), groupMembers());
+    updateBrowserMembers();
   },
   include: (id) => {
     edit.members.push(id);
-    render($('members'), groupMembers());
+    updateBrowserMembers();
   },
   higher: (id) => move(id, -1),
   lower: (id) => move(id, 1),
@@ -307,9 +366,13 @@ Object.assign(actions, {
   },
   delete: (id) =>
     modal(
-      'Remove ' + info(id).name + '?',
-      note('Remove this item from Proxies.'),
-      'Remove',
+      (view === 'editor' ? 'Delete ' : 'Remove ') + info(id).name + '?',
+      note(
+        view === 'editor'
+          ? 'Your browser proxies will stay in Proxies.'
+          : 'Remove this item from Proxies.',
+      ),
+      view === 'editor' ? 'Delete' : 'Remove',
       async () => {
         await send({ cmd: 'discard', id });
         exits.delete(id);

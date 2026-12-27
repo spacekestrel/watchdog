@@ -461,6 +461,45 @@ def check_saved_group(b, group_id):
     )
 
 
+def group_input(b, selector, text):
+    b.js(
+        """
+        const input = document.querySelector(arguments[0]);
+        input.value = arguments[1];
+        input.dispatchEvent(new Event('input', {bubbles:true}));
+    """,
+        selector,
+        text,
+    )
+
+
+def check_group_bar(b, visible, can_save=False):
+    assert b.js(
+        """
+        const bar = document.querySelector('#groupBar');
+        const save = bar.querySelector('.primary');
+        const box = bar.getBoundingClientRect();
+        return (box.height > 0) === arguments[0] && !save.disabled === arguments[1]
+            && (!arguments[0] || (box.bottom <= 600 && box.top >=
+                document.querySelector('#screen').getBoundingClientRect().bottom - 1
+                && bar.scrollWidth <= bar.clientWidth));
+    """,
+        visible,
+        can_save,
+    )
+
+
+def open_group_menu(b):
+    b.js("document.querySelector('[popovertarget=groupMenu]').click()")
+    b.wait("document.querySelector('#groupMenu:popover-open')")
+    assert b.js("""
+        const panel = document.querySelector('#groupMenu').getBoundingClientRect();
+        const box = document.querySelector('#popup').getBoundingClientRect();
+        return panel.left >= box.left && panel.right <= box.right && panel.height > 0
+            && panel.top >= box.top && panel.bottom <= box.bottom;
+    """)
+
+
 def desktop_groups(b, home):
     click = b.click
     before = b.call(dict(cmd="read"))
@@ -477,12 +516,12 @@ def desktop_groups(b, home):
         "const q=document.querySelector('#query');q.value='unmatched-list';q.dispatchEvent(new Event('input',{bubbles:true}))"
     )
     click("groups")
-    assert b.js("return document.querySelector('[data-action=save-desktop]').disabled")
-    b.js("""
-      document.querySelector('#deskName').value='Streaming';
-      const filter=document.querySelector('#query');
-      filter.value='SOCKS5';filter.dispatchEvent(new Event('input',{bubbles:true}));
-    """)
+    check_group_bar(b, False)
+    assert b.js("return !document.querySelector('#groupMenu')")
+    group_input(b, "#query", "SOCKS5")
+    check_group_bar(b, False)
+    group_input(b, "#deskName", "Streaming")
+    check_group_bar(b, True)
     assert b.js("return document.querySelectorAll('[data-action=desk-add]').length") == 1
     click("desk-add")
     assert b.js("return document.querySelector('[data-action=save-desktop]').disabled")
@@ -491,7 +530,7 @@ def desktop_groups(b, home):
     )
     assert b.js("return document.querySelectorAll('[data-action=desk-remove]').length") == 1
     click("desk-add")
-    assert b.js("return !document.querySelector('[data-action=save-desktop]').disabled")
+    check_group_bar(b, True, True)
     b.shot("desktop-group")
     click("desk-remove")
     click("desk-bulk")
@@ -523,15 +562,47 @@ def desktop_groups(b, home):
     assert b.js("return document.querySelector('#deskName').value") == "Streaming"
     assert b.js("""
         const selectors = ['#deskName','[data-action=desk-mode]','#priorities','#query',
-           '#deskChoices','[data-action=save-desktop]','[data-action=delete-desktop]'];
+           '#deskChoices','[popovertarget=groupMenu]'];
         return selectors.every(sel=>document.querySelector(sel)?.getBoundingClientRect().bottom<=600)
             && document.querySelector('#screen').dataset.view==='desktopEditor'
             && !document.querySelector('[data-action=desk-next], [data-action=edit-desktop], .groupState, [data-action=group-setup]');
     """)
+    check_group_bar(b, False)
+    assert b.js("return !document.querySelector('#groupMenu:popover-open')")
+    open_group_menu(b)
+    b.shot("desktop-menu")
+    b.key("\ue00c")
+    b.wait("!document.querySelector('#groupMenu:popover-open')")
+    check_group_bar(b, False)
+    group_input(b, "#deskName", "New name")
+    check_group_bar(b, True, True)
+    group_input(b, "#deskName", "Streaming")
+    check_group_bar(b, False)
+    click("desk-up", ids[1])
+    check_group_bar(b, True, True)
+    click("desk-down", ids[1])
+    check_group_bar(b, False)
     click("desk-remove", ids[-1])
     b.shot("desktop-edit")
-    b.js("document.querySelector('#deskName').value='Discard this edit'")
+    group_input(b, "#query", "SOCKS5")
+    group_input(b, "#deskName", "Discard this edit")
+    click("desk-mode", "fast")
+    click("discard-group")
+    check_group_bar(b, False)
+    assert b.js("""
+        return document.querySelector('#deskName').value === 'Streaming'
+            && document.querySelector('#query').value === 'SOCKS5'
+            && document.querySelector('[data-action=desk-mode][aria-pressed=true]').dataset.id === 'manual'
+            && document.querySelectorAll('[data-action=desk-remove]').length === 3;
+    """)
+    click("desk-mode", "fast")
+    check_group_bar(b, True, True)
     click("back")
+    assert b.js("return document.querySelector('#dialog').open")
+    click("close")
+    check_group_bar(b, True, True)
+    click("back")
+    click("confirm")
     assert b.call(dict(cmd="read"))["desktopGroups"] == saved["desktopGroups"]
 
     # Omit group support in the disposable test installation to emulate an older bridge.
@@ -557,8 +628,8 @@ def desktop_groups(b, home):
         b.shot("desktop-fast")
         click("desk-add", ids[-1])
         click("desk-mode", "manual")
-        click("save-desktop")
-        check_saved_group(b, group_id)
+        check_group_bar(b, False)
+        click("back")
         assert b.call(dict(cmd="read"))["desktopGroups"] == saved["desktopGroups"]
         click("group-setup")
         assert b.js("""
@@ -589,7 +660,7 @@ def desktop_groups(b, home):
     assert shelves(b) == ["app", "desktopGroups"]
     click("edit-desktop", group_id)
     assert b.js(
-        "return document.querySelector('#deskName').readOnly && !document.querySelector('[data-action=delete-desktop]')"
+        "return document.querySelector('#deskName').readOnly && !document.querySelector('#groupMenu, #groupBar button')"
     )
     click("stop-desktop")
     click("close")
@@ -609,6 +680,11 @@ def desktop_groups(b, home):
     ]
     assert changed["live"]["activeGroup"] is None and changed["live"]["selected"]["id"] == current
     click("edit-desktop", group_id)
+    open_group_menu(b)
+    click("delete-desktop")
+    click("close")
+    assert b.call(dict(cmd="read"))["desktopGroups"] == changed["desktopGroups"]
+    open_group_menu(b)
     click("delete-desktop")
     click("confirm")
     assert not b.call(dict(cmd="read"))["desktopGroups"]
@@ -786,12 +862,36 @@ def companion(b, home):
     assert shelves(b) == ["app", "servers", "desktopGroups"]
     click("groups")
     click("make-group")
-    b.js("document.querySelector('#groupName').value='Browser backups'")
+    check_group_bar(b, False)
+    group_input(b, "#groupName", "Browser backups")
     for item in b.call(dict(cmd="read"))["config"]["proxies"]:
         click("include", item["id"])
     click("save-group")
-    check_saved_group(b, b.call(dict(cmd="read"))["config"]["groups"][0]["id"])
+    browser_group = b.call(dict(cmd="read"))["config"]["groups"][0]
+    check_saved_group(b, browser_group["id"])
     assert shelves(b) == ["app", "servers", "desktopGroups", "groups"]
+    click("edit", browser_group["id"])
+    check_group_bar(b, False)
+    click("unpick")
+    check_group_bar(b, True)
+    click("discard-group")
+    check_group_bar(b, False)
+    click("order", "manual")
+    check_group_bar(b, True, True)
+    click("lower")
+    group_input(b, "#groupName", "Browser only")
+    b.shot("browser-edit")
+    click("save-group")
+    updated = b.call(dict(cmd="read"))["config"]["groups"][0]
+    assert updated["name"] == "Browser only" and not updated["auto"]
+    assert updated["members"] == browser_group["members"][::-1]
+    click("edit", updated["id"])
+    check_group_bar(b, False)
+    open_group_menu(b)
+    click("delete")
+    click("confirm")
+    assert not b.call(dict(cmd="read"))["config"]["groups"]
+    assert len(b.call(dict(cmd="read"))["config"]["proxies"]) == 2
     assert not b.call(dict(cmd="read"))["config"]["enabled"]
     assert b.settings()["value"] == orig["value"]
     print("Direct import and both group sources below the proxies passed", flush=True)

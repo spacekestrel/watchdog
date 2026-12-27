@@ -35,7 +35,7 @@ The test helper suite requires `/usr/bin/curl`. It checks install and removal al
 
 ## Browser integration
 
-Both browsers exercise the one-screen group editor, filtered additions, manual priority, discarding drafts, saving without switching, editing with an older bridge, the disabled switch and update guide in Proxies, confirming and cancelling shared changes, the active group lock, stopping and deleting. Browser-only groups and saved site routes run separately.
+Both browsers exercise the one-screen group editor, filtered additions, manual priority, saving without switching, editing with an older bridge, the disabled switch and update guide in Proxies, confirming and cancelling shared changes, the active group lock, stopping and deleting. The tests check that the Save bar appears only for edits, that Discard restores the original group and that removing a group via **•••** preserves its proxies. Browser-only groups and saved site routes run separately.
 
 Install the matching browser drivers, Xvfb, xauth, D-Bus, the GUI dependencies and NSS `certutil` in the test environment. Set `CHROME`, `CHROMEDRIVER`, `FIREFOX`, `GECKODRIVER` and `WD_XRAY` to absolute paths. Use Chrome for Testing for unpacked loading and the Firefox executable directly. Run in a disposable graphical session.
 

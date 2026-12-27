@@ -1624,7 +1624,52 @@ input[readonly] {
   justify-self: start;
 }
 
-#screen[data-view='desktopEditor'] {
+#head .i-more {
+  stroke-width: 3.8;
+}
+#groupMenu {
+  margin: 0;
+  inset: 48px max(12px, calc(50% - 188px)) auto auto;
+  border: 1px solid #55425f;
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--panel);
+  box-shadow: 0 7px 22px #08040c80;
+}
+#groupMenu button,
+#groupBar [data-action='discard-group'] {
+  background: transparent;
+  border-color: transparent;
+}
+#groupMenu button:hover {
+  background: #472737;
+}
+#groupBar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 15px 13px;
+  padding: 7px 8px 7px 13px;
+  border: 1px solid #594365;
+  border-radius: 13px;
+  background: #30243c;
+  font-size: 13px;
+}
+#groupBar span {
+  margin-right: auto;
+}
+#groupBar button {
+  font-size: 13px;
+  min-height: 34px;
+  gap: 6px;
+}
+#groupBar [data-action='discard-group']:hover {
+  background: #483657;
+}
+#groupBar:not([hidden]) + #notice {
+  bottom: 73px;
+}
+#screen:is([data-view='editor'], [data-view='desktopEditor']) {
   padding-block: 12px 14px;
   gap: 9px;
 }
@@ -1653,14 +1698,28 @@ input[readonly] {
   overflow-y: auto;
   overscroll-behavior: contain;
   align-content: start;
+  grid-auto-rows: max-content;
 }
 #priorities {
+  container-type: inline-size;
   max-height: 135px;
   background: #2b2236;
   border-color: #4f3e5e;
 }
 #priorities:empty {
   display: none;
+}
+#priorities .deskLabel,
+#priorities .deskLabel small {
+  line-height: 1.2;
+}
+@container (max-width: 325px) {
+  .deskRow:has(.reorder) .orderDelay {
+    display: none;
+  }
+  .deskRow .deskLabel {
+    font-size: 13px;
+  }
 }
 #screen[data-view='desktopEditor'] #deskChoices {
   flex: 1 1 auto;
@@ -1726,8 +1785,16 @@ input[readonly] {
   flex-shrink: 1;
 }
 @media (max-width: 365px) {
-  .quality,
-  .deskRow:has(.reorder) .orderDelay {
+  #groupBar {
+    margin-inline: 10px;
+    padding-left: 9px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  #groupBar button {
+    padding-inline: 7px;
+  }
+  .quality {
     display: none;
   }
   .deskRow,

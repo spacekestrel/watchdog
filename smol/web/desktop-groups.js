@@ -43,7 +43,7 @@ function desktopGroupHelp() {
   return '';
 }
 function startDesktop(g) {
-  deskEdit = g ? structuredClone(g) : { name: '', members: [], auto: true };
+  deskEdit = groupDraft(g);
   go('desktopEditor');
 }
 function desktopMatches(q) {
@@ -113,15 +113,7 @@ function desktopEditor() {
     form +
     `<div id="availableTitle" class="between listCaption">${availableHeading(available)}</div>
     ${search('Search available servers')}
-    <div id="deskChoices" class="panel">${desktopChoices(available, '')}</div>` +
-    btn(
-      'save-desktop',
-      deskEdit.id ? 'Save changes' : 'Save group',
-      'check',
-      'primary wide',
-      '',
-      !validMembers(members),
-    )
+    <div id="deskChoices" class="panel">${desktopChoices(available, '')}</div>`
   );
 }
 function validMembers(members) {
@@ -203,7 +195,7 @@ function updateMembers() {
   render($('deskCount'), desktopCount(members, true));
   render($('priorities'), priorityRows(members, true));
   $('deskName').placeholder = members.length ? desktopSuggestion() : 'e.g. Streaming';
-  document.querySelector('[data-action="save-desktop"]').disabled = !validMembers(members);
+  updateGroupBar();
 }
 function changeMembers(add, remove) {
   const dropped = new Set(remove);

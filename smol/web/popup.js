@@ -64,6 +64,7 @@ const shapes = {
   search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
   plus: 'M5 12h14M12 5v14',
   minus: 'M5 12h14',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   paste: 'M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6m-6 4h4',
   edit: 'm4 16 12-12 4 4-12 12-5 1zM14 6l4 4',
   file: 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
@@ -236,15 +237,14 @@ function header() {
   const local = {
     library: 'Proxies',
     groupSource: 'New group',
+    editor: edit?.id ? 'Edit group' : 'New group',
     desktopEditor: deskEdit?.id ? 'Edit group' : 'New group',
   }[view];
   if (local) {
     const right =
       view === 'library'
         ? btn('groups', 'Groups', 'group', 'small') + btn('add', 'Add', 'plus', 'primary small')
-        : view === 'desktopEditor' && deskEdit?.id && !sameGroup(deskEdit)
-          ? btn('delete-desktop', 'Delete', 'trash', 'link danger')
-          : '';
+        : groupMenu();
     render($('head'), ib('back', 'Back', 'left') + '<h1>' + local + '</h1>' + right);
     return;
   }
@@ -290,6 +290,7 @@ function draw(keep = false) {
       transferPage,
     }[view](),
   );
+  drawGroupBar();
   here.scrollTop = keep ? pos : 0;
   bindHopHover(document.querySelector('#popup .mainAction'));
   animate();
@@ -358,6 +359,10 @@ function back() {
   if (prev) go(prev.view, { back: true });
   else if (view !== 'home' && view !== 'first') go('home');
 }
+function leaveScreen() {
+  if ($('groupBar').hidden) return back();
+  modal('Discard edits?', note('Your changes to this group won’t be saved.'), 'Discard', back);
+}
 function rules() {
   const entries = [...s.rules.entries()];
   const overrides = s.tabs.filter((t) => t.override);
@@ -389,7 +394,7 @@ Object.assign(actions, {
     $('dialog').close();
     return go?.();
   },
-  back,
+  back: leaveScreen,
   home: () => go(!s.enabled && !s.servers.length && s.defaultId === 'direct' ? 'first' : 'home'),
   undo: () => undoAction?.(),
   library: () => {
@@ -441,6 +446,7 @@ function start() {
     }
   });
   document.addEventListener('input', (e) => {
+    if (e.target.id === 'deskName' || e.target.id === 'groupName') updateGroupBar();
     if (e.target.id === 'query') {
       const q = e.target.value.trim();
       if (view === 'pc' && $('pcRows'))
@@ -473,13 +479,14 @@ function start() {
       return;
     }
     if (e.key === 'Escape') {
+      if ($('groupMenu')?.matches(':popover-open')) return;
       if (hideHint()) {
         e.preventDefault();
         return;
       }
       if (e.target.type === 'search' && e.target.value) return;
       if (view !== 'home' && view !== 'first') e.preventDefault();
-      back();
+      leaveScreen();
       return;
     }
     if (

@@ -50,6 +50,8 @@ Open **Proxies** and search by country, ID, protocol or name. Click a section he
 - **Browser only** appears after you save your first browser proxy. **+ Add** opens the import form directly. Paste a list, load a file or enter an address.
 - **Groups** creates a backup group. If both lists have enough servers, choose **Watchdog servers** for shared backups or **Browser proxies** for specific sites. Saved groups appear below the proxy lists.
 
+Click a group’s name to edit it. **Save** and **Discard** appear at the bottom when you change the name, members or order. **Discard** restores the original settings and keeps the editor open. To remove the group, choose **••• → Delete group** and confirm. Its servers stay in your library.
+
 ## Enable shared groups
 
 You need Watchdog and the Smol bridge from the same source checkout. The signed Watchdog 0.5.0 download lacks group support, even though the development app still reports the same version. **If you already use a released Watchdog installation, try the source build in a separate Linux user account.** The source installer only handles fresh installations.
@@ -68,7 +70,7 @@ If you already run Watchdog from this checkout, only the second command is neede
 1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **Groups**, then **Watchdog servers** if prompted.
 2. On the same screen, name the group or keep the suggested name. Add at least two servers with **+** and remove members with **−**. Search by country, protocol or ID. **Add all** adds the remaining matches. Blocked and metered servers stay out of the list.
 3. **Fastest first** ranks by measured delay, with unknown delays last. **My order** puts arrows beside the members so you can move them up or down.
-4. Save to return to **Proxies**. Back discards the draft. Neither action changes your connection.
+4. Choose **Save** to return to **Proxies**. If you go back with unsaved edits, Smol asks before discarding them. Neither action changes your connection.
 
 The switch beside a group’s name turns it on or off after confirmation. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
 
@@ -80,7 +82,7 @@ You can save a group using a linked older app. Activation needs the matching Wat
 
 Choose **Proxies → Groups**, then **Browser proxies** if prompted. Pick at least two unmetered proxies. Choose **My order** for manual priority or **Fastest first** to rank them by the most recent successful test time. Untested entries follow measured ones, then failed entries. Open **Proxies → Browser only → Test list** to update the order. The measurement includes helper startup and the HTTPS request. It does not measure download speed.
 
-**Save group** returns to **Proxies**. Click the group to edit it, or choose **Use** beside it to assign it to websites. Open **Backups** to see the configured order. The browser manages retries on connection failures and may remember an unavailable server. A rejected login or a website error may not trigger a retry. The popup shows the primary and cannot identify the proxy used by every individual request. Upgrades keep previous whole-list backups until you turn them off or choose a new default proxy.
+**Save** returns to **Proxies**. Click the group to edit it, or choose **Use** beside it to assign it to websites. Open **Backups** to see the configured order. The browser manages retries on connection failures and may remember an unavailable server. A rejected login or a website error may not trigger a retry. The popup shows the primary and cannot identify the proxy used by every individual request. Upgrades keep previous whole-list backups until you turn them off or choose a new default proxy.
 
 ## Website choices
 

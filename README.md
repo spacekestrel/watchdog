@@ -159,7 +159,7 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 <p align="center">
   <img src="docs/smol-home.png" width="31%" alt="Smol in Chrome showing the current proxy, Hop, Backups and Exit IP.">
   <img src="docs/smol-active-group.png" width="31%" alt="The Proxies list with a switch beside the active Streaming group.">
-  <img src="docs/smol-groups.png" width="31%" alt="Editing a two-server group and choosing between Fastest first and My order in Firefox.">
+  <img src="docs/smol-groups.png" width="31%" alt="Firefox shows Discard and Save after editing a two-server group.">
 </p>
 
 **Smol 0.2.0 is available [from source on main](smol/README.md#build-from-source).** The screenshots show this build. The packaged Smol 0.1.0 and Watchdog 0.5.0 downloads predate groups.
@@ -173,8 +173,8 @@ Suppose you have 31 servers but only want to use Germany and Poland for work. Pu
 | One website or just your browser | [Browser groups](smol/README.md#browser-groups) use your own HTTP, HTTPS or SOCKS5 proxies. Assign different groups to different sites. No Watchdog app needed. |
 | Every app following Watchdog | [Watchdog groups](smol/README.md#watchdog-groups) use servers from the app, including VLESS subscriptions. One group can be active at a time. Watchdog keeps it running after you close the browser. |
 
-1. Open **Proxies → Groups** and add at least two servers. Choose **Fastest first** to rank them by measured delay or **My order** to set the priority yourself.
-2. **Save** keeps your connection unchanged. Click the group name to edit its servers and order on one screen.
+1. Open **Proxies → Groups** and add at least two servers. Choose **Fastest first** to rank them by measured delay or **My order** to set the priority yourself. **Save** creates the group without switching servers.
+2. Click a group name to edit its servers and order. **Save** and **Discard** appear when you make a change. To delete a group, open **•••** and choose **Delete group**. Your servers stay in the list.
 3. For a browser group, click **Use** and choose where it applies. For a Watchdog group, turn on the switch beside its name and confirm. Turning it off keeps the current server and restores normal backups.
 
 Shared groups need the [Watchdog app and bridge from the same checkout](smol/README.md#enable-shared-groups), shared controls and **Auto-switch**. Metered proxies stay out of groups.
