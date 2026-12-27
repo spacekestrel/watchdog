@@ -403,14 +403,22 @@ def check_toolbar_help(b):
     panel = "(globalThis.browser || chrome).extension.getViews({type:'popup'})[0]"
     b.wait(f"{panel}?.document.querySelector('[data-action=add]')")
     b.js(f"{panel}.document.querySelector('[data-action=add]').click()")
-    b.wait(f"{panel}?.document.querySelector('.hint[data-id=meter]')")
+    # A toolbar view can exist while Firefox is still sizing and focusing it.
+    # Hover only once the destination has finished sliding into place.
+    b.wait(f"""(() => {{
+        const d = {panel}?.document;
+        return d?.querySelector('.hint[data-id=meter]') &&
+            d.querySelector('#screen').getAnimations().length === 0;
+    }})()""")
     b.js(f"""
         const w = {panel};
         w.document.querySelector('.hint[data-id=meter]').dispatchEvent(
             new w.PointerEvent('pointerenter', {{pointerType:'mouse'}}));
         w.dispatchEvent(new w.Event('resize'));
     """)
-    time.sleep(0.5)
+    b.wait(f"{panel}?.document.querySelector('#tooltip:not([hidden])')?.offsetHeight > 0", 3)
+    b.js(f"const w = {panel}; w.dispatchEvent(new w.Event('resize'))")
+    time.sleep(0.2)
     assert b.js(f"""
         const w = {panel}, d = w.document, tip = d.querySelector('#tooltip');
         return !tip.hidden && tip.offsetHeight > 0 && tip.textContent.includes('charges for data')
