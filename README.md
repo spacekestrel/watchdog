@@ -186,7 +186,7 @@ Shared groups need [Watchdog Desktop and the bridge from the same checkout](smol
 Pause or resume Smol with one click. Pausing restores your browser’s usual settings and keeps your rules. Watchdog Desktop keeps running.
 
 - **Hop** searches your browser proxies and linked servers by country, name, port or ID. Under **Watchdog Desktop servers**, choose a server or **Test & switch**. Smol shows how much data the speed test could use before you start.
-- **Follow Watchdog Desktop** uses the same server as your computer. **Connect directly** skips the proxy. You can apply either choice or one of your own proxies to one site or the whole browser. A temporary choice follows one tab in Firefox. In Chrome it covers that hostname across tabs until the original tab closes.
+- In **Settings**, choose how Firefox or Chrome connects by default. **Follow Watchdog Desktop** keeps your browser on the same server as Watchdog Desktop, even when it switches. **Connect directly** skips the proxy. You can also pick a saved browser proxy. Website and temporary rules still apply.
 - In **Website rules**, check which saved rule matches a link before visiting it. Right-click a page to use or skip a proxy for that site.
 - **Activity** shows recent switches, checks and errors without logging site addresses. **Proxy IP** checks your first-choice proxy on request.
 - **Import & export** lets you copy proxy addresses without logins or transfer browser groups and rules. [Privacy and permissions](smol/PRIVACY.md)

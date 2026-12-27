@@ -91,7 +91,7 @@ function home() {
       r.policy.scope === 'all'
         ? s.rules.size
           ? 'Saved website rules still apply'
-          : 'Hop to choose a proxy'
+          : 'Choose how to connect in Settings'
         : 'Other websites keep their own rules',
   }[r.status];
   const trafficLabel = pc ? (live?.rates ? 'All apps' : '') : browserName;
@@ -197,10 +197,54 @@ function pickerTarget() {
 }
 function pick() {
   const target = pickerTarget();
-  return `<div class="between">${headingHelp(target ? 'Choose a connection' : 'Hop', 'pick')}${btn('add', 'Add proxy', 'plus', 'link')}</div>
-    ${target ? note('For ' + target) : ''}
+  const heading = destination?.savedOnly ? 'Choose a saved proxy' : 'Choose a connection';
+  return `<div class="between">${headingHelp(target ? heading : 'Hop', target ? 'pick' : 'hop')}${target && !destination.savedOnly ? btn('add', 'Add proxy', 'plus', 'link') : ''}</div>
+    ${target ? note(destination.type === 'all' ? 'For websites without a rule.' : 'For ' + target) : ''}
     ${search('Search by country, name, address or ID')}
     <div id="options">${choices('')}</div>`;
+}
+// These are browser routes. Only Hop can switch a shared server from the picker.
+function browserConnections(current, q = '', defaults = false) {
+  const item = (id, icon, title, description) => {
+    const active = id === current;
+    return `<button type="button" class="cell choice${active ? ' selected' : ''}" ${attr(defaults ? 'set-default' : 'choose', id)} aria-current="${active}">
+      ${ico(icon, 22)}${line(title, description)}${ico(active ? 'check' : 'right', 16)}</button>`;
+  };
+  const query = q.toLowerCase();
+  const follow = 'follow watchdog desktop'.includes(query);
+  const direct = 'no proxy connect directly'.includes(query);
+  let rows = '';
+  if (follow && info('app').first)
+    rows += item(
+      'app',
+      'desktop',
+      'Follow Watchdog Desktop',
+      defaults
+        ? 'If it switches to Germany, so does ' + browserName + '.'
+        : 'Use the current Watchdog Desktop server.',
+    );
+  else if (follow && (!defaults || current === 'app'))
+    rows += row(
+      'pc',
+      'desktop',
+      'Set up Watchdog Desktop',
+      live?.ok
+        ? 'Choose a server in Watchdog Desktop first.'
+        : 'Link Smol to Watchdog Desktop on this computer.',
+    );
+  if (direct && (defaults || firefox || destination?.type !== 'tab'))
+    rows += item(
+      'direct',
+      'skip',
+      'Connect directly',
+      'Skip the proxy. Sites may see your usual IP.',
+    );
+  if (defaults && s.servers.length) {
+    const saved = current !== 'app' && current !== 'direct';
+    rows += `<button type="button" class="cell choice${saved ? ' selected' : ''}" ${attr('saved-default')} aria-current="${saved}">
+      ${ico('stack', 22)}${line('Use a saved proxy', saved ? info(current).name : 'Choose a proxy or group for ' + browserName + ' only.')}${ico('right', 16)}</button>`;
+  }
+  return rows ? '<div class="panel">' + rows + '</div>' : '';
 }
 function choices(q) {
   const t = targetTab(),
@@ -222,32 +266,27 @@ function choices(q) {
       .includes(q.toLowerCase());
   const choice = (a) => {
     const p = a.first || a.list[0],
-      pc = a.id === 'app',
       active = a.id === current,
       bk = a.ready.length - 1;
-    const desc = pc
-      ? 'Use the same server as your computer.'
-      : a.group
-        ? a.first
-          ? proxyName(p) +
-            ' · ' +
-            (bk ? bk + ' backup' + (bk === 1 ? '' : 's') : 'No backups ready')
-          : 'No servers available'
-        : [a.cc === 'XX' ? '' : Routes.regions[a.cc], p.protocol, p.metered ? 'Metered' : '']
-            .filter(Boolean)
-            .join(' · ');
+    const desc = a.group
+      ? a.first
+        ? proxyName(p) + ' · ' + (bk ? bk + ' backup' + (bk === 1 ? '' : 's') : 'No backups ready')
+        : 'No servers available'
+      : [a.cc === 'XX' ? '' : Routes.regions[a.cc], p.protocol, p.metered ? 'Metered' : '']
+          .filter(Boolean)
+          .join(' · ');
     const added = recentImports.includes(a.id);
     const label = added
       ? line(
           'Use ' + a.name + ' for ' + pickerTarget(),
           (hasLabel(p) ? address(p) + ' · ' : '') + p.protocol,
         )
-      : pc || a.group
-        ? line(pc ? 'Follow Watchdog Desktop' : a.name, desc)
+      : a.group
+        ? line(a.name, desc)
         : proxyLine(p, desc);
     return `<button type="button" class="cell choice ${added ? 'newChoice' : ''} ${active ? 'selected' : ''}" ${attr('choose', a.id)} aria-current="${active}" title="${esc(a.name)}">
-      ${pc ? ico('desktop', 24) : flag(a.cc)}${label}
-      ${!a.first ? tag('Set up') : !pc && a.first.ms ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}
+      ${flag(a.cc)}${label}
+      ${!a.first ? tag('Set up') : a.first.ms ? `<span class="delay">${esc(ms(a.first.ms))}</span>` : ''}
       ${active ? ico('check') : ico('right', 16)}</button>`;
   };
   const block = (title, items) =>
@@ -256,7 +295,6 @@ function choices(q) {
       : '';
   const groups = s.groups.map((g) => info(g.id)).filter(matches),
     servers = s.servers.map((p) => info(p.id)).filter(matches);
-  const app = info('app');
   const added = block(
     'Just added',
     servers.filter((a) => recentImports.includes(a.id)),
@@ -282,25 +320,7 @@ function choices(q) {
       ) +
       serverList(linked, q)
     : '';
-  const pc =
-    !q || 'follow watchdog desktop'.includes(q.toLowerCase())
-      ? app.first
-        ? choice(app)
-        : row(
-            'pc',
-            'desktop',
-            'Set up Watchdog Desktop',
-            live?.ok
-              ? 'Choose a server in Watchdog Desktop first.'
-              : 'Link Smol to the server on this computer.',
-          )
-      : '';
-  const direct =
-    !q || 'no proxy connect directly'.includes(q.toLowerCase())
-      ? `<button type="button" class="cell choice${current === 'direct' ? ' selected' : ''}" ${attr('choose', 'direct')} aria-current="${current === 'direct'}">
-          ${ico('skip', 24)}${line('Connect directly', destination ? 'Skip the proxy. Sites may see your usual IP.' : live?.ok ? 'Skip the proxy in this browser.' : 'Browse without a proxy.')}
-          ${current === 'direct' ? ico('check') : ico('right', 16)}</button>`
-      : '';
+  const connections = destination && !destination.savedOnly ? browserConnections(current, q) : '';
   const clear =
     !destination && !q && rule.scope !== 'all'
       ? btn(
@@ -314,19 +334,14 @@ function choices(q) {
           'link wide',
         )
       : '';
+  const results = added + sharedList + connections + normal;
+  const empty = q
+    ? 'No matches. Try a different name or address.'
+    : 'No servers yet. Go to Proxies → Add to save your first proxy.';
   return (
     (rule.scope === 'tab' ? clear : '') +
-      added +
-      sharedList +
-      normal +
-      (pc || direct
-        ? section('How ' + browserName + ' connects') +
-          '<div class="panel">' +
-          pc +
-          direct +
-          '</div>'
-        : '') +
-      (rule.scope === 'site' ? clear : '') || note('No matches. Try another name or add a proxy.')
+    (results || note(empty)) +
+    (rule.scope === 'site' ? clear : '')
   );
 }
 function chooseProxy(id) {
@@ -386,7 +401,8 @@ function clearRoute(scope, whichTab, host = '') {
 function applyChoice(scope, id = selection, ruleHost) {
   const host = ruleHost || destination?.host || tab().host;
   const tabId = destination?.whichTab ?? (id ? tab().id : tab().owner);
-  const fromSettings = !!destination;
+  const defaultSetting = view === 'settings' || !!destination?.savedOnly;
+  const fromSettings = !!destination || defaultSetting;
   const apply = async () => {
     if (
       scope === 'tab' &&
@@ -405,7 +421,10 @@ function applyChoice(scope, id = selection, ruleHost) {
       enable: !fromSettings || scope === 'tab',
     });
     yay = performance.now() + 2000;
-    go(fromSettings ? 'rules' : 'home', { root: true });
+    if (defaultSetting) {
+      if (view === 'settings') draw(true);
+      else back();
+    } else go(fromSettings ? 'rules' : 'home', { root: true });
     const scopeName =
       scope === 'tab'
         ? firefox
@@ -415,9 +434,13 @@ function applyChoice(scope, id = selection, ruleHost) {
           ? 'Default'
           : host;
     const text = !s.enabled
-      ? (id ? 'Rule saved.' : 'Rule removed.') + ' Smol is still paused.'
+      ? (scope === 'all' ? 'Default saved.' : id ? 'Rule saved.' : 'Rule removed.') +
+        ' Smol is still paused.'
       : id
-        ? scopeName + ' · ' + info(id).name + (fromSettings ? '' : '. Reload open pages.')
+        ? scopeName +
+          ' · ' +
+          info(id).name +
+          (fromSettings && !defaultSetting ? '' : '. Reload open pages.')
         : 'Rule removed. Reload open pages.';
     toast(text, async () => {
       await send({ cmd: 'undo' });

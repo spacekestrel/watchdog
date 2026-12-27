@@ -915,9 +915,6 @@ dialog h2 {
 #screen[data-view='library'] .cell > svg:last-child {
   display: none;
 }
-#screen[data-view='settings'] .cell {
-  padding: 8px 11px;
-}
 #screen h2 {
   overflow-wrap: anywhere;
 }
@@ -1223,17 +1220,26 @@ button.strip:hover:enabled,
   min-height: 20px;
   padding: 0;
 }
+#screen[data-view='settings'] {
+  gap: 8px;
+}
 #screen[data-view='settings'] .cell {
-  padding: 15px 12px;
-  min-height: 72px;
+  padding: 7px 11px;
+  min-height: 46px;
   font-size: 14px;
+}
+#screen[data-view='settings'] .choice {
+  padding-block: 9px;
+}
+#screen[data-view='settings'] .settingsMenu .cell {
+  padding-block: 6px;
 }
 #screen:is([data-view='settings'], [data-view='transferPage']) .cell small {
   white-space: normal;
 }
 #screen[data-view='settings'] .cell .tile {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
 }
 @media (max-width: 390px) {
   #screen[data-view='home'] {

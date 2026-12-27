@@ -37,8 +37,13 @@ For future updates, check [Smol releases](https://github.com/spacekestrel/watchd
 Pin Smol and click the toolbar dog while visiting a website.
 
 1. Choose **Add my own proxies** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If Watchdog Desktop is already linked, you can start with it or open **Proxies → + Add**.
-2. Click **Hop**. Pick a browser proxy, a group, **Follow Watchdog Desktop** or **Connect directly**. Choose where it applies. **Make it my default** keeps existing website rules. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
+2. Open **Settings**. Under **How Firefox connects** or **How Chrome connects**, pick the default for sites without a rule. You can undo the change. If Smol is paused, your choice takes effect when you resume.
+   - **Follow Watchdog Desktop** keeps the browser on the same server as Watchdog Desktop. If it switches from Poland to Germany, your browser follows.
+   - **Connect directly** skips the proxy. Websites may see your usual IP. This leaves Watchdog Desktop and your other apps alone.
+   - **Use a saved proxy** lets you choose a proxy or group saved in this browser.
 3. **Smol is on** means your rules are on. A site can still connect directly. The line under the switch tells you which choice applies and where it came from. One click pauses or resumes Smol across the browser. Pausing restores the browser’s usual settings and keeps your rules. Reload open sites to reconnect. Watchdog Desktop keeps running when Smol pauses.
+
+Use **Proxies → Add** to save more proxies. **Hop** lets you switch between saved servers and groups. Pick a browser proxy to use it on one site or as your default. **Always on…** also covers subdomains.
 
 To change the shared server, use **Hop → Watchdog Desktop servers**. Search for a country or server ID, then pick a server or **Test & switch**. Review the impact on other apps and the data estimate before starting the speed test. A successful test switches all linked apps to the winner. Website rules can follow Watchdog Desktop without changing its server.
 
@@ -90,7 +95,7 @@ Choose **Proxies → New group**, then **Firefox only** or **Chrome only** if pr
 
 ## Website choices
 
-- **Firefox** offers **Just this tab** on ordinary websites. With optional website access, the choice follows the tab across websites until it closes. Requests without that tab ID follow the website rules.
+- **Firefox** offers **Settings → Website rules → Just this tab** on ordinary websites. With optional website access, the choice follows the tab across websites until it closes. Requests without that tab ID follow the website rules.
 - **Chrome** offers **example.org in every tab** for a proxy. All tabs visiting that exact hostname share the temporary choice. Close the original tab to clear it. For direct access, use a saved website exception.
 - To add a proxy while creating a rule, choose **Add proxy** in the picker. Save the import and choose **Use … for …** to finish. Back leaves the proxy in your library without creating a rule or changing your default.
 - **Settings → Website rules** shows temporary choices, saved websites and the default. **Check a website** previews saved choices without contacting the website. The longest matching hostname wins. Up to 200 saved rules are supported. Temporary choices take priority.

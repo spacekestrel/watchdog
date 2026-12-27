@@ -246,6 +246,7 @@ function domain(raw) {
 function header() {
   const local = {
     library: 'Proxies',
+    settings: 'Settings',
     groupSource: 'New group',
     editor: edit?.id ? 'Edit group' : 'New group',
     desktopEditor: !deskEdit?.id
@@ -258,7 +259,9 @@ function header() {
     const right =
       view === 'library'
         ? btn('groups', 'New group', 'group', 'small') + btn('add', 'Add', 'plus', 'primary small')
-        : groupMenu();
+        : view === 'settings'
+          ? ib('home', 'Return home', 'close')
+          : groupMenu();
     render($('head'), ib('back', 'Back', 'left') + '<h1>' + local + '</h1>' + right);
     return;
   }
@@ -389,15 +392,17 @@ function rules() {
   };
   return `<div class="between">${headingHelp('Website rules', 'rules')}${btn('site-new', 'Add rule', 'plus', 'small primary')}</div>
     ${note('Choose how ' + browserName + ' connects to each website.')}
+    ${firefox && tab().host && !tab().override ? '<div class="panel">' + row('tab-rule', 'tab', 'Just this tab', 'Choose a connection until you close this tab.', '', tab().id) + '</div>' : ''}
     ${overrides.length ? section(firefox ? 'Until these tabs close' : 'Temporary rules · All tabs') + '<div class="panel">' + overrides.map((t) => policy(t.title, t.override, 'tab-rule', t.id)).join('') + '</div>' : ''}
     ${section('Saved rules')}<div class="panel">${entries.length ? entries.map(([host, id]) => policy(host, id, 'site-rule', host)).join('') : note('No site rules yet.')}</div>
     ${section('Everything else')}<div class="panel">${policy('Default connection', s.defaultId, 'default-rule', '')}</div>
     ${section('Check a website')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Check saved rules for a site"><div id="testSummary" role="status"></div>${note('Checks saved rules only. Smol won’t visit the site.')}`;
 }
 function chooseFor(type, host = '', whichTab = tab().id) {
+  const savedOnly = type === 'all' && view === 'settings';
   showEveryServer = false;
   recentImports = [];
-  destination = type ? { type, host, whichTab } : null;
+  destination = type ? { type, host, whichTab, savedOnly } : null;
   go('pick');
 }
 function first() {

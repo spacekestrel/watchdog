@@ -129,11 +129,9 @@ def review(b, home):
     assert b.settings()["value"] == original
     power()
     click("change")
-    assert "Follow Watchdog Desktop" in text() and "Connect directly" in text()
-    assert "Other options" not in text() and "No proxy" not in text()
+    assert not count("[data-action=add], [data-id=direct], [data-id=app], [data-action=pc]")
+    assert "connects" not in text() and "Connect directly" not in text()
     assert "every app using Watchdog Desktop" in text() and "Test & switch" in text()
-    assert count('[data-action=choose][data-id=app].selected') == 1
-    assert not count('[data-action=choose][data-id=app] .delay')
     assert b.js("const s=document.querySelector('#screen'); return s.scrollHeight <= s.clientHeight")
     b.shot("hop")
     assert count("[data-action=pc-fast]") and count("#pcRows button") == 4
@@ -156,6 +154,20 @@ def review(b, home):
     click("back")
     click("settings")
     assert "Watchdog Desktop" in text("[data-action=pc]")
+    assert "How " + ("Firefox" if b.kind == "firefox" else "Chrome") + " connects" in text()
+    assert "Follow Watchdog Desktop" in text() and "Connect directly" in text()
+    assert "Sites may see your usual IP" in text()
+    assert count("[data-action=set-default][data-id=app].selected") == 1
+    b.shot("connections")
+    current = read()["live"]["selected"]["id"]
+    click("set-default", "direct")
+    assert count("[data-action=set-default][data-id=direct].selected") == 1
+    assert not count("dialog[open]") and read()["config"]["scope"] == "listed"
+    click("undo")
+    assert count("[data-action=set-default][data-id=app].selected") == 1
+    click("set-default", "direct")
+    click("set-default", "app")
+    assert read()["live"]["selected"]["id"] == current and read()["config"]["scope"] == "all"
     click("pc")
     assert "Following Watchdog Desktop" in text() and not count("#query, #pcRows, [data-action=follow]")
     b.shot("following")
@@ -264,6 +276,7 @@ def review(b, home):
         reopen()
     click("change")
     check_ports("#options")
+    assert not count("[data-action=add], [data-action=choose][data-id=direct], [data-action=choose][data-id=app]")
     fill("#query", "8002")
     assert count("#options .choice") == 1 and ":8002" in text()
     b.shot("find-port")
@@ -278,6 +291,14 @@ def review(b, home):
     )
 
     click("settings")
+    assert "Smol is paused" in text() and count("[data-action=saved-default].selected")
+    b.shot("connections-saved")
+    click("set-default", "direct")
+    assert not read()["config"]["enabled"] and b.settings()["value"] == original
+    click("saved-default")
+    assert not count("[data-action=pc-server], [data-id=app], [data-id=direct]")
+    click("choose", saved["selected"])
+    assert count("[data-action=saved-default].selected") and not read()["config"]["enabled"]
     click("websites")
     rule("example.org")
     fill("#query", "unmatched")
@@ -319,16 +340,15 @@ def review(b, home):
     b.wait("document.querySelector('#dialog').open && document.querySelector('#cmd')?.value.includes('--checks-only')")
     click("close")
     click("back")
-    click("change")
-    click("choose", "direct")
-    click("apply", "all")
+    click("settings")
+    click("set-default", "direct")
     assert not count("dialog[open]") and count("[data-action=undo]")
+    assert read()["config"]["rules"] == after["rules"]
+    assert count("[data-action=set-default][data-id=direct].selected") == 1
+    click("back")
     assert "Smol is on" in text("#power") and "skip the proxy" in text(".routeContext")
     assert "Default connection" in text(".routeContext")
     b.shot("direct")
-    click("change")
-    assert count('[data-action=choose][data-id=direct].selected') == 1
-    click("back")
     click("backups")
     assert "Create group" in text() and "Choose a group" not in text()
     click("make-group")

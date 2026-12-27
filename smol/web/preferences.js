@@ -26,15 +26,28 @@ function activity() {
   <div class="sticky">${btn('log', 'View & copy log', 'copy', 'wide', '', !s.history.length)}</div>`;
 }
 function settings() {
-  return `<h2>Settings</h2>
-  <div class="panel">
-  ${row('websites', 'globe', 'Website rules', 'Choose which sites use a proxy.')}
-  ${row('activity', 'history', 'Activity', 'Recent changes, proxy tests and errors.')}
-  ${row('privacy', 'lock', 'Privacy', 'Choose what happens if a proxy fails.')}
+  const policy = route().policy;
+  const exception = policy.scope !== 'all' && policy.id !== s.defaultId;
+  const scope = !s.enabled
+    ? 'Smol is paused. This default applies when you resume.'
+    : exception
+      ? (policy.scope === 'tab' && firefox ? 'This tab' : policy.host || tab().host) +
+        (policy.id === 'direct'
+          ? ' still connects directly'
+          : ' still uses ' + info(policy.id).name) +
+        ' because of a rule.'
+      : 'Only affects ' + browserName + '. Website rules still apply.';
+  return `${headingHelp('How ' + browserName + ' connects', 'settings')}
+  ${note(scope)}
+  ${browserConnections(s.defaultId, '', true)}
+  <div class="panel settingsMenu">
+  ${row('websites', 'globe', 'Website rules', 'Choose a different connection for a site.')}
   ${row('pc', 'desktop', 'Watchdog Desktop', 'Link ' + browserName + ' and manage automatic backups.')}
-  ${row('transferPage', 'file', 'Import & export', 'Move proxies, groups and website rules.')}
+  ${row('privacy', 'lock', 'Privacy', 'Calls and proxy failures')}
+  ${row('activity', 'history', 'Activity', 'Recent changes, tests and errors')}
+  ${row('transferPage', 'file', 'Import & export', 'Proxies, groups and website rules')}
   </div>
-  <div class="panel">${toggle('keys', s.keys, 'Keyboard shortcuts', 'From Home, press R to hop, 2 for proxies, 3 for website rules or 4 for activity.')}</div>`;
+  <div class="panel">${toggle('keys', s.keys, 'Keyboard shortcuts', 'Home keys · R Hop · 2 Proxies · 3 Rules · 4 Activity')}</div>`;
 }
 function privacy() {
   return `<h2>Privacy</h2>
@@ -205,6 +218,10 @@ async function transfer(value) {
 }
 Object.assign(actions, {
   settings: () => go('settings'),
+  'set-default': (id) => {
+    if (s.defaultId !== id) return applyChoice('all', id);
+  },
+  'saved-default': () => chooseFor('all'),
   inspect: () => go('inspect'),
   keys: async () => {
     await send({ cmd: 'prefs', keys: !s.keys });

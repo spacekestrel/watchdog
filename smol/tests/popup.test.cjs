@@ -11,13 +11,15 @@ function popup(firefox, inspect = () => {}) {
   const api = { runtime: { getBrowserInfo: firefox ? () => ({}) : undefined } };
   const ctx = vm.createContext({
     Core,
+    headingHelp: (title) => title,
+    recentImports: [],
     performance,
     browser: api,
     chrome: api,
     matchMedia: () => ({ matches: true }),
     window: { addEventListener() {} },
   });
-  for (const script of ['routes', 'popup', 'artwork', 'selection']) {
+  for (const script of ['routes', 'popup', 'artwork', 'selection', 'preferences']) {
     vm.runInContext(fs.readFileSync(require.resolve('../web/' + script + '.js'), 'utf8'), ctx);
   }
   vm.runInContext("active = {id: 5, host:'shop.example.org'}", ctx);
@@ -35,6 +37,53 @@ function popup(firefox, inspect = () => {}) {
 }
 
 for (const firefox of [false, true]) {
+  test(
+    (firefox ? 'Firefox' : 'Chrome') + ' keeps the browser default separate from this site and Hop',
+    async () => {
+      let ctx;
+      const home = popup(firefox, (context) => {
+        ctx = context;
+      });
+      const proxy = Core.parseLine('https://one.example.org:5124', 'https', 'Paris');
+      home({
+        ...Core.initial(),
+        mode: 'standalone',
+        selected: proxy.id,
+        enabled: true,
+        proxies: [proxy],
+        rules: [{ host: 'example.org', id: 'direct' }],
+      });
+      assert.match(ctx.settings(), /example.org still connects directly because of a rule/);
+      assert.match(ctx.settings(), /data-action="saved-default"[^>]*aria-current="true"/);
+      assert.doesNotMatch(ctx.pick(), /Add proxy|Connect directly|Follow Watchdog Desktop/);
+      assert.equal(ctx.rules().includes('Just this tab'), firefox);
+      const forSite = vm.runInContext(
+        "destination = {type:'site', host:'example.org'}; pick()",
+        ctx,
+      );
+      assert.match(forSite, /Connect directly/);
+      assert.match(forSite, /Add proxy/);
+      assert.equal(
+        ctx.browserConnections('direct', '', true).includes('Follow Watchdog Desktop'),
+        false,
+      );
+      let request;
+      ctx.send = async (m) => {
+        request = m;
+      };
+      ctx.draw = () => {};
+      ctx.toast = () => {};
+      await vm.runInContext(
+        "view = 'settings'; destination = null; actions['set-default']('direct')",
+        ctx,
+      );
+      assert.equal(request.cmd, 'route');
+      assert.equal(request.scope, 'all');
+      assert.equal(request.id, 'direct');
+      assert.equal(request.enable, false);
+    },
+  );
+
   test(
     (firefox ? 'Firefox' : 'Chrome') + ' distinguishes the global switch from the site route',
     () => {

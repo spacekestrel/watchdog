@@ -2,10 +2,7 @@
 'use strict';
 // Use the label for assistive technology and keep the visible tip short.
 const hints = {
-  home: [
-    'Hop',
-    'Hop lets you pick a server or change how a site connects. The switch pauses Smol for the whole browser.',
-  ],
+  home: ['Hop', 'Use Hop to switch servers. Use Settings to choose how this browser connects.'],
   first: ['Getting started', 'Add your own proxies or follow Watchdog Desktop on this computer.'],
   library: [
     'Proxies',
@@ -42,6 +39,10 @@ const hints = {
   rules: [
     'Which rule wins?',
     'Temporary rules come first. A rule for shop.example.org takes priority over example.org. Everything else uses your default connection.',
+  ],
+  hop: [
+    'Hop',
+    'Pick a server here. To add one, open Proxies → Add. To change how the browser connects, open Settings.',
   ],
   pick: [
     'Choose a proxy',
@@ -88,7 +89,7 @@ const hints = {
   ],
   settings: [
     'Settings',
-    'Website rules let you choose a proxy for a site. Activity shows recent changes.',
+    'This is the default for sites without a rule. For example, you can follow Watchdog Desktop everywhere except one site you set to Connect directly.',
   ],
   protect: [
     'If all proxies fail',
@@ -157,7 +158,9 @@ function positionHint() {
 }
 function screenHint() {
   const button = document.activeElement?.closest('.withHint, .shelfTitle')?.querySelector('.hint');
-  const topic = button?.dataset.id || (view === 'privacy' ? 'protect' : view);
+  const topic =
+    button?.dataset.id ||
+    (view === 'privacy' ? 'protect' : view === 'pick' && !destination ? 'hop' : view);
   const anchor =
     button ||
     document.querySelector('.hint[data-id="' + topic + '"]') ||
