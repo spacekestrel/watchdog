@@ -155,7 +155,13 @@ def review(b, home):
     click("back")
     click("settings")
     assert "Watchdog Desktop" in text("[data-action=pc]")
-    assert "How " + ("Firefox" if b.kind == "firefox" else "Chrome") + " connects" in text()
+    title = "How " + ("Firefox" if b.kind == "firefox" else "Chrome") + " connects"
+    assert title in text("[data-action=connections]")
+    assert not count("[data-action=set-default], [data-action=saved-default]")
+    assert "Follow Watchdog Desktop" not in text() and "Connect directly" not in text()
+    b.shot("settings")
+    click("connections")
+    assert title in text("h2") and not count("[data-action=websites]")
     assert "Follow Watchdog Desktop" in text() and "Connect directly" in text()
     assert "Sites may see your usual IP" in text()
     assert count("[data-action=set-default][data-id=app].selected") == 1
@@ -169,6 +175,8 @@ def review(b, home):
     click("set-default", "direct")
     click("set-default", "app")
     assert read()["live"]["selected"]["id"] == current and read()["config"]["scope"] == "all"
+    click("back")
+    assert count("[data-action=connections]") == 1 and not count("[data-action=set-default]")
     click("pc")
     assert "Following Watchdog Desktop" in text() and not count("#query, #pcRows, [data-action=follow]")
     b.shot("following")
@@ -310,6 +318,8 @@ def review(b, home):
     )
 
     click("settings")
+    assert not count("[data-action=set-default], [data-action=saved-default]")
+    click("connections")
     assert "Smol is paused" in text() and count("[data-action=saved-default].selected")
     b.shot("connections-saved")
     click("set-default", "direct")
@@ -318,6 +328,7 @@ def review(b, home):
     assert not count("[data-action=pc-server], [data-id=app], [data-id=direct]")
     click("choose", saved["selected"])
     assert count("[data-action=saved-default].selected") and not read()["config"]["enabled"]
+    click("back")
     click("websites")
     rule("example.org")
     fill("#query", "unmatched")
@@ -360,10 +371,13 @@ def review(b, home):
     click("close")
     click("back")
     click("settings")
+    click("connections")
     click("set-default", "direct")
     assert not count("dialog[open]") and count("[data-action=undo]")
     assert read()["config"]["rules"] == after["rules"]
     assert count("[data-action=set-default][data-id=direct].selected") == 1
+    click("back")
+    assert not count("[data-action=set-default]") and count("[data-action=connections]") == 1
     click("back")
     assert "Smol is on" in text("#power") and "skip the proxy" in text(".routeContext")
     assert "Default connection" in text(".routeContext")

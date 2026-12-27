@@ -401,7 +401,7 @@ function clearRoute(scope, whichTab, host = '') {
 function applyChoice(scope, id = selection, ruleHost) {
   const host = ruleHost || destination?.host || tab().host;
   const tabId = destination?.whichTab ?? (id ? tab().id : tab().owner);
-  const defaultSetting = view === 'settings' || !!destination?.savedOnly;
+  const defaultSetting = view === 'connections' || !!destination?.savedOnly;
   const fromSettings = !!destination || defaultSetting;
   const apply = async () => {
     if (
@@ -422,7 +422,7 @@ function applyChoice(scope, id = selection, ruleHost) {
     });
     yay = performance.now() + 2000;
     if (defaultSetting) {
-      if (view === 'settings') draw(true);
+      if (view === 'connections') draw(true);
       else back();
     } else go(fromSettings ? 'rules' : 'home', { root: true });
     const scopeName =

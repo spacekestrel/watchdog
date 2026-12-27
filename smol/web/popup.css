@@ -1228,13 +1228,10 @@ button.strip:hover:enabled,
   min-height: 46px;
   font-size: 14px;
 }
-#screen[data-view='settings'] .choice {
-  padding-block: 9px;
-}
 #screen[data-view='settings'] .settingsMenu .cell {
-  padding-block: 6px;
+  padding-block: 12px;
 }
-#screen:is([data-view='settings'], [data-view='transferPage']) .cell small {
+#screen:is([data-view='settings'], [data-view='connections'], [data-view='transferPage']) .cell small {
   white-space: normal;
 }
 #screen[data-view='settings'] .cell .tile {

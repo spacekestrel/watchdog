@@ -53,8 +53,13 @@ for (const firefox of [false, true]) {
         proxies: [proxy],
         rules: [{ host: 'example.org', id: 'direct' }],
       });
-      assert.match(ctx.settings(), /example.org still connects directly because of a rule/);
-      assert.match(ctx.settings(), /data-action="saved-default"[^>]*aria-current="true"/);
+      assert.match(ctx.settings(), /data-action="connections"/);
+      assert.doesNotMatch(
+        ctx.settings(),
+        /set-default|saved-default|Connect directly|Follow Watchdog Desktop/,
+      );
+      assert.match(ctx.connections(), /example.org still connects directly because of a rule/);
+      assert.match(ctx.connections(), /data-action="saved-default"[^>]*aria-current="true"/);
       assert.doesNotMatch(ctx.pick(), /Add proxy|Connect directly|Follow Watchdog Desktop/);
       assert.equal(ctx.rules().includes('Just this tab'), firefox);
       const forSite = vm.runInContext(
@@ -74,7 +79,7 @@ for (const firefox of [false, true]) {
       ctx.draw = () => {};
       ctx.toast = () => {};
       await vm.runInContext(
-        "view = 'settings'; destination = null; actions['set-default']('direct')",
+        "view = 'connections'; destination = null; actions['set-default']('direct')",
         ctx,
       );
       assert.equal(request.cmd, 'route');

@@ -37,7 +37,7 @@ For future updates, check [Smol releases](https://github.com/spacekestrel/watchd
 Pin Smol and click the toolbar dog while visiting a website.
 
 1. Choose **Add my own proxies** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If Watchdog Desktop is already linked, you can start with it or open **Proxies → + Add**.
-2. Open **Settings**. Under **How Firefox connects** or **How Chrome connects**, pick the default for sites without a rule. You can undo the change. If Smol is paused, your choice takes effect when you resume.
+2. Open **Settings → How Firefox connects** or **Settings → How Chrome connects**. Pick the default for sites without a rule. You can undo the change. If Smol is paused, your choice takes effect when you resume.
    - **Follow Watchdog Desktop** keeps the browser on the same server as Watchdog Desktop. If it switches from Poland to Germany, your browser follows.
    - **Connect directly** skips the proxy. Websites may see your usual IP. This leaves Watchdog Desktop and your other apps alone.
    - **Use a saved proxy** lets you choose a proxy or group saved in this browser.

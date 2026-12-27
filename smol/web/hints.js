@@ -89,6 +89,10 @@ const hints = {
   ],
   settings: [
     'Settings',
+    'Choose your default connection or set a different one for individual websites.',
+  ],
+  connections: [
+    'Browser connection',
     'This is the default for sites without a rule. For example, you can follow Watchdog Desktop everywhere except one site you set to Connect directly.',
   ],
   protect: [

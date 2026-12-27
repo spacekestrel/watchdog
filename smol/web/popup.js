@@ -295,6 +295,7 @@ function draw(keep = false) {
       desktopEditor,
       rules,
       settings,
+      connections,
       activity,
       inspect,
       editor,
@@ -399,7 +400,7 @@ function rules() {
     ${section('Check a website')}<input id="tester" type="text" placeholder="Enter a domain or link" aria-label="Check saved rules for a site"><div id="testSummary" role="status"></div>${note('Checks saved rules only. Smol won’t visit the site.')}`;
 }
 function chooseFor(type, host = '', whichTab = tab().id) {
-  const savedOnly = type === 'all' && view === 'settings';
+  const savedOnly = type === 'all' && view === 'connections';
   showEveryServer = false;
   recentImports = [];
   destination = type ? { type, host, whichTab, savedOnly } : null;

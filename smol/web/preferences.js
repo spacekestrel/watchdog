@@ -25,7 +25,8 @@ function activity() {
   <div class="panel">${s.history.map((e) => `<div class="cell event"><span class="time">${esc(e.time)}</span>${line(e.title, e.text)}</div>`).join('') || note('No changes or tests yet.')}</div>
   <div class="sticky">${btn('log', 'View & copy log', 'copy', 'wide', '', !s.history.length)}</div>`;
 }
-function settings() {
+const connectionTitle = 'How ' + browserName + ' connects';
+function connections() {
   const policy = route().policy;
   const exception = policy.scope !== 'all' && policy.id !== s.defaultId;
   const scope = !s.enabled
@@ -37,10 +38,13 @@ function settings() {
           : ' still uses ' + info(policy.id).name) +
         ' because of a rule.'
       : 'Only affects ' + browserName + '. Website rules still apply.';
-  return `${headingHelp('How ' + browserName + ' connects', 'settings')}
+  return `${headingHelp(connectionTitle, 'connections')}
   ${note(scope)}
-  ${browserConnections(s.defaultId, '', true)}
-  <div class="panel settingsMenu">
+  ${browserConnections(s.defaultId, '', true)}`;
+}
+function settings() {
+  return `<div class="panel settingsMenu">
+  ${row('connections', 'switch', connectionTitle, 'Choose the default for sites without a rule.')}
   ${row('websites', 'globe', 'Website rules', 'Choose a different connection for a site.')}
   ${row('pc', 'desktop', 'Watchdog Desktop', 'Link ' + browserName + ' and manage automatic backups.')}
   ${row('privacy', 'lock', 'Privacy', 'Calls and proxy failures')}
@@ -218,6 +222,7 @@ async function transfer(value) {
 }
 Object.assign(actions, {
   settings: () => go('settings'),
+  connections: () => go('connections'),
   'set-default': (id) => {
     if (s.defaultId !== id) return applyChoice('all', id);
   },
