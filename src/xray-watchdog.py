@@ -17,6 +17,7 @@ import random
 import re
 import secrets
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -359,8 +360,12 @@ def remember(path, ok, country, duration=None, delay=None):
         atomic(SURVEY_FILE, json.dumps({"results": list(known.values())}).encode(), 0o600)
 
 
-def save_state(path, country):
-    atomic(STATE_FILE, json.dumps(dict(config=path, country=country, at=time.time())).encode())
+def save_state(path, country, group=None):
+    # One commit for the route and its recovery policy. PENDING rolls both back.
+    state = dict(config=path, country=country, at=time.time())
+    if group is not None:
+        state["group"] = group
+    atomic(STATE_FILE, json.dumps(state).encode())
 
 
 def last_config():
@@ -593,10 +598,107 @@ def preflight(path):
         return dict(ok=False, reason="probe unavailable")
 
 
-def rotate(current, only=None, expected_country=None, expected_id=None, force_country=False):
+def group_order(group, pool, current, activating):
+    """Re-resolve the inventory. Never reuse the path of a replaced profile."""
+    from types import SimpleNamespace
+
+    import records2 as records
+
+    # The CLI loads this file as an unregistered module.
+    wd = SimpleNamespace(
+        configs=configs,
+        read_config=read_config,
+        last_config=last_config,
+        survey_map=survey_map,
+        BLOCKED_MEMORY=BLOCKED_MEMORY,
+    )
+    with records.db() as conn:
+        rows = records.ranking(conn, wd, OPTIONS)
+    allowed = set(pool)
+    by_id = {
+        r["id"]: r for r in rows if r["path"] in allowed and not r["metered"] and not r["blocked"]
+    }
+    if activating and any(i not in by_id for i in group["members"]):
+        return {}
+    selected = [
+        by_id[i]
+        for i in group["members"]
+        if i in by_id and (activating or by_id[i]["path"] != current)
+    ]
+    if group["auto"]:
+        selected.sort(key=lambda r: r["ms"] if r["ms"] is not None else float("inf"))
+    if not activating:
+        # Give later members a turn when the per-cycle attempt cap is reached.
+        known = survey_map()
+        now = time.time()
+
+        def deferred(row):
+            last = known.get(row["path"], {}).get("last_fail") or 0
+            return last if now - last < FAILURE_COOLDOWN else 0
+
+        selected.sort(key=deferred)
+    return {r["path"]: r["id"] for r in selected}
+
+
+def change_group(group, expected):
+    """Serialize group activation with other switches, refresh and recovery."""
+    with runtime.lock("command.lock", True), runtime.lock("switch.lock", True), subscription_read():
+        restore()
+        old = load_json(STATE_FILE, {})
+        if (old.get("group") or {}).get("id", "") != expected:
+            return dict(error="group_changed")
+        if group is None:
+            old.pop("group", None)
+            atomic(STATE_FILE, json.dumps(old).encode())
+            return dict(ok=True)
+        if policy.MANUAL_ONLY.exists():
+            return dict(error="auto_paused")
+        if not policy.valid_server_group(group):
+            return dict(error="bad_group")
+        status = runtime.status()
+        if not status.get("server_groups") or status.get("xray-watchdog") != "active":
+            return dict(error="group_upgrade")
+        if status.get("xray") != "active":
+            return dict(error="stopped")
+        events.extend(load_json(STATUS, {}).get("events", []))
+        ok, cc = rotate(old.get("config"), group=group, activating=True)
+        if not ok:
+            return dict(error="group_failed")
+        report("verified" if cc else "unverified", cc, True)
+        return dict(ok=True)
+
+
+def rotate(
+    current,
+    only=None,
+    expected_country=None,
+    expected_id=None,
+    force_country=False,
+    *,
+    group=None,
+    activating=False,
+):
     offset = awake_clock()
     order = [only] if only else candidates(current)
-    if not only:
+    if not only and not activating:
+        state = load_json(STATE_FILE, None)
+        if not isinstance(state, dict):
+            event("failure", "Missing route state · automatic switch deferred")
+            return False, None
+        if "group" in state:
+            group = state["group"]
+            if not policy.valid_server_group(group):
+                event("failure", "Invalid backup group · automatic switch deferred")
+                return False, None
+    pinned = {}
+    if group is not None:
+        try:
+            pinned = group_order(group, order, current, activating)
+        except (OSError, ValueError, sqlite3.Error):
+            event("failure", "Backup group unavailable · automatic switch deferred")
+            return False, None
+        order = list(pinned)[: OPTIONS["failover"]["max_consecutive_failures"]]
+    elif not only:
         order = [p for p in order if p != current]
         ranked, ready = policy.plan(order, OPTIONS)
         ranked.extend(p for p in order if p not in ranked)
@@ -617,6 +719,21 @@ def rotate(current, only=None, expected_country=None, expected_id=None, force_co
                 break
             log(f"trying {remarks(path)}")
             if not only:
+                if (
+                    activating
+                    and path == current
+                    and not os.path.exists(PENDING)
+                    and policy.fingerprint(path) == pinned[path]
+                    and read_config(path).get("outbounds")
+                    == read_config(ACTIVE_CONFIG).get("outbounds")
+                ):
+                    ok, country = verify()
+                    if ok and not interrupted(offset):
+                        state = load_json(STATE_FILE, {})
+                        state["group"] = group
+                        atomic(STATE_FILE, json.dumps(state).encode())
+                        return True, country
+                    continue
                 trial = preflight(path)
                 if interrupted(offset):
                     break
@@ -631,11 +748,19 @@ def rotate(current, only=None, expected_country=None, expected_id=None, force_co
                     remember(path, False, trial.get("country"))
                     continue
                 expected_id = trial.get("id")
+                if group is not None and pinned[path] != expected_id:
+                    continue
                 if not network_ready() or foreign_port_owner():
                     event("probe", "Network or port ownership changed during isolated checks")
                     break
                 # Do not disturb a tunnel that recovered during screening.
-                if not os.path.exists(PENDING) and current and not force_country and probe():
+                if (
+                    not activating
+                    and not os.path.exists(PENDING)
+                    and current
+                    and not force_country
+                    and probe()
+                ):
                     event("recovery", "Current route recovered before switching")
                     return False, None
             try:
@@ -691,7 +816,7 @@ def rotate(current, only=None, expected_country=None, expected_id=None, force_co
             remember(path, True, country, delay=latency)
             if country:
                 atomic(GOOD, payload, 0o600)
-            save_state(path, country)
+            save_state(path, country, group)
             os.unlink(PENDING)
             return True, country
         log("no acceptable replacement")
@@ -866,6 +991,7 @@ if __name__ == "__main__":
                 report("verified" if country else "unverified", country, True)
             sys.exit(0 if ok else 1)
     elif len(sys.argv) == 1:
-        main()
+        with runtime.lock("server-groups.lock"):
+            main()
     else:
         sys.exit("invalid command")

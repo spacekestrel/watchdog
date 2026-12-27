@@ -30,6 +30,11 @@ function worker(firefox = false) {
   const api = {
     permissions: {
       onRemoved: event(),
+      async getAll() {
+        return {
+          data_collection: (state.authGranted ?? state.granted) ? ['authenticationInfo'] : [],
+        };
+      },
       async contains() {
         return !!state.granted;
       },
@@ -88,7 +93,7 @@ function worker(firefox = false) {
         },
         async set(d) {
           if (state.full) throw Error('quota');
-          state.data = structuredClone(d);
+          Object.assign(state.data, structuredClone(d));
         },
       },
       session: {
@@ -307,5 +312,170 @@ test('Only eligible, active proxy Basic challenges receive the session login, on
     assert.ok(!(await auth({ requestId: '2' })).authCredentials);
     await w.send({ cmd: 'remove', id: items[0].id });
     assert.ok(!Object.keys(w.session.logins).length);
+  }
+});
+test('Firefox gates HTTPS credentials independently from site access, and clears on revocation', async () => {
+  const w = worker(true);
+  await w.send({ cmd: 'mode', value: 'standalone' });
+  const [https, http] = ProxyImport.parse({
+    text: 'https://demo:fakepass@secure.example:443\nplain.example:8000:demo:dummy',
+  });
+  const check = (item) => w.send({ cmd: 'check', item, confirmed: true });
+  w.granted = true;
+  w.authGranted = false;
+  assert.equal((await check(https)).error, 'login_permission');
+  assert.equal(
+    (await w.send({ cmd: 'import', autoLogin: true, items: [https] })).error,
+    'login_permission',
+  );
+  assert.equal(w.native.length, 0);
+  w.authGranted = true;
+  w.granted = false;
+  assert.equal((await check(https)).ok, true);
+  assert.equal((await check(http)).error, 'login_permission');
+  assert.deepEqual(w.native, ['check']);
+  w.granted = true;
+  assert.equal(
+    (await w.send({ cmd: 'import', autoLogin: true, items: [https, http] })).signedIn.length,
+    1,
+  );
+  assert.ok(w.session.logins[https.id]);
+  assert.ok(!w.session.logins[http.id]);
+  assert.equal(
+    (await w.send({ cmd: 'session', id: http.id, auth: http.auth })).error,
+    'login_permission',
+  );
+  w.authGranted = false;
+  w.api.permissions.onRemoved.fire({ data_collection: ['authenticationInfo'] });
+  assert.equal((await w.send({ cmd: 'read' })).signedIn.length, 0);
+  assert.ok(!w.session.logins);
+});
+
+test('a route change is reversible, but cannot undo newer edits or rewrite an active library', async () => {
+  for (const firefox of [false, true]) {
+    const w = worker(firefox);
+    const items = ProxyImport.parse({ text: 'one.example:1111\ntwo.example:2222' });
+    const [one, two] = items.map((p) => p.id);
+    const saved = await w.send({ cmd: 'import', library: true, items });
+    assert.equal(saved.config.mode, 'standalone');
+    assert.equal(saved.config.enabled, false);
+    await w.send({ cmd: 'enable', on: true });
+    const group = { name: 'EU', id: 'g-one', auto: true, members: [two, one] };
+    await w.send({ cmd: 'group', group });
+    const before = JSON.stringify(w.proxy);
+    const change = { cmd: 'route', scope: 'site', host: 'private.example', id: group.id };
+    const report = await w.send(change);
+    assert.equal(report.config.rules[0].id, group.id);
+    assert.notEqual(before, JSON.stringify(w.proxy));
+    assert.doesNotMatch(JSON.stringify(report.events), /private.example|one.example|two.example/);
+    assert.equal((await w.send({ cmd: 'discard', id: two })).error, 'in_use');
+    assert.equal(
+      (await w.send({ cmd: 'restore', confirmed: true, data: {} })).error,
+      'pause_first',
+    );
+    const restored = await w.send({ cmd: 'undo' });
+    assert.equal(restored.config.rules.length, 0);
+    assert.equal(before, JSON.stringify(w.proxy));
+    await w.send(change);
+    await w.send({ cmd: 'prefs', keys: false });
+    assert.equal((await w.send({ cmd: 'undo' })).error, 'expired');
+    assert.equal((await w.send({ cmd: 'prefs', allowDirect: true })).error, 'confirm');
+    assert.equal((await w.send({ ...change, id: 'direct' })).error, 'confirm');
+    assert.equal(w.data.config.rules[0].id, group.id);
+  }
+});
+test('failed rule changes release temporary state and leave the previous proxy intact', async () => {
+  const w = worker();
+  const items = ProxyImport.parse({ text: 'one.example:1111\ntwo.example:2222' });
+  await w.send({ cmd: 'import', library: true, items });
+  await w.send({ cmd: 'enable', on: true });
+  const old = JSON.stringify(w.proxy);
+  w.api.tabs = { get: async () => ({ url: 'https://demo.example/private?secret' }) };
+  w.full = true;
+  const temp = { cmd: 'route', scope: 'tab', tabId: 77, host: 'demo.example', id: items[1].id };
+  assert.equal((await w.send(temp)).error, 'storage');
+  assert.equal(w.session.temps.length, 0);
+  assert.equal(JSON.stringify(w.proxy), old);
+  w.full = false;
+  await w.send(temp);
+  assert.equal(w.session.temps.length, 1);
+  assert.doesNotMatch(JSON.stringify(w.session), /private\?secret/);
+  assert.doesNotMatch(JSON.stringify(w.data), /demo.example/);
+  assert.equal((await w.send({ cmd: 'undo' })).temps.length, 0);
+  assert.equal(JSON.stringify(w.proxy), old);
+});
+test('stored check results re-rank the group without touching an unrelated primary', async () => {
+  const w = worker();
+  const items = ProxyImport.parse({
+    text: 'one.example:1111\ntwo.example:2222\nthree.example:3333',
+  });
+  await w.send({ cmd: 'import', library: true, items });
+  const [a, b, c] = items.map((p) => p.id);
+  const group = { id: 'g-backup', name: 'Group', members: [b, c], auto: true };
+  await w.send({ cmd: 'group', group });
+  await w.send({ cmd: 'route', scope: 'site', host: 'group.test', id: group.id, enable: true });
+  w.api.runtime.sendNativeMessage = async () => ({ ok: true, result: 'passed' });
+  await w.send({ cmd: 'check', confirmed: true, id: c });
+  assert.equal(w.data.config.selected, a);
+  assert.equal(Core.members(w.data.config, group.id)[0].id, c);
+  w.api.runtime.sendNativeMessage = async () => ({ ok: true, result: 'failed' });
+  await w.send({ cmd: 'check', confirmed: true, id: c });
+  assert.equal(Core.members(w.data.config, group.id)[0].id, b);
+});
+
+test('desktop groups stay separate from routes, require live eligible IDs and explicit approval', async () => {
+  for (const firefox of [false, true]) {
+    const w = worker(firefox);
+    const ids = ['a', 'b', 'c'].map((c) => c.repeat(24));
+    const live = {
+      ok: true,
+      auto: true,
+      groupSupport: true,
+      controls: true,
+      servers: ids.map((id, i) => ({ id, metered: i === 2 })),
+    };
+    let sent;
+    w.api.runtime.sendNativeMessage = async (_, m) => {
+      if (m.action === 'status') return live;
+      sent = m;
+      return { ok: true };
+    };
+    const id = 'd' + '1'.repeat(32);
+    const msg = {
+      cmd: 'desktopGroup',
+      op: 'save',
+      id,
+      group: { members: ids.slice(0, 2), auto: true, name: 'Local test' },
+    };
+    for (const members of [ids, ids.slice(0, 1), [ids[0], ids[0]], [ids[0], 'f'.repeat(24)]]) {
+      assert.equal((await w.send({ ...msg, group: { ...msg.group, members } })).error, 'bad_group');
+    }
+    const saved = await w.send(msg);
+    assert.equal(saved.desktopGroups.length, 1);
+    assert.equal(saved.config.groups?.length || 0, 0);
+    const use = { ...msg, op: 'use', expected: '' };
+    assert.equal((await w.send(use)).error, 'confirm');
+    use.confirmed = true;
+    live.controls = false;
+    assert.equal((await w.send(use)).error, 'read_only');
+    live.controls = true;
+    live.groupSupport = false;
+    assert.equal((await w.send(use)).error, 'group_upgrade');
+    live.groupSupport = true;
+    live.auto = false;
+    assert.equal((await w.send(use)).error, 'auto_paused');
+    live.auto = true;
+    assert.equal((await w.send({ ...use, expected: id })).error, 'group_changed');
+    assert.equal(sent, undefined);
+    await w.send(use);
+    assert.equal(sent.action, 'serverGroup');
+    assert.equal(sent.group.name, undefined);
+    assert.equal(sent.group.id, id);
+    live.activeGroup = sent.group;
+    assert.equal((await w.send({ ...use, op: 'delete' })).error, 'group_active');
+    assert.equal((await w.send({ ...use, op: 'stop' })).error, 'group_changed');
+    await w.send({ ...use, op: 'stop', expected: id });
+    assert.equal(sent.group, null);
+    assert.equal(w.sets + w.clears, 0);
   }
 });

@@ -296,7 +296,26 @@ def diverse(rows, n, current=None):
     return selected
 
 
+def recovery_rows(rows):
+    """Keep automatic standby checks and the dashboards inside the chosen group."""
+    try:
+        state = json.loads(policy.limited(policy.STORE / "state.json"))
+    except FileNotFoundError:
+        return rows
+    except (OSError, ValueError):
+        return []
+    if not isinstance(state, dict):
+        return []
+    if "group" not in state:
+        return rows
+    if not policy.valid_server_group(state["group"]):
+        return []
+    ids = set(state["group"]["members"])
+    return [r for r in rows if r["id"] in ids and not r.get("metered") and not r["blocked"]]
+
+
 def standby(rows, opts, current):
+    rows = recovery_rows(rows)
     return diverse([r for r in rows if r["ready"]], opts["failover"]["standby_servers"], current)
 
 

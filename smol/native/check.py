@@ -12,6 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MANIFEST = "io.github.spacekestrel.watchdog_smol_checks.json"
+TRACE = "https://www.cloudflare.com/cdn-cgi/trace"
 DESTINATION = "https://www.gstatic.com/generate_204"
 
 
@@ -23,7 +24,7 @@ def settings(message):
     if (
         type(message) is not dict
         or set(message) != {"action", "scheme", "host", "port", "auth"}
-        or message["action"] != "check"
+        or message["action"] not in ("check", "exit")
     ):
         raise ValueError
     host, port, scheme = message["host"], message["port"], message["scheme"]
@@ -52,9 +53,10 @@ def settings(message):
 
 
 def check(message):
-    # No shell, user curlrc, proxy bypass, ambient credentials, redirects or response body.
+    # No shell, user curlrc, proxy bypass, ambient credentials, redirects or unbounded output.
     # The proxy and any credentials enter curl only through its private stdin.
     data = settings(message)
+    lookup = message["action"] == "exit"
     cmd = [
         "/usr/bin/curl",
         "-q",
@@ -65,16 +67,17 @@ def check(message):
         "",
         "--proto",
         "=https",
-        "--head",
+        *(["--max-filesize", "4096", "--fail"] if lookup else ["--head"]),
         "--connect-timeout",
         "5",
         "--max-time",
         "8",
-        "--output",
-        "/dev/null",
-        "--write-out",
-        "%{http_connect} %{response_code}",
-        DESTINATION,
+        *(
+            []
+            if lookup
+            else ["--output", "/dev/null", "--write-out", "%{http_connect} %{response_code}"]
+        ),
+        TRACE if lookup else DESTINATION,
     ]
     try:
         p = subprocess.run(
@@ -87,6 +90,22 @@ def check(message):
         )
     except (OSError, subprocess.TimeoutExpired):
         return "unavailable"
+    if lookup:
+        if p.returncode:
+            return "failed"
+        fields = {}
+        for line in p.stdout.decode("ascii", "ignore").splitlines():
+            key, _, value = line.partition("=")
+            if key in ("ip", "loc"):
+                fields[key] = value
+        try:
+            if "%" in fields["ip"]:
+                return "failed"
+            ip = str(ipaddress.ip_address(fields["ip"]))
+        except (KeyError, ValueError):
+            return "failed"
+        cc = fields.get("loc", "")
+        return dict(result="passed", ip=ip, cc=cc if re.fullmatch("[A-Z]{2}", cc) else "XX")
     if p.stdout.startswith(b"407 "):
         return "login"
     if p.returncode == 0 and p.stdout.endswith(b" 204"):
@@ -113,7 +132,8 @@ def main():
     if len(payload) != length:
         return 2
     try:
-        result = {"ok": True, "result": check(json.loads(payload))}
+        reply = check(json.loads(payload))
+        result = {"ok": True, **(reply if isinstance(reply, dict) else {"result": reply})}
     except (ValueError, TypeError, KeyError, RecursionError):
         result = {"error": "invalid_request"}
     reply = json.dumps(result).encode()

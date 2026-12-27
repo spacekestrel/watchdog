@@ -69,7 +69,7 @@ def main():
     parser.add_argument(
         "--allow-control",
         action="store_true",
-        help="Allow confirmed desktop hops and auto-switch changes",
+        help="Allow confirmed desktop hops, server groups and auto-switch changes",
     )
     parser.add_argument(
         "--remove",
@@ -149,13 +149,13 @@ def main():
         previous[str(p.relative_to(home))] = hashlib.sha256(data).hexdigest()
     write(index, json.dumps(previous).encode(), 0o600)
     if args.checks_only:
-        print("Smol test helper ready. Return to the preview and click Test.")
+        print("Smol test helper ready. Return to Smol and choose Test.")
         return
     print(
         "Watchdog Smol bridge ready. Desktop controls",
         "allowed" if args.allow_control else "disabled",
     )
-    print("Open Watchdog Smol in your browser and choose Companion.")
+    print("Open Watchdog Smol, then Settings → Watchdog app.")
 
 
 if __name__ == "__main__":

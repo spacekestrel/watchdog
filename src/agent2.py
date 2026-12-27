@@ -240,6 +240,7 @@ def catalog(c, wd, items, opts):
 
 def choose(rows, current, opts, now):
     conf = opts["failover"]
+    rows = rec.recovery_rows(rows)
     pool = rec.standby(rows, opts, current)
     if not conf["standby_servers"]:
         return None

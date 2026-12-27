@@ -80,6 +80,7 @@ def snapshot(cli, days=0, all_events=False):
     return dict(
         status=status,
         current=current,
+        server_group=state.get("group"),
         selected=state.get("at"),
         cc=stats.get("country") if online else None,
         delay=stats.get("latency") if online else None,

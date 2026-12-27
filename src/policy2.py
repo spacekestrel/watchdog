@@ -203,6 +203,22 @@ def fingerprint(path):
     return hashlib.sha256(limited(path, 1024 * 1024)).hexdigest()[:24]
 
 
+def valid_server_group(group):
+    """Only opaque profile fingerprints cross the browser boundary."""
+    if type(group) is not dict or set(group) != {"id", "members", "auto"}:
+        return False
+    members = group["members"]
+    return (
+        type(group["id"]) is str
+        and bool(re.fullmatch(r"d[a-f0-9]{32}", group["id"]))
+        and type(group["auto"]) is bool
+        and type(members) is list
+        and 2 <= len(members) <= 1000
+        and all(type(s) is str and re.fullmatch(r"[a-f0-9]{24}", s) for s in members)
+        and len(set(members)) == len(members)
+    )
+
+
 def safe_label(value):
     return "".join(c for c in str(value) if c.isprintable())[:64]
 

@@ -84,7 +84,18 @@ def request(command):
 
 
 def status():
-    return request("status")
+    state = request("status")
+    if state.get("xray-watchdog") == "active":
+        # A monitor can be upgraded independently of the long-running supervisor.
+        # Its exclusive lock disappears on exit, even after a crash. A stale
+        # file or a concurrent reader must never advertise group support.
+        with contextlib.suppress(OSError):
+            with (policy.STORE / "server-groups.lock").open("rb") as marker:
+                try:
+                    fcntl.flock(marker, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    state["server_groups"] = True
+    return state
 
 
 def active_engine():

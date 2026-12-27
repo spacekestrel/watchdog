@@ -21,6 +21,8 @@ Pushing the tag runs the Smol workflow. It tests the JavaScript, builds both ext
 
 ## Native bridge integration
 
+The desktop group test runs against the monitor from this checkout. It starts an HTTP provider separately, activates a two-member group, stops that provider and verifies that the monitor picks the other member while a third server remains available. It also checks stale IDs, paused recovery, permission checks, release and manual overrides. The offline desktop suite covers deleted or changed profiles, metered and blocked servers, ordering, exhaustion and rollback.
+
 The PC test needs OpenSSL and an Xray archive matching the project's pinned checksum. Point `WD_XRAY` to that archive and run the test as a regular Linux user.
 
 ```bash
@@ -32,6 +34,8 @@ The test creates a temporary home and fixture copy of Watchdog with checks point
 The test helper suite requires `/usr/bin/curl`. It checks install and removal alongside Companion, invalid input handling and a local HTTPS 204 response through HTTP, HTTPS and SOCKS5. The HTTP and HTTPS fixtures cover both open proxies and Basic logins. Only the test process uses the loopback destination and ephemeral certificate.
 
 ## Browser integration
+
+Both browsers exercise the one-screen group editor, filtered additions, manual priority, discarding drafts, saving without switching, editing with an older bridge, the disabled switch and update guide in Proxies, confirming and cancelling shared changes, the active group lock, stopping and deleting. Browser-only groups and saved site routes run separately.
 
 Install the matching browser drivers, Xvfb, xauth, D-Bus, the GUI dependencies and NSS `certutil` in the test environment. Set `CHROME`, `CHROMEDRIVER`, `FIREFOX`, `GECKODRIVER` and `WD_XRAY` to absolute paths. Use Chrome for Testing for unpacked loading and the Firefox executable directly. Run in a disposable graphical session.
 
@@ -52,11 +56,24 @@ export WD_TEST="$(mktemp -d)"
 
 Use a dedicated D-Bus session when testing GUI launch. Omit `WD_TEST_GUI` to skip launching the fixture GUI. Driver logs and screenshots go in `WD_TEST`. Each browser gets its own fresh profile and trusts the temporary HTTPS fixture only inside the temporary test home.
 
-The WebDriver suite opens each packaged popup as an extension page. It loads a page through the local Watchdog route, checks cancelled and confirmed hops, toggles shared recovery, checks browser settings restoration and removes the bridge before the standalone tests. The tests also check screen help, the bridge setup command, data estimates, line-specific import errors, the first saved proxy, empty site lists, pasted links and cancellation of a direct exception. Marker responses distinguish direct, HTTP, HTTPS and SOCKS5 traffic. A deliberately unreachable server exercises browser retry and explicit failure. Context-menu callbacks, policy conflicts, permission errors, storage rollback and concurrent requests also have simulated browser API coverage.
+The WebDriver suite opens each packaged popup as an extension page. It loads a page through the local Watchdog route, checks cancelled and confirmed hops, toggles shared recovery, checks browser settings restoration and removes the bridge before the standalone tests. The tests check the bridge setup command, data estimates, line-specific import errors, the first saved proxy, group ordering, hostname matching, pasted links, undo, shortcut navigation, animation on mouse hover and cancellation of direct fallback. Marker responses distinguish direct, HTTP, HTTPS and SOCKS5 traffic. A deliberately unreachable server exercises browser retry and explicit failure. Context-menu callbacks, policy conflicts, permission errors, storage rollback and concurrent requests also have simulated browser API coverage.
 
-The import tests exercise the TXT picker, CSV drag-and-drop, Manual, hidden credentials, residential controls, unsupported SOCKS5 guidance, the separate import tab and optional helper. A local proxy returns a 407 challenge and records a synthetic login without forwarding traffic. The suite checks that preview does not contact it and testing leaves routing unchanged.
+The import tests exercise the TXT picker, CSV drag-and-drop, Manual, hidden credentials, residential controls, unsupported SOCKS5 guidance, the separate import tab and optional helper. A local proxy returns a 407 challenge without forwarding traffic. Firefox skips plain HTTP credentials, including during a confirmed test. The suite checks that preview does not contact it and testing leaves routing unchanged.
 
-Repeat with `WD_TEST_LOGIN=1` for the optional sign-in path. This creates disposable copies of both extensions with the site permission pre-granted, tests real HTTP Basic proxy challenges, and forgets the session login. The regular builds keep this permission optional. The suite does not automate the browser permission dialog.
+Repeat with `WD_TEST_LOGIN=1` for the optional sign-in path. In a disposable Firefox profile the test loads the unmodified ZIP, declines and then accepts the browser’s actual permission prompt, answers a local HTTPS proxy's Basic challenge and forgets the login. Chrome uses a separate test copy with site access and privacy permission pre-granted. This run also toggles WebRTC settings and compares two live tabs visiting the same local test hostname before and after the original tab closes.
+
+## Smol 0.2.0 source build checks
+
+- The linked library tests open Proxies, check the selected server, hide empty sections, verify direct import and group creation, check saving either type returns to its visible row below the proxy lists without changing the route, cancel a shared switch, and test tooltips. Hover, keyboard focus and tap help stay inside the popup and leave controls and confirmation dialogs alone. Moving away or pressing Escape dismisses the tip. The toolbar check opens the extension from a user gesture in each disposable profile and verifies that a resize notification cannot cancel pending hover help. Both Refresh buttons run against the local bridge with a filtered list. Tests check the animated indicator, completion, search and focus retention, and retry when the bridge is absent.
+
+- Chrome for Testing 159.0.8154.112 and Firefox 155.0.1 passed the isolated standard and optional permission runs on Linux. Both tabs used the temporary proxy in Chrome. Only the chosen tab used it in Firefox. Closing its owner cleared the temporary choice in both.
+- All 32 JavaScript tests and the native suite passed. Firefox extension lint returned no errors, warnings or notices. Two fresh builds matched byte for byte.
+
+- JavaScript coverage includes individual proxies, mixed app and website routes, ranking and group validation, temporary choices, undo, session login scoping, permission errors, storage rollback and settings validation.
+- Test the optional checks helper with the native suite. It serves a small HTTPS trace locally, verifies the returned IP and country, and rejects an unexpected response. No public IP lookup is needed.
+- The browser suite opens extension pages in disposable profiles. It exercises real proxy settings and test requests, plus saved rules, pauses, backup retry, redacted activity, exports and restore. It checks the exit confirmation without sending a public request.
+- Compare versioned outputs from two fresh build directories with `cmp first/SHA256SUMS second/SHA256SUMS`. Verify archives by running `sha256sum --check SHA256SUMS` inside the output folder.
+- Store signing, managed browser policies, Snap confinement, production providers and older browser versions require separate checks.
 
 ## Review results for 0.1.0
 
@@ -64,3 +81,10 @@ Repeat with `WD_TEST_LOGIN=1` for the optional sign-in path. This creates dispos
 - All 23 JavaScript tests passed. Firefox extension lint reported zero errors, notices or warnings.
 - The native suite passed using the public 0.5.0 code. A second isolated compatibility run with the GUI-enabled 0.4.1 program modules also passed.
 - The Firefox binary ran outside Snap confinement. Store signing, managed browsers, confined native messaging, production providers, other operating systems and the oldest declared browser versions were outside these checks.
+
+## Firefox review results for 0.1.1
+
+- All 24 JavaScript tests passed. Mozilla web-ext 10.10.0 reported zero errors, notices or warnings.
+- Firefox 155.0.1 on Linux passed both isolated runs using the same unsigned ZIP. This included Companion, routing through HTTP, HTTPS and SOCKS5, site rules, backup retries, failure without a direct fallback and restoring the previous proxy settings.
+- Firefox declined and then granted optional permissions in a disposable profile. A local TLS proxy verified the test login. A plain HTTP test proxy received no credentials. Unit tests cover clearing credentials on revocation.
+- These checks used local fixtures. They exclude store signing, Snap confinement, production providers, other platforms and the oldest supported Firefox build.

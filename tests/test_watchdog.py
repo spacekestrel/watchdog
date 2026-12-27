@@ -176,6 +176,102 @@ class Tests(unittest.TestCase):
         w.report("verified", "PL", True, 6)
         self.assertEqual(len(w.load_json(w.STATUS, {})["history"]), 2)
 
+    def test_group_support_tracks_the_monitor_not_the_supervisor(self):
+        rt = self.w.runtime
+        with patch.object(rt, "request", side_effect=lambda _: {"xray-watchdog": "active"}):
+            self.assertFalse(rt.status().get("server_groups"))
+            with rt.lock("server-groups.lock"):
+                self.assertTrue(rt.status().get("server_groups"))
+                with patch.object(rt, "request", return_value={"xray-watchdog": "inactive"}):
+                    self.assertFalse(rt.status().get("server_groups"))
+            self.assertFalse(rt.status().get("server_groups"))
+
+    def group_profiles(self):
+        w = self.w
+        self.c = w.BASE + "/c.json"
+        self.other = w.BASE + "/other.json"
+        for path in (self.a, self.b, self.c, self.other):
+            Path(path).write_text(
+                json.dumps(
+                    dict(
+                        remarks=path,
+                        outbounds=[
+                            dict(
+                                protocol="vless",
+                                settings=dict(address="example.invalid"),
+                                streamSettings={},
+                            )
+                        ],
+                    )
+                )
+            )
+        return dict(
+            id="d" + "0" * 32,
+            auto=False,
+            members=[w.policy.fingerprint(p) for p in (self.a, self.b, self.c)],
+        )
+
+    def test_group_only_manual_fast_and_exhausted(self):
+        w = self.w
+        group = self.group_profiles()
+        w.remember(self.b, True, "DE", delay=305)
+        w.remember(self.c, True, "DE", delay=115)
+        w.remember(self.other, True, "FR", delay=5)
+        self.assertEqual(list(w.group_order(group, w.configs(), self.a, False)), [self.b, self.c])
+        group["auto"] = True
+        self.assertEqual(list(w.group_order(group, w.configs(), self.a, False)), [self.c, self.b])
+        w.save_state(self.a, "PL", group)
+        w.preflight = Mock(return_value=dict(ok=False, reason="unreachable"))
+        self.assertFalse(w.rotate(self.a)[0])
+        self.assertEqual([x.args[0] for x in w.preflight.call_args_list], [self.c, self.b])
+        self.assertEqual(w.load_json(w.STATE_FILE, {})["group"], group)
+        w.restart.assert_not_called()
+
+    def test_group_never_widens_after_refresh_or_invalid_data(self):
+        w = self.w
+        group = self.group_profiles()
+        w.save_state(self.a, "PL", group)
+        Path(self.b).unlink()
+        Path(self.c).write_bytes(Path(self.other).read_bytes())
+        w.preflight = Mock()
+        self.assertFalse(w.rotate(self.a)[0])
+        w.save_state(self.a, "PL", dict(group, members=[]))
+        self.assertFalse(w.rotate(self.a)[0])
+        w.preflight.assert_not_called()
+        w.restart.assert_not_called()
+
+    def test_group_rejects_metered_blocked_and_changed_id(self):
+        w = self.w
+        group = self.group_profiles()
+        cfg = json.loads(Path(self.c).read_text())
+        cfg["watchdogMetered"] = True
+        Path(self.c).write_text(json.dumps(cfg))
+        group["members"][2] = w.policy.fingerprint(self.c)
+        w.save_state(self.a, "PL", group)
+        self.assertFalse(w.group_order(group, w.configs(), self.a, True))
+        w.preflight = Mock(return_value=dict(ok=True, id=w.policy.fingerprint(self.other)))
+        self.assertFalse(w.rotate(self.a)[0])
+        w.preflight.assert_called_once_with(self.b)
+        w.BLOCKED_COUNTRIES = {"DE"}
+        w.remember(self.b, True, "DE")
+        self.assertFalse(w.rotate(self.a)[0])
+        w.preflight.assert_called_once_with(self.b)
+        w.restart.assert_not_called()
+
+    def test_group_rollback_and_explicit_switch(self):
+        w = self.w
+        group = self.group_profiles()
+        w.save_state(self.a, "PL", group)
+        w.preflight = lambda path: dict(ok=True, id=w.policy.fingerprint(path))
+        w.probe = lambda: False
+        w.verify = lambda: (False, None)
+        self.assertFalse(w.rotate(self.a)[0])
+        self.assertEqual(w.load_json(w.STATE_FILE, {})["group"], group)
+        self.assertEqual(Path(w.ACTIVE_CONFIG).read_bytes(), b"old")
+        w.verify = lambda: (True, "NL")
+        self.assertTrue(w.rotate(self.a, self.other)[0])
+        self.assertNotIn("group", w.load_json(w.STATE_FILE, {}))
+
     def test_isolated_failures_are_bounded(self):
         w = self.w
         for n in range(10):

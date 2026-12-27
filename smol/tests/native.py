@@ -6,6 +6,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
@@ -35,6 +36,7 @@ def verify_checks(work, server, endpoints):
         patch.object(local.Reply, "do_HEAD", local.Reply.do_GET, create=True),
         patch.object(proxy_check.subprocess, "run", local_curl),
     ):
+        server.feeds["/feed/trace"] = (200, b"ip=192.0.2.27\nloc=PT\nother=redacted\n")
         for key in ["WebOpen", "WebAuth", "SecureOpen", "SecureAuth", "SocksOpen"]:
             url = urlsplit(endpoints[key])
             auth = (
@@ -47,6 +49,13 @@ def verify_checks(work, server, endpoints):
             )
             result = proxy_check.check(message)
             assert result == "passed", (key, result)
+            with patch.object(
+                proxy_check, "TRACE", f"https://127.0.0.1:{server.server_port}/feed/trace"
+            ):
+                lookup = proxy_check.check({**message, "action": "exit"})
+                assert lookup == {"result": "passed", "ip": "192.0.2.27", "cc": "PT"}, lookup
+        with patch.object(proxy_check, "TRACE", f"https://127.0.0.1:{server.server_port}/success"):
+            assert proxy_check.check({**message, "action": "exit"}) == "failed"
     for bad in [
         dict(host="bad\nurl"),
         dict(scheme="ftp"),
@@ -67,7 +76,10 @@ def check(work, state, call, start_provider, url, env, server):
     home = Path(env["HOME"])
     assert home == work / "tester home"
     endpoints, inbounds = proxy_pool.listeners(work)
-    start_provider("pool", inbounds)
+    web_port = urlsplit(endpoints["WebOpen"]).port
+    start_provider("pool", [r for r in inbounds if r["port"] != web_port])
+    web = [r for r in inbounds if r["port"] == web_port]
+    primary = start_provider("group", web)
     call(
         "setup",
         "--name",
@@ -138,6 +150,7 @@ def check(work, state, call, start_provider, url, env, server):
         assert send(action, **opts) == {"error": "invalid_request"}
     assert send("auto", enabled=False)["error"] == "read_only"
     assert send("hop", count=1, fastest=False)["error"] == "read_only"
+    assert send("serverGroup", group=None, expected="")["error"] == "read_only"
     before = send("status", firefox=True)
     assert before.get("state") == "verified" and before["total"] == 3, before
     assert before["port"] == json.loads((state / "ports.json").read_text())[0]
@@ -146,13 +159,55 @@ def check(work, state, call, start_provider, url, env, server):
         flush=True,
     )
     setup("--allow-control")
+    assert before["groupSupport"] and before["activeGroup"] is None
+    members = [
+        next(r["id"] for r in before["servers"] if r["protocol"] == p) for p in ("HTTP", "SOCKS5")
+    ]
+    group = dict(id="d" + "1" * 32, auto=False, members=members)
+
+    def use(g, expected=""):
+        return send("serverGroup", group=g, expected=expected, firefox=True)
+
+    for bad in [
+        dict(group, auto=1),
+        dict(group, members=members[:1]),
+        dict(group, members=members * 2),
+        dict(group, name="not allowed"),
+    ]:
+        assert use(bad)["error"] == "invalid_request"
+    assert use(dict(group, members=[members[0], "0" * 24]))["error"] == "group_failed"
+    assert send("status")["selected"]["id"] == before["selected"]["id"]
     assert send("auto", enabled=False)["ok"] and not send("status")["auto"]
+    assert use(group)["error"] == "auto_paused"
     assert send("auto", enabled=True)["ok"] and send("status")["auto"]
+    assert use(group).get("ok")
+    current = send("status")
+    assert current["activeGroup"] == group and current["selected"]["id"] == members[0], current
+    assert use(None)["error"] == "group_changed"
+    primary.terminate()
+    primary.wait(timeout=5)
+    deadline = time.monotonic() + 70
+    while time.monotonic() < deadline:
+        current = send("status")
+        assert current["activeGroup"] == group and current["selected"]["id"] in members, current
+        if current["selected"]["id"] == members[1]:
+            break
+        time.sleep(1)
+    assert current["selected"]["id"] == members[1], current
+    start_provider("group-restored", web)
+    assert use(None, group["id"])["ok"]
+    assert send("status")["activeGroup"] is None
+    assert use(dict(group, auto=True))["ok"]
+    before = send("status")
+    print(
+        "Desktop group activation, real provider failure, group recovery and release OK", flush=True
+    )
     dest = next(r for r in before["servers"] if not r["selected"])
     assert send("hop", id="f" * 24)["error"] == "no_eligible_alternative"
     assert send("status")["selected"]["id"] == before["selected"]["id"]
     result = send("hop", id=dest["id"])
     assert result.get("ok") and send("status")["selected"]["id"] == dest["id"], result
+    assert send("status")["activeGroup"] is None
     result = send("hop", count=2, fastest=True, country="PT")
     assert result.get("ok") and send("status")["selected"]["id"] != dest["id"], result
     print(

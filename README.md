@@ -44,7 +44,7 @@
 
 [Linux downloads and signatures](https://github.com/spacekestrel/watchdog/releases/latest) · [Verify a download](docs/manual-setup.md#verify-a-download) · [Upgrading from 0.4.1](docs/guide.md#software-updates)
 
-**Chrome or Firefox** · [Get Watchdog Smol](#watchdog-smol) to use your own proxies directly in the browser or follow the Watchdog app.
+**Chrome or Firefox** · [Watchdog Smol](#watchdog-smol) works with your own proxies or follows the Watchdog app. For backup groups, [build Smol from source](smol/README.md#build-from-source).
 
 <details>
 <summary><strong>Install from a terminal</strong> · Linux, Python 3.11+, no sudo</summary>
@@ -154,46 +154,48 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 
 ## Watchdog Smol
 
-**Use your own proxies in Chrome or Firefox.** Right-click a page to send that site through a proxy or skip it. You can also use a proxy for all your browsing and add exceptions as you go.
+**Give a site its own proxy, or let your browser follow Watchdog.** Smol works in Chrome and Firefox. Paste your provider’s list, drop a TXT or CSV file, or enter one address. Smol recognizes common formats and shows you the results before saving.
 
 <p align="center">
-  <img src="docs/smol-import.png" width="46%" alt="Smol in Chrome offers paste, file import and manual entry, with a pay-per-GB option.">
-  &nbsp;
-  <img src="docs/smol-companion.png" width="46%" alt="Smol in Firefox follows Watchdog’s Portugal server for selected sites, with controls for switching servers.">
+  <img src="docs/smol-home.png" width="31%" alt="Smol in Chrome showing the current proxy, Hop, Backups and Exit IP.">
+  <img src="docs/smol-active-group.png" width="31%" alt="The Proxies list with a switch beside the active Streaming group.">
+  <img src="docs/smol-groups.png" width="31%" alt="Editing a two-server group and choosing between Fastest first and My order in Firefox.">
 </p>
 
-| What you want | How Smol handles it |
+**Smol 0.2.0 is available [from source on main](smol/README.md#build-from-source).** The screenshots show this build. The packaged Smol 0.1.0 and Watchdog 0.5.0 downloads predate groups.
+
+### Choose your backups
+
+Suppose you have 31 servers but only want to use Germany and Poland for work. Put those two in a Watchdog group. If Germany goes offline, Watchdog tries Poland. If both fail, it waits and retries within the group.
+
+| Where you want the group to work | What to choose |
 | --- | --- |
-| Use a proxy without installing Watchdog | In **Standalone**, paste a list, drop a TXT or CSV file, or enter one address. Smol recognizes common formats and shows what it found before you save. Supports HTTP, HTTPS and SOCKS5. |
-| Keep a spare for the browser | Turn on **Backup proxies**. If the first proxy is unreachable, the browser can try the next one. It skips backups marked residential or pay per GB. |
-| Use a VLESS subscription in your browser | Add the subscription to Watchdog with Xray enabled. Choose **Companion** to follow the same server in your browser. |
-| Switch every app that follows Watchdog | Enable [shared controls](smol/README.md#companion). Pick a server or compare up to eight alternatives with **Find & switch**. Smol asks before changing the shared connection. |
+| One website or just your browser | [Browser groups](smol/README.md#browser-groups) use your own HTTP, HTTPS or SOCKS5 proxies. Assign different groups to different sites. No Watchdog app needed. |
+| Every app following Watchdog | [Watchdog groups](smol/README.md#watchdog-groups) use servers from the app, including VLESS subscriptions. One group can be active at a time. Watchdog keeps it running after you close the browser. |
 
-**Smol v0.1.0 · Public beta** — [Chrome ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-chrome.zip) · [Firefox ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-firefox.zip) · [Both browsers and Linux helpers](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/Watchdog-Smol-0.1.0.zip)
+1. Open **Proxies → Groups** and add at least two servers. Choose **Fastest first** to rank them by measured delay or **My order** to set the priority yourself.
+2. **Save** keeps your connection unchanged. Click the group name to edit its servers and order on one screen.
+3. For a browser group, click **Use** and choose where it applies. For a Watchdog group, turn on the switch beside its name and confirm. Turning it off keeps the current server and restores normal backups.
 
-[How to install Smol](smol/README.md#load-the-extension) · [Privacy and permissions](smol/PRIVACY.md) · [Release notes](https://github.com/spacekestrel/watchdog/releases/tag/smol-v0.1.0)
+Shared groups need the [Watchdog app and bridge from the same checkout](smol/README.md#enable-shared-groups), shared controls and **Auto-switch**. Metered proxies stay out of groups.
 
-Chrome loads the unpacked folder. Firefox loads the ZIP temporarily until you restart the browser. Routing starts off.
+### More browser controls
 
-### Coming next · Choose your backups
+- **Hop** to a different proxy for a site or the whole browser. Firefox can route a single tab. In Chrome, a temporary choice covers that hostname across tabs until you close the tab that set it.
+- **Websites** lets you check which saved rule matches a link before visiting it. Right-click a page to use or skip a proxy for that site.
+- **Activity** shows recent switches, checks and errors. **Exit IP** lets you request a check through the selected proxy.
+- **Import & export** lets you copy proxy addresses without logins or transfer browser groups and rules. [Privacy and permissions](smol/PRIVACY.md)
 
-**Groups are in testing.** The current Watchdog 0.5.0 and Smol 0.1.0 downloads don’t include them yet.
-
-You have 31 servers. For work, you want to use just two of them, one in Germany and one in Poland. Put those two in a Watchdog group. If Germany goes offline, Watchdog tries Poland. If both fail, it waits and retries within the group.
-
-- **Watchdog groups** apply to every app following Watchdog. One group can be active at a time, even after you close the browser.
-- **Browser groups** let you give a site its own set of backups. You can use one group for work, another for streaming, and your usual connection everywhere else.
+[Build and install Smol 0.2.0](smol/README.md#build-from-source) · [Connect to Watchdog](smol/README.md#companion) · [Test the build](smol/TESTING.md)
 
 <details>
-<summary><strong>See the group editor</strong> · Fastest first or your own order</summary>
+<summary><strong>Prefer a packaged download?</strong> Smol 0.1.0 public beta</summary>
 
-<p align="center">
-  <img src="docs/smol-groups.png" width="370" alt="Smol’s group editor with two sample servers, a backup order selector, a search field and a single Save changes button.">
-</p>
+This version supports browser proxies, site rules, list backups and Companion mode. For groups, use the source build above.
 
-Click a group name in **Proxies** to rename it, add or remove servers and set the order on one screen. **Fastest first** ranks by measured delay. **My order** lets you move servers up or down. Saving keeps your current connection. Use the switch beside a Watchdog group to activate it, or assign a browser group to a site.
+[Chrome ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-chrome.zip) · [Firefox ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-firefox.zip) · [Both browsers and Linux helpers](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/Watchdog-Smol-0.1.0.zip)
 
-The same build adds a website rule tester, a session activity log, settings import and export, and temporary routes. Firefox can route just one tab. In Chrome, the temporary choice applies to the same hostname across tabs until you close the tab that set it.
+[Setup guide for 0.1.0](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/README.md) · [Release notes](https://github.com/spacekestrel/watchdog/releases/tag/smol-v0.1.0)
 
 </details>
 

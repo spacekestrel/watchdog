@@ -2,44 +2,115 @@
 
 *Smol dog. Much proxy. Same bite.*
 
-**Use your own proxies in Chrome or Firefox.** Follow the Watchdog app on this computer, or keep a separate list just for the browser. The toolbar dog shows which mode you picked. Browser routing starts **off**.
+**Smol 0.2.0 for Chrome and Firefox** · Source build on `main` · [Packaged 0.1.0 guide](https://github.com/spacekestrel/watchdog/blob/smol-v0.1.0/smol/README.md)
 
-**Smol v0.1.0 · Public beta** — [Chrome ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-chrome.zip) · [Firefox ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-firefox.zip) · [Complete bundle](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/Watchdog-Smol-0.1.0.zip) · [Checksums](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/SHA256SUMS)
+Bring your own HTTP, HTTPS or SOCKS5 proxies, or follow the Watchdog app on this computer. You can use a group for one website, a different proxy for another and your normal connection everywhere else. Routing starts **off** in a fresh profile.
 
-Smol has its own version. Installing it leaves the Watchdog app unchanged. Try it in a separate browser profile first. Bring your own proxy details.
+Use a separate browser profile for testing. The build shares the existing extension ID, so loading it in a profile with Smol already present could replace that copy.
+
+## Build from source
+
+The packaged Smol 0.1.0 download predates groups. Build the current extension from the Watchdog repository. If you already have the built files, skip to [Load the extension](#load-the-extension).
+
+On Linux, use Python 3.11 or newer with Pycairo, PyGObject, GI Cairo and librsvg. On Ubuntu or Debian you can install the build dependencies with the first command below.
+
+```bash
+sudo apt install git python3-cairo python3-gi python3-gi-cairo gir1.2-rsvg-2.0
+git clone --depth 1 --branch main https://github.com/spacekestrel/watchdog.git
+cd watchdog
+/usr/bin/python3 -IB smol/build.py
+```
+
+The build writes to `dist/smol/`. You can copy the Chrome folder or Firefox ZIP to the computer where you browse. Browser groups work without the Watchdog app. For a group shared with other apps, also [enable shared groups](#enable-shared-groups).
 
 ## Load the extension
 
-For browser-only use, download the ZIP for your browser. To use [Companion](#companion) or [optional connection tests](#optional-connection-tests), download and extract the complete bundle. It includes both extensions and the Linux helpers.
+Use the files in `dist/smol/` or an extracted complete bundle.
 
-- **Chrome 120+** — Extract the Chrome ZIP into a folder you can keep. If you downloaded the complete bundle, use its **chrome** folder. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. [Chrome instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+- **Chrome 120+** — Use the **chrome** folder or extract `watchdog-smol-chrome.zip` into a folder you can keep. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. [Chrome instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
 - **Firefox 142+** — Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `watchdog-smol-firefox.zip`. In `about:addons`, open Watchdog Smol and allow **Run in Private Windows**. Firefox requires this permission because its proxy settings cover both regular and private windows. The unsigned extension unloads on restart. [Temporary installs](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) · [Firefox proxy permissions](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/proxy/settings)
 
 For future updates, check [Smol releases](https://github.com/spacekestrel/watchdog/releases?q=smol-v). In Chrome, replace the files in the same folder and click **Reload** in `chrome://extensions`. In Firefox, load the new ZIP as a temporary add-on.
 
 ## Your first minute
 
-Pin **Watchdog Smol** to the toolbar and click the dog. **?** explains the current screen.
+Pin Smol and click the toolbar dog while visiting a website.
 
-- **Already using Watchdog on this computer?** Choose **Use the Watchdog app** (Companion). If Smol already shows your server, the app is linked. Otherwise, follow the three steps in the popup. **Copy command** copies the installer command for you to run in a terminal.
-- **Have a proxy address or file?** Choose **Use my own proxy list** (Standalone). Paste the list, open a TXT or CSV file, or enter the details manually. Click **Preview proxies**, check the addresses, then **Save**.
-- **Ready to browse?** Turn on **Browser proxy** and review which sites will use it. Reload an open page for new requests. A server name on its own means you have selected a proxy. The switch tells you whether Smol has applied your settings.
+1. Choose **Use my own list** to paste addresses, load a file or enter details manually. Click **Review proxies**, then **Save**. If the Watchdog app is already linked, you can start with it or open **Proxies → + Add**.
+2. Click **Hop**, pick a proxy, group or the Watchdog app, then choose where it applies. **All websites** keeps existing exceptions. **Always on…** also covers subdomains. A short-lived **Undo** appears after changes.
+3. Use the large switch to pause or resume Smol across the browser. Reload open sites to reconnect. The app keeps running when Smol pauses.
 
-To change modes, turn off **Browser proxy** and click **Companion** or **Standalone** at the top. Both modes share your site rules within that profile.
+On a blank or browser settings page, Smol can only offer the default. Use **Settings → Websites → Add site** to enter a hostname. Hover over a **?** or use Tab to focus it. Move away or press Escape to hide the tip. On a touchscreen, tap **?** and then tap elsewhere. Press **?** for help with the current screen. On the home screen use **R** for Hop, **2** for Proxies, **3** for Websites and **4** for Activity. Escape goes back.
+
+## Proxies
+
+Open **Proxies** and search by country, ID, protocol or name. Click a section heading to fold it. The active Watchdog server appears first. **Show all** expands the list, and **Refresh** keeps your search.
+
+- **Watchdog app** shows the servers on your computer. Selecting one asks before switching all apps that follow Watchdog.
+- **Browser only** appears after you save your first browser proxy. **+ Add** opens the import form directly. Paste a list, load a file or enter an address.
+- **Groups** creates a backup group. If both lists have enough servers, choose **Watchdog servers** for shared backups or **Browser proxies** for specific sites. Saved groups appear below the proxy lists.
+
+## Enable shared groups
+
+You need Watchdog and the Smol bridge from the same source checkout. The signed Watchdog 0.5.0 download lacks group support, even though the development app still reports the same version. **If you already use a released Watchdog installation, try the source build in a separate Linux user account.** The source installer only handles fresh installations.
+
+For a fresh account, check the [Watchdog requirements](https://github.com/spacekestrel/watchdog/blob/main/docs/manual-setup.md#install-watchdog). Run these commands from the repository root as your regular user. Set up your own provider when prompted.
+
+```bash
+sh install.sh
+/usr/bin/python3 -IB smol/native/install.py --allow-control
+```
+
+If you already run Watchdog from this checkout, only the second command is needed. It gives the registered browsers permission to request changes for every app following Watchdog. Reopen Smol and choose **Settings → Watchdog app → Follow app** to route your browser through Watchdog. Keep **Auto-switch** on for group recovery. For read-only access, see [Companion](#companion).
+
+## Watchdog groups
+
+1. In **Proxies**, click a saved group’s name to edit it. For a new group choose **Groups**, then **Watchdog servers** if prompted.
+2. On the same screen, name the group or keep the suggested name. Add at least two servers with **+** and remove members with **−**. Search by country, protocol or ID. **Add all** adds the remaining matches. Blocked and metered servers stay out of the list.
+3. **Fastest first** ranks by measured delay, with unknown delays last. **My order** puts arrows beside the members so you can move them up or down.
+4. Save to return to **Proxies**. Back discards the draft. Neither action changes your connection.
+
+The switch beside a group’s name turns it on or off after confirmation. Turning a group on replaces any active group for all apps following Watchdog. Watchdog verifies a server before switching. If it fails, Watchdog tries other eligible members, even with the browser closed. Recently failed servers wait behind other candidates. Watchdog retries after a delay when it runs out of options. A failed activation preserves the previous route.
+
+Turn the group off to edit or delete it. This keeps the current server and returns to the usual backup pool. Browser-only routes stay separate. A successful manual switch to an individual server also ends the group. After a provider changes its list, replace missing servers in the editor.
+
+You can save a group using a linked older app. Activation needs the matching Watchdog monitor from this build, the updated [Companion](#companion) bridge with shared controls, and Auto-switch enabled. Reloading the extension alone cannot upgrade the running monitor. If the bridge is read-only, you can still prepare groups.
+
+## Browser groups
+
+Choose **Proxies → Groups**, then **Browser proxies** if prompted. Pick at least two unmetered proxies. Choose **My order** for manual priority or **Fastest first** to rank them by the most recent successful test time. Untested entries follow measured ones, then failed entries. Open **Proxies → Browser only → Test list** to update the order. The measurement includes helper startup and the HTTPS request. It does not measure download speed.
+
+**Save group** returns to **Proxies**. Click the group to edit it, or choose **Use** beside it to assign it to websites. Open **Backups** to see the configured order. The browser manages retries on connection failures and may remember an unavailable server. A rejected login or a website error may not trigger a retry. The popup shows the primary and cannot identify the proxy used by every individual request. Upgrades keep previous whole-list backups until you turn them off or choose a new default proxy.
+
+## Website choices
+
+- **Firefox** offers **This tab only** on ordinary websites. With optional website access, the choice follows the tab across websites until it closes. Requests without that tab ID follow the website rules.
+- **Chrome** offers **Until this tab closes** for a proxy. All tabs visiting that exact hostname share the temporary choice. Close the original tab to clear it. For direct access, use a saved website exception.
+- **Settings → Websites** shows temporary choices, saved websites and the default. The rule tester checks saved choices without connecting. The longest matching hostname wins. Up to 200 saved rules are supported. Temporary choices take priority.
+- To use proxies for only a few sites, set the default to **No proxy**, then add each site. Localhost and loopback always stay direct. Embedded resources on other hosts can follow different rules.
+- Right-click a page to use or skip a proxy for the site, remove its rule or replace the list with just that site. If confirmation does not open automatically, click the toolbar dog within a minute.
+
+## Activity, privacy and transfer
+
+**Settings → Activity** shows recent actions, confirmed checks and browser-reported proxy errors. Copy or clear the session log at any time.
+
+**Settings → Privacy** omits direct fallback by default. Allowing direct fallback can expose your regular IP if all chosen proxies fail. **Limit WebRTC** requests the optional privacy permission to restrict direct UDP in web calls. It affects the browser even when Smol is paused. Switch it off to release the setting.
+
+**Settings → Import & export** copies addresses without logins. Settings transfer includes browser groups, saved site names, the default, direct fallback and keyboard shortcuts. To restore, first import the same proxy endpoints and mark any metered ones. Pause routing and clear temporary choices. Paste trusted settings and review the confirmation. Logins, tab choices, WebRTC, individual labels, test results and the legacy whole-list backup flag do not transfer.
 
 ## Companion
 
 For an existing, connected Watchdog installation with the graphical dashboard. The included bridge supports the regular per-user Linux installation under `~/.local/share/watchdog-desktop/current`. It talks to the local app through the browser's native messaging system. There is no network control port.
 
-Open a terminal in the folder containing this guide. Use your regular account, without sudo. For the individual bridge ZIP, extract it first.
+From the repository root, run `cd smol`. If you are using the complete bundle or the bridge ZIP, open a terminal in the extracted folder instead. Run the following as your regular user, without sudo.
 
 ```bash
 python3 -IB native/install.py
 ```
 
-This registers the bridge for Chrome and Firefox. To register just one, add `--browser google-chrome` or `--browser firefox`. Chromium has a separate `--browser chromium` option. Reopen the popup, choose **Companion** and turn on **Browser proxy**. New requests matching your rules go through Watchdog's local SOCKS5 listener. Watchdog handles the actual provider, including VLESS and authenticated proxies.
+This registers the bridge for Chrome and Firefox. To register just one, add `--browser google-chrome` or `--browser firefox`. Chromium has a separate `--browser chromium` option. Reopen the popup, open **Settings → Watchdog app**, choose **Follow app** and select a scope. New requests matching your rules go through Watchdog's local SOCKS5 listener. Watchdog handles the actual provider, including VLESS and authenticated proxies.
 
-The default bridge lets you see the status, browse ranked servers, open the app and route your browser. **It cannot change the shared server or auto-switch setting.** To unlock those controls, run the following command instead, or run it later.
+The default bridge lets you see the status, browse ranked servers, open the app and route your browser. **It cannot change the shared server, active group or auto-switch setting.** To unlock those controls, run the following command instead, or run it later.
 
 ```bash
 python3 -IB native/install.py --allow-control
@@ -50,23 +121,23 @@ This permission is shared by the registered browsers for this Linux user. Each c
 | Control | What it does |
 | --- | --- |
 | Browser proxy | Applies or removes this extension's proxy rules. Watchdog keeps running. |
-| Servers | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
-| Find & switch | Try up to eight other servers and switch once. Choose a country from the list or enter its code. Choose the first working server or the fastest download. Review the data estimate and confirm before testing. |
+| App servers | Search by country, protocol or short server ID. Choose an eligible row to request that exact server. The first 1,000 are shown. |
+| Find fastest alternative | Try up to eight other servers and switch once. Choose a country from the list. Choose the first working server or the fastest download. Review the data estimate and confirm before testing. |
 | Auto-switch | Changes Watchdog's automatic recovery setting for all connected apps. |
-| Open Watchdog | Opens the full graphical dashboard. |
+| Open app | Opens the full graphical dashboard. |
 
 **Shared controls affect every app following Watchdog**, even when browser routing is off. Use Standalone for browser-only changes. Blocked and metered servers are excluded from Companion hops.
 
-The exit, latency, traffic and graph come from the desktop app. Rates cover all apps using that route. Server names use a country and short ID to keep arbitrary provider labels out of the browser. An unknown exit means the exit location was unavailable. The dog reacts to available traffic and status readings. Reduced motion is respected.
+The exit country, latency, traffic and graph come from the desktop app. Rates cover all apps using that route. Server names use a country and short ID to keep arbitrary provider labels out of the browser. An unknown exit means the exit location was unavailable. The dog reacts to connection status. Reduced motion is respected.
 
 ## Standalone
 
-Choose **Use my own proxy list**. To add more later, use **My proxies → + Add**. You can save and use proxies without installing Watchdog or the bridge.
+Choose **Use my own list**. To add more later, open **Proxies → + Add**. You can save and use proxies without installing Watchdog or the bridge.
 
 ### What did your provider give you?
 
-- **A block of text** — Choose **Paste text** and paste one proxy per line. Smol hides pasted text. Use **Clear** to replace it.
-- **A file** — Select **Import file** or drop a UTF-8 TXT or CSV file onto the form. If the file picker closes the popup, choose **Open in tab** first. Keep files under 1 MiB. For CSV, a header such as `host,port,username,password,type` identifies the columns, even when reordered. Standard host and port rows also work without headers. Quote fields containing commas.
+- **A block of text** — Choose **Paste** and paste one proxy per line. Smol hides pasted text. Select all to replace it.
+- **A file** — Select **File** or drop a UTF-8 TXT or CSV file onto the form. If the file picker closes the popup, choose **Open in tab** first. Keep files under 1 MiB. For CSV, a header such as `host,port,username,password,type` identifies the columns, even when reordered. Standard host and port rows also work without headers. Quote fields containing commas.
 - **Separate details** — Choose **Manual**. Copy the host or IP and port from your provider. Fill in both login fields if given. For IP-based access, leave them blank and follow your provider’s instructions for approving your IP.
 
 Examples with fictional details follow. Use your own provider’s values.
@@ -86,11 +157,13 @@ https://demo:example-password@gateway.example.org:8002
 
 ### Preview and sign in
 
-**Preview proxies** checks the format locally. Review the host, port, type and login indicator. Nothing connects during preview. You can save without testing. If backup routing is already active, new unmetered entries can become backups immediately.
+**Review proxies** checks the format locally. Review the host, port, type and login indicator. Nothing connects during preview. You can save without testing. New entries join a group only when you add them. Older whole-list backup configurations can include new unmetered entries immediately.
 
-By default Smol discards the supplied logins when you save. Enter them again if your browser prompts you. To let Smol answer HTTP or HTTPS Basic proxy login prompts, choose **Use logins this session** before saving and approve the optional site permission. Smol keeps the details in session memory only. Later, use **My proxies → Sign in** or **Forget** on an entry imported with login details. Browsers can cache successful logins separately. HTTP sends proxy logins without encryption. Use HTTPS if your provider supports it.
+Smol discards supplied logins when you save unless you choose **Sign in for this session**. You can leave this off and enter your credentials when your browser asks. For automatic Basic proxy sign-in, approve the optional site access prompt. Smol for Firefox also asks for authentication data permission and only offers this feature for **HTTPS proxies**. This refers to the connection to the proxy itself. Plain HTTP sends proxy logins without encryption.
 
-**SOCKS5 with a login, VLESS or subscriptions** — Add these in the Watchdog app and choose **Companion** in Smol.
+Smol keeps these credentials in session storage. Use **Proxies → Browser only**, open an entry and choose **Sign in for this session** or **Forget session login** on supported entries imported with login details. Browsers can cache successful logins separately.
+
+**SOCKS5 with a login, VLESS or subscriptions** — Add these in the Watchdog app and choose **Watchdog app** in Smol.
 
 ### Optional connection tests
 
@@ -100,27 +173,11 @@ For **Test** or **Test all**, install the separate Linux helper once. In the ext
 python3 -IB native/install.py --checks-only
 ```
 
-Confirm the test in the preview. Each check sends one small HTTPS HEAD request to Google's `www.gstatic.com/generate_204` through that proxy, using the supplied login if present. It uses data. A pass means the proxy reached that endpoint. A failed check can also mean the endpoint was blocked. Tests leave browser routing unchanged. **Stop** ends a batch after the current check. Saving keeps all entries, including failures. Edit the source and preview again to exclude any.
+Confirm **Test** or **Test all** to send a small HTTPS request to Google through each selected proxy. Supplied logins can be used for a confirmed test even when session sign-in is off. Firefox asks for authentication permission before sending an HTTPS proxy login and omits HTTP logins. **Stop** ends an import batch after the current check. With mixed results, choose **Save passed only** to keep successful entries. A failed test can mean the proxy or the test endpoint was unavailable.
+
+**Exit IP → Check exit IP** uses the same optional helper to contact Cloudflare through the configured primary. This is a separate, explicit lookup. The result lasts only in the open popup. Click the IP to copy it. A rotating provider or a browser retry can give a website a different exit. Reinstall the checks helper from this build if an older version lacks IP checks.
 
 To remove only this helper, run `python3 -IB native/install.py --checks-only --remove`.
-
-### Start browsing
-
-1. Choose a server and turn on **Browser proxy**. Confirm the change.
-2. **Next proxy** cycles to the next saved proxy. **My proxies** lets you select a specific one or remove old ones. If you have only one, use **+ Add backup** to add a second.
-3. **Backup proxies** lets the browser retry eligible saved proxies in list order when a proxy is unreachable. Entries marked residential or pay per GB are skipped. An HTTP error from a website may not trigger a retry.
-
-The popup shows the configured primary. The browser manages retries and can remember unavailable proxies. Smol cannot reliably identify which backup served a particular request. Standalone performs no external speed or IP lookups.
-
-## Site rules
-
-Open **Site rules** or right-click a web page and choose Watchdog Smol. Paste a link or type a website. Smol uses the hostname and shows which rule would apply. If a confirmation doesn't open automatically, click the toolbar dog within a minute.
-
-- **For just a few sites**, set **Default for other sites** to **Skip the proxy**. Add each site with **Use proxy**.
-- **For all except one**, choose **Use the proxy** as the default. Enter the exception and click **Skip proxy**. That site may see your normal IP.
-- **Only use the proxy for this site** replaces all saved rules after you confirm. Only the chosen site and its subdomains will use the proxy.
-
-The most specific domain wins. Up to 200 rules can be saved. Rules follow request destinations, so a page's images, sign-in or videos on other domains may take different routes. Localhost and loopback addresses stay local. Reload tabs to make new requests after a change. Existing connections can remain open.
 
 ## Troubleshooting and removal
 

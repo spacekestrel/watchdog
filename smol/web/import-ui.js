@@ -18,341 +18,269 @@ const importErrors = {
   conflicting_type: 'The address and type column disagree. Check your provider’s proxy type.',
   gateway: 'Use just one login per host and port. Remove the other entry first.',
   proxy_limit: 'You can keep up to 100 proxies in this browser.',
-  vless: 'For VLESS, import the link in the Watchdog app. Then choose Companion in Smol.',
+  vless: 'For VLESS, import the link in the Watchdog app. Then choose Follow app in Smol.',
   socks_login:
-    'For SOCKS5 with a login, add the proxy in the Watchdog app. Then choose Companion in Smol.',
+    'For SOCKS5 with a login, add the proxy in the Watchdog app. Then choose Follow app in Smol.',
 };
-const methods = ['paste', 'file', 'manual'];
-let method = 'paste',
-  fileText = '',
-  csvFile = false,
-  generation = 0,
-  draft = [],
-  testing = false,
-  stopTests = false;
-function errorAt(error) {
-  $('addError').textContent =
-    (error.line ? 'Line ' + error.line + ' · ' : '') +
-    (importErrors[error.message] || importErrors.format) +
-    ' Nothing saved.';
-  $('addError').hidden = false;
-  if (['socks_login', 'vless'].includes(error.message)) {
-    const help = label('button', 'How to use Companion', 'flat link');
-    help.type = 'button';
-    help.onclick = () => {
-      $('guideTitle').textContent = 'Use the Watchdog app';
-      $('tips').replaceChildren(
-        label('strong', '1. Connect in Watchdog'),
-        label(
-          'p',
-          'Add your provider’s proxy or VLESS link in the Watchdog app and connect to it. Smol won’t transfer the details from this form.',
-        ),
-        label('strong', '2. Link this browser'),
-        label(
-          'p',
-          'Go back to Smol’s main screen. Turn off Browser proxy, then click Standalone → Use the Watchdog app. Follow the setup steps if prompted.',
-        ),
-        label('strong', '3. Turn on Browser proxy'),
-        label('p', 'Review your site rules. New requests for matching sites will follow Watchdog.'),
-      );
-      $('guide').showModal();
-      $('gotIt').focus();
-    };
-    $('addError').append(document.createElement('br'), help);
-  }
-}
-function updateSource() {
-  const raw = $('addresses').value;
-  $('masked').hidden = $('clearPaste').hidden = !raw;
-  $('masked').textContent = raw ? '✓ Text received · Hidden for privacy' : '';
-  $('addError').hidden = true;
-  const source = method === 'file' ? fileText : raw;
-  $('nameField').hidden = method !== 'manual' && /[\r\n]/.test(source.trim());
-  $('typeHint').textContent =
-    method === 'manual'
-      ? 'Choose the type listed by your provider.'
-      : 'Smol uses this type only if the list leaves it out.';
-}
-function setMethod(value) {
-  generation++;
-  $('previewProxies').disabled = false;
-  method = value;
-  for (const key of methods) {
-    $(key + 'Mode').setAttribute('aria-pressed', String(value === key));
-    $(key + 'Pane').hidden = value !== key;
-  }
-  $('addresses').value = fileText = '';
-  $('pasteFormats').open = false;
-  $('file').value = '';
-  $('fileCaption').textContent = 'Choose a file or drop it here';
-  for (const id of ['proxyHost', 'proxyPort', 'proxyUser', 'proxyPass']) $(id).value = '';
-  updateSource();
-}
-function editImport() {
-  draft = [];
-  $('previewRows').replaceChildren();
-  $('review').hidden = true;
-  $('addForm').hidden = false;
-  $('openImport').hidden = location.hash === '#import';
-  $('importTitle').textContent = config.proxies.length ? 'Add proxies' : 'Add your first proxy';
-  $('testGuide').hidden = true;
-  $('autoLogin').checked = false;
-  window.scrollTo(0, 0);
-}
-function resetImport() {
-  $('addForm').reset();
-  setMethod('paste');
-  editImport();
-}
-$('openImport').onclick = () =>
-  api.tabs.create({ url: api.runtime.getURL('popup.html') + '#import' });
-for (const key of methods)
-  $(key + 'Mode').onclick = () => {
-    if (method !== key) setMethod(key);
-  };
-$('clearPaste').onclick = () => {
-  $('addresses').value = '';
-  updateSource();
-  $('addresses').focus();
-};
-$('addForm').oninput = updateSource;
-$('addresses').onpaste = () => $('addresses').select();
-$('pickFile').onclick = () => $('file').click();
-$('file').onchange = (e) => loadFile(e.target.files);
-async function loadFile(files) {
-  const list = Array.from(files);
-  setMethod('file');
-  const id = generation;
-  if (list.length !== 1 || !/\.(txt|csv)$/i.test(list[0].name)) return errorAt(Error('file'));
-  const f = list[0];
-  if (f.size > ProxyImport.maxBytes) return errorAt(Error('size'));
-  $('previewProxies').disabled = true;
+async function allowLogin(session = true) {
   try {
-    const data = await f.arrayBuffer();
-    if (id !== generation) return;
-    const value = new TextDecoder('utf-8', { fatal: true }).decode(data);
-    if (value.includes('\0')) throw Error('file');
-    fileText = value;
-    csvFile = /\.csv$/i.test(f.name);
-    $('fileCaption').textContent = '✓ ' + (csvFile ? 'CSV' : 'TXT') + ' loaded · Choose another';
-    updateSource();
-  } catch {
-    if (id === generation) errorAt(Error('file'));
-  } finally {
-    if (id === generation) $('previewProxies').disabled = false;
-  }
-}
-for (const name of ['dragover', 'drop'])
-  document.addEventListener(name, (e) => {
-    if (!e.dataTransfer.types.includes('Files')) return;
-    e.preventDefault();
-    if (current !== 'import' || $('addForm').hidden || document.querySelector('dialog[open]'))
-      return;
-    if (name === 'drop') loadFile(e.dataTransfer.files);
-  });
-function getItems() {
-  const manual =
-    method === 'manual'
-      ? {
-          host: $('proxyHost').value.trim(),
-          port: $('proxyPort').value.trim(),
-          username: $('proxyUser').value,
-          password: $('proxyPass').value,
-        }
-      : null;
-  const items = ProxyImport.parse({
-    manual,
-    text: method === 'file' ? fileText : $('addresses').value,
-    csv: method === 'file' && csvFile,
-    type: $('type').value,
-    name: $('nameField').hidden ? '' : $('nickname').value.trim(),
-  }).map((item) => ({ ...item, metered: $('residential').checked }));
-  ProxyImport.append(config, items);
-  return items;
-}
-const countLabel = (n) => n + ' ' + (n === 1 ? 'proxy' : 'proxies');
-$('addForm').onsubmit = (e) => {
-  e.preventDefault();
-  updateSource();
-  try {
-    draft = getItems();
-  } catch (err) {
-    return errorAt(err);
-  }
-  const metered = draft[0].metered;
-  const withLogin = draft.filter((p) => p.auth);
-  $('review').hidden = false;
-  $('addForm').hidden = $('openImport').hidden = true;
-  $('importTitle').textContent = 'Review proxies';
-  $('found').textContent =
-    '✓ ' +
-    countLabel(draft.length) +
-    ' detected' +
-    (withLogin.length ? ' · ' + withLogin.length + ' with login' : '');
-  $('previewRows').replaceChildren(
-    ...draft.map((p, i) => {
-      const row = label('div', '', 'row entry');
-      const desc = label('span', '');
-      desc.append(
-        label('strong', p.host + ':' + p.port),
-        label('small', p.scheme.toUpperCase() + (p.auth ? ' · Login hidden' : '')),
-      );
-      const result = label('small', '', 'outcome');
-      result.id = 'result' + i;
-      desc.append(result);
-      const button = label('button', 'Test', 'testOne');
-      button.setAttribute('aria-label', 'Test ' + p.id);
-      button.onclick = () => testItems([i]);
-      row.append(desc, button);
-      return row;
-    }),
-  );
-  $('reviewHint').textContent = [
-    metered ? 'Pay per GB · Test one at a time. Never used as an automatic backup.' : '',
-    withLogin.some((p) => p.scheme === 'http')
-      ? 'HTTP sends your proxy login without encryption.'
-      : '',
-    config.enabled && config.fallback && !metered
-      ? 'Backups are on. Saved proxies can handle traffic immediately.'
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  $('reviewHint').hidden = !$('reviewHint').textContent;
-  $('loginChoice').hidden = !withLogin.length;
-  $('testAll').hidden = metered || draft.length === 1;
-  $('saveProxies').textContent = 'Save ' + countLabel(draft.length);
-  $('reviewStatus').textContent = 'Testing is optional. No requests sent.';
-  window.scrollTo(0, 0);
-  $('importTitle').focus({ preventScroll: true });
-};
-$('editImport').onclick = editImport;
-const needAccess =
-  'Allow access to use session logins, or leave this option off and use browser prompts.';
-async function allowLogin() {
-  try {
-    return await api.permissions.request({ origins: ['<all_urls>'] });
+    const permissions = session ? { origins: ['<all_urls>'] } : {};
+    if (firefox) permissions.data_collection = ['authenticationInfo'];
+    return await api.permissions.request(permissions);
   } catch {
     return false;
   }
 }
-$('saveProxies').onclick = async () => {
-  const pending = draft;
-  const autoLogin = $('autoLogin').checked;
-  if (autoLogin && !(await allowLogin())) {
-    $('reviewStatus').textContent = needAccess;
-    return;
+function add() {
+  return `<div class="between"><h2>Add proxies</h2>${location.hash === '#import' ? '' : btn('full', 'Open in tab', 'tab', 'link')}</div>
+  ${seg(
+    'method',
+    [
+      ['paste', 'Paste'],
+      ['file', 'File'],
+      ['manual', 'Manual'],
+    ],
+    mode,
+  )}
+  ${
+    mode === 'paste'
+      ? `<label>Paste your list or drop a file
+    <div class="mask"><textarea rows="3" spellcheck="false" id="raw" autocomplete="off" placeholder="Paste your provider’s text here. Smol detects common formats."></textarea>
+    <div id="masked" hidden>List received · Details hidden</div></div></label>`
+      : mode === 'manual'
+        ? `<div class="cols">${field('Host', 'host', 'proxy.example')}${field('Port', 'port', '8080', '', 'inputmode="numeric"')}</div>
+    <div class="cols">${field('Username', 'user', 'Optional')}${field('Password', 'pass', 'Optional', '', 'type="password"')}</div>`
+        : `<button class="drop" ${attr('file')}>${ico('upload', 22)}<span id="filename">Choose a TXT or CSV file</span></button><input id="upload" type="file" accept=".txt,.csv" hidden>`
   }
-  if (!draft.length || draft !== pending || current !== 'import' || testing) return;
-  const items = draft.map((p) => ({ ...p, auth: autoLogin ? p.auth : !!p.auth }));
-  const single = config.proxies.length === 0 && items.length === 1;
-  await send(
-    { cmd: 'import', items, autoLogin },
-    single ? 'home' : 'pool',
-    single ? 'Saved. Turn on Browser proxy to start.' : 'Saved in this browser.',
-  );
-};
-let loginId;
-function openLogin(p, using) {
-  if (using)
-    return ask(
-      'Forget session login?',
-      'Smol will stop answering login prompts for this proxy. Your browser may still remember a successful login until restart.',
-      'Forget',
-      () => send({ cmd: 'session', id: p.id, auth: null }),
-    );
-  loginId = p.id;
-  $('sessionHost').textContent =
-    p.id + (p.scheme === 'http' ? ' · HTTP sends your proxy login without encryption.' : '');
-  $('sessionError').hidden = true;
-  $('sessionDialog').showModal();
+  ${mode !== 'file' ? field('Label for a single proxy', 'alias', 'Optional', '', 'maxlength="64"') : ''}
+  ${note('Up to 100 proxies. Review before saving. Nothing connects until you test or use a proxy.')}
+  <div class="typeField"><div class="withHint"><label for="type">${mode === 'manual' ? 'Proxy type' : 'If the list leaves out the type, use'}</label>${hintButton('type')}</div><select id="type"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks5">SOCKS5</option></select></div>
+  <div class="panel"><div class="withHint explained"><label class="cell"><input id="meter" type="checkbox" ${draftMetered ? 'checked' : ''}>${line('Residential or pay per GB', 'Exclude from groups and bulk tests.')}</label>${hintButton('meter')}</div></div>
+  <div id="addError" class="warning" hidden role="alert"></div>
+  ${btn('review', 'Review proxies', 'arrow', 'wide primary')}`;
 }
-$('sessionDialog').onclose = () => $('sessionForm').reset();
-$('sessionCancel').onclick = () => $('sessionDialog').close();
-$('sessionForm').onsubmit = async (e) => {
-  e.preventDefault();
-  try {
-    const auth = ProxyImport.login($('sessionUser').value, $('sessionPass').value);
-    if (!(await allowLogin())) throw Error('access');
-    if (!$('sessionDialog').open) return;
-    $('sessionDialog').close();
-    await send({ cmd: 'session', id: loginId, auth }, null, 'Session login enabled.');
-  } catch (err) {
-    $('sessionError').textContent = importErrors[err.message] || needAccess;
-    $('sessionError').hidden = false;
-  }
-};
-const results = {
-  passed: 'Passed',
-  failed: 'Couldn’t connect',
-  login: 'Check login or IP access',
-  certificate: 'TLS connection failed',
-  timeout: 'Timed out',
-  unavailable: 'Check helper unavailable',
-};
-function testItems(indexes) {
-  if (testing || !indexes.length) return;
-  if (indexes.length > 1 && draft.some((p) => p.metered)) return;
-  const login = indexes.some((i) => draft[i].auth);
-  ask(
-    'Test ' + countLabel(indexes.length) + '?',
-    'The optional Linux helper contacts www.gstatic.com once through each selected proxy. This uses data and may cost money.' +
-      (login ? ' Supplied logins go to those proxies. HTTP sends them unencrypted.' : '') +
-      ' Open tabs keep their current connection.',
-    'Test now',
-    () => runTests(indexes),
-  );
+function review() {
+  const done = draft.every((p) => p.result);
+  const good = draft.filter((p) => p.result === 'Passed').length;
+  return `${headingHelp('Review ' + countP(draft.length), 'review')}
+  ${loginOptions()}
+  ${testing ? btn('stop', 'Stop after current test', 'pause', 'wide') : ''}
+  <div class="panel">${draft
+    .map(
+      (
+        p,
+        i,
+      ) => `<div class="cell ${passedOnly && p.result !== 'Passed' ? 'excluded' : ''}">${line(p.name, p.host + ' · ' + p.scheme.toUpperCase() + ' · ' + p.port + (p.auth ? ' · Login' : ''))}
+   ${p.result ? tag(p.result, p.result === 'Passed' ? 'green' : 'rose') : btn('trial', 'Test', '', 'small', i)}</div>`,
+    )
+    .join('')}</div>
+  ${done ? note(good + ' of ' + draft.length + ' passed.') : ''}
+  ${good && good < draft.length ? toggle('filter', passedOnly, 'Save passed only', 'Leave failed servers out of this import.') : ''}
+  <div class="sticky split">${draftMetered || done ? '' : btn('trials', 'Test all', 'bolt')}
+   ${btn('save-list', 'Save ' + countP(passedOnly ? good : draft.length), '', 'primary')}</div>`;
 }
-$('testAll').onclick = () => {
-  if (!testing) return testItems(draft.map((_, i) => i));
-  stopTests = true;
-  $('testAll').disabled = true;
-  $('reviewStatus').textContent = 'Stopping after this check…';
-};
-async function runTests(indexes) {
-  const all = $('testAll');
-  testing = true;
-  stopTests = false;
-  $('testGuide').hidden = true;
-  const locked = [
-    $('back'),
-    $('saveProxies'),
-    $('editImport'),
-    ...document.querySelectorAll('.testOne'),
-  ];
-  for (const el of locked) el.disabled = true;
-  all.textContent = 'Stop';
-  let checked = 0,
-    passed = 0;
+async function loadFile(f) {
+  if (!f || f.size > ProxyImport.maxBytes || !/\.(txt|csv)$/i.test(f.name))
+    return toast('Use a TXT or CSV file under 1 MB.');
+  let text;
   try {
-    for (const i of indexes) {
-      if (stopTests) break;
-      $('reviewStatus').textContent = 'Testing ' + (checked + 1) + ' of ' + indexes.length + '…';
-      const response = await request({ cmd: 'check', item: draft[i], confirmed: true });
-      if (response.error === 'no_bridge') {
-        $('testGuide').hidden = false;
-        $('reviewStatus').textContent = 'Helper unavailable. You can still save.';
-        return;
-      }
-      if (!results[response.result]) throw Error('check');
-      $('result' + i).textContent = results[response.result];
-      $('result' + i).dataset.ok = String(response.result === 'passed');
-      if (response.result === 'passed') passed++;
-      checked++;
-    }
-    $('reviewStatus').textContent =
-      (stopTests ? 'Stopped. ' : '') +
-      passed +
-      ' of ' +
-      checked +
-      ' passed. Save keeps the whole list.';
+    text = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer());
   } catch {
-    $('reviewStatus').textContent = 'Test failed. Check the helper or save without testing.';
-  } finally {
-    testing = false;
-    for (const el of locked) el.disabled = false;
-    all.textContent = 'Test all';
-    all.disabled = false;
+    return toast(importErrors.file);
+  }
+  if (view !== 'add') return;
+  selectedType = $('type').value;
+  draftMetered = $('meter').checked;
+  mode = 'file';
+  csv = /\.csv$/i.test(f.name);
+  fileText = text;
+  draw();
+  $('type').value = selectedType;
+  $('filename').textContent = 'File loaded · Choose another';
+}
+let selectedType = 'http',
+  testing = false,
+  stopTests = false,
+  autoLogin = false;
+function loginOptions() {
+  const withLogin = draft.filter((p) => p.auth);
+  return (
+    (withLogin.some((p) => p.scheme === 'http')
+      ? note(
+          firefox
+            ? 'Firefox prompts for HTTP logins. Tests omit them.'
+            : 'HTTP sends logins unencrypted.',
+          'warning',
+        )
+      : '') +
+    (withLogin.some((p) => Core.canSendLogin(p, firefox))
+      ? `<div class="panel">${toggle('auto-login', autoLogin, 'Sign in for this session', 'Requests site access for proxy prompts. Leave off to discard logins when saving.')}</div>`
+      : '') +
+    note(
+      draftMetered
+        ? 'Metered proxies stay out of automatic groups and bulk tests.'
+        : 'Tests are optional. Save now to use your list without testing.',
+    )
+  );
+}
+function parseList() {
+  selectedType = $('type').value;
+  draftMetered = $('meter').checked;
+  const manual =
+    mode === 'manual'
+      ? {
+          host: $('host').value.trim(),
+          port: $('port').value.trim(),
+          username: $('user').value,
+          password: $('pass').value,
+        }
+      : null;
+  try {
+    const list = ProxyImport.parse({
+      manual,
+      name: $('alias')?.value.trim() || '',
+      text: manual ? '' : mode === 'paste' ? $('raw').value : fileText,
+      csv: mode === 'file' && csv,
+      type: selectedType,
+    });
+    ProxyImport.append(config, list);
+    draft = list.map((p) => ({ ...p, metered: draftMetered }));
+    autoLogin = false;
+    passedOnly = false;
+    fileText = '';
+    go('review');
+  } catch (e) {
+    $('addError').hidden = false;
+    $('addError').textContent =
+      (e.line ? 'Line ' + e.line + ' · ' : '') + (importErrors[e.message] || importErrors.format);
   }
 }
-boot();
+async function saveList() {
+  if (testing) return toast('Wait for the current test or choose Stop.');
+  const list = draft.filter((p) => !passedOnly || p.result === 'Passed');
+  const login = autoLogin && list.some((p) => p.auth && Core.canSendLogin(p, firefox));
+  if (login && !(await allowLogin())) throw Error('login_permission');
+  const items = list.map((p) => ({
+    ...p,
+    auth: login && Core.canSendLogin(p, firefox) ? p.auth : !!p.auth,
+  }));
+  const fresh = !s.servers.length;
+  await send({ cmd: 'import', library: true, items, autoLogin: login });
+  folded.delete('servers');
+  go(fresh ? 'home' : 'library', { root: true });
+  toast(countP(list.length) + ' saved.' + (s.enabled ? '' : ' Turn on routing when ready.'));
+}
+async function probe(message) {
+  try {
+    return await request({ cmd: 'check', library: true, confirmed: true, ...message });
+  } catch (e) {
+    if (e.message === 'no_bridge') throw Error('no_checks');
+    throw e;
+  }
+}
+function testItems(items, reviewing) {
+  if (testing || !items.length) return;
+  const login = items.some(
+    (p) => Core.canSendLogin(p, firefox) && (reviewing ? p.auth : signedIn.includes(p.id)),
+  );
+  modal(
+    'Test ' + countP(items.length) + '?',
+    note(
+      'The optional local helper requests a small HTTPS response from Google through each proxy. Tests use data.' +
+        (login ? ' Supplied logins go to those proxies. HTTP sends them unencrypted.' : '') +
+        (reviewing ? '' : ' Fastest-first groups will use the new results.'),
+    ),
+    'Test',
+    async () => {
+      if (login && firefox && reviewing && !(await allowLogin(false)))
+        throw Error('login_permission');
+      if (testing) return;
+      const startView = view;
+      testing = true;
+      stopTests = false;
+      let passed = 0,
+        n = 0;
+      try {
+        if (reviewing) draw(true);
+        for (const p of items) {
+          if (view !== startView || stopTests) break;
+          toast('Testing ' + (n + 1) + ' of ' + items.length + '…');
+          const result = await probe(
+            reviewing
+              ? { item: { ...p, auth: Core.canSendLogin(p, firefox) ? p.auth : null } }
+              : { id: p.id },
+          );
+          n++;
+          const ok = result.result === 'passed';
+          if (ok) passed++;
+          p.result =
+            {
+              passed: 'Passed',
+              timeout: 'Timeout',
+              login: 'Login needed',
+              certificate: 'TLS error',
+              unavailable: 'Unavailable',
+            }[result.result] || 'Failed';
+          if (ok) p.ms = result.ms;
+          if (reviewing && view === startView) draw(true);
+        }
+      } finally {
+        testing = false;
+        if (view === startView) {
+          if (!reviewing) await send({ cmd: 'read' });
+          draw(true);
+        }
+      }
+      if (view === startView)
+        toast(passed + ' of ' + n + ' passed.' + (n === 1 ? ' ' + items[0].result : ''));
+    },
+  );
+}
+Object.assign(actions, {
+  add: () => {
+    clearDraft();
+    go('add');
+  },
+  full: () => api.tabs.create({ url: api.runtime.getURL('popup.html#import') }),
+  method: (id) => {
+    if (id === mode) return;
+    draftMetered = $('meter').checked;
+    selectedType = $('type').value;
+    mode = id;
+    fileText = '';
+    draw();
+    $('type').value = selectedType;
+  },
+  file: () => $('upload').click(),
+  review: parseList,
+  'auto-login': () => {
+    autoLogin = !autoLogin;
+    draw(true);
+  },
+  filter: () => {
+    passedOnly = !passedOnly;
+    draw(true);
+  },
+  trials: () =>
+    testItems(
+      draft.filter((p) => !p.metered),
+      true,
+    ),
+  trial: (id) => testItems([draft[Number(id)]], true),
+  stop: () => {
+    stopTests = true;
+  },
+  'save-list': saveList,
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'raw') $('masked').hidden = !e.target.value;
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'upload') loadFile(e.target.files[0]).catch(problem);
+});
+for (const event of ['dragover', 'drop'])
+  document.addEventListener(event, (e) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    if (event === 'drop' && view === 'add') loadFile(e.dataTransfer.files[0]).catch(problem);
+  });

@@ -1,162 +1,197 @@
 // SPDX-License-Identifier: MPL-2.0
 'use strict';
-// Each screen explains the choices in front of the user. No navigation or tracking.
-const Hints = {
-  choose: [
-    'Which one fits?',
-    [
-      [
-        'I already use Watchdog',
-        'Pick Companion. A small helper called the bridge links Smol to the app on your computer.',
-      ],
-      [
-        'I have a proxy address',
-        'Pick Standalone. Paste the address your provider gave you. Switching here only affects this browser.',
-      ],
-      [
-        'I have neither',
-        'You need your own proxy to get started. Smol does not supply servers or sell access.',
-      ],
-    ],
+// Use the label for assistive technology and keep the visible tip short.
+const hints = {
+  home: [
+    'Hop',
+    'Hop changes your proxy. The big switch pauses or resumes Smol across the browser.',
   ],
-  setup: [
-    'Linking the app',
-    [
-      [
-        'What is the bridge?',
-        'A local helper that lets the browser ask Watchdog for its status. Install it once, without sudo.',
-      ],
-      [
-        'Do I need shared controls?',
-        'Leave them off to follow Watchdog without changing its server. You can run the installer again to change this.',
-      ],
-      [
-        'Still waiting?',
-        'Reopen Smol after installing. Some packaged browsers restrict local helpers. Standalone works without one.',
-      ],
-    ],
+  first: ['Getting started', 'Add your own proxies or follow the Watchdog app on this computer.'],
+  library: [
+    'Proxies',
+    'Use + Add to import browser proxies. Use Groups to create a backup list. Saved groups appear below your proxies.',
   ],
-  companion: [
-    'Using Watchdog',
-    [
-      [
-        'Browser proxy',
-        'Turn it on to send matching sites through Watchdog. Off restores your browser settings, which might already use a proxy. Watchdog keeps running.',
-      ],
-      [
-        'Find & switch or Servers?',
-        'The first tests alternatives for you. Servers lets you pick one yourself. Either can change the connection for every app following Watchdog.',
-      ],
-      [
-        'Reading the card',
-        'The short ID distinguishes servers in the same country. A lower delay means a quicker reply. The arrows show downloads and uploads across all Watchdog apps.',
-      ],
-    ],
+  groupSource: [
+    'New group',
+    'Choose Watchdog for all linked apps, or browser proxies for specific sites. Each group uses one list.',
   ],
-  standalone: [
-    'Using your proxies',
-    [
-      [
-        'How do I start?',
-        'Add an address, choose a proxy, then turn on Browser proxy. The switch only affects this browser. Off restores your previous settings.',
-      ],
-      [
-        'What does “on” mean?',
-        'Your browser is set to use the proxy for matching sites. Smol cannot tell whether it answered. Reload the page to try it.',
-      ],
-      [
-        'What if it stops working?',
-        'Add a second proxy and turn on Backup proxies. The browser can retry the others in order. The card still shows your first choice.',
-      ],
-    ],
+  desktopEditor: [
+    'Backup order',
+    'Fastest first sorts by delay. Untested servers come last. Choose My order to move servers with the arrows. Saving won’t switch servers.',
   ],
-  pool: [
-    'Choosing a server',
-    [
-      [
-        'Which one should I pick?',
-        'Choose a country you need, or look for a higher score. A lower delay in milliseconds means a quicker reply.',
-      ],
-      [
-        'Why can’t I pick one?',
-        'Watchdog skips blocked servers and those with limited data. If the list is read-only, allow shared controls or switch in the app.',
-      ],
-      [
-        'What changes?',
-        'A confirmed switch affects every app using Watchdog, even if Browser proxy is off.',
-      ],
-    ],
+  desktopGroup: [
+    'Watchdog groups',
+    'Click a name to edit. Turn on one group to limit backups to those servers for every app following Watchdog.',
   ],
-  proxies: [
-    'Your proxy list',
-    [
-      [
-        'Which one is used?',
-        'The selected proxy is your first choice. If backups are on, the browser may retry the others in list order.',
-      ],
-      [
-        'Can I change my mind?',
-        'Select another proxy, or turn Browser proxy off. You can then remove an address from this list.',
-      ],
-    ],
+  appServers: [
+    'Watchdog servers',
+    'Switching affects every app using Watchdog. You’ll confirm first. Refresh only updates the list.',
   ],
-  import: [
-    'Adding proxies',
-    [
-      [
-        'Where is the address?',
-        'Look for a host and a port in your provider account. Join them like proxy.example.org:8080. Replace both parts with your own details.',
-      ],
-      [
-        'Can I paste several?',
-        'Yes. Paste one per line or drop a TXT or CSV file. For CSV, try host,port,username,password,type. If the file picker closes the popup, choose Open in tab first.',
-      ],
-      [
-        'What about passwords?',
-        'Paste host:port:user:pass or user:pass@host:port, or enter them under Manual. Use Companion for SOCKS5 logins or VLESS. HTTP sends proxy logins without encryption.',
-      ],
-      [
-        'Is residential a proxy type?',
-        'Choose the protocol your provider specifies. Tick Residential or pay per GB to keep these proxies out of bulk tests and automatic backups. Traffic still costs data when selected.',
-      ],
-      [
-        'Do I need to test?',
-        'No. The optional Linux helper makes one small request through each proxy you choose to test. Tests never switch your browser.',
-      ],
-    ],
+  servers: [
+    'Browser proxies',
+    'These proxies work only in this browser. Choose Use to pick which sites use one.',
   ],
-  race: [
-    'How switching works',
-    [
-      [
-        'How many should I try?',
-        'Three is a good start. Watchdog checks up to your limit and switches once. It skips servers marked as blocked or metered.',
-      ],
-      [
-        'Which test?',
-        'First working stops as soon as one passes. Fastest tests download speed and can use more data.',
-      ],
-      [
-        'Will anything change now?',
-        'Review shows you the plan. A switch starts only when you confirm. Calls or downloads may briefly reconnect.',
-      ],
-    ],
+  groups: [
+    'Browser groups',
+    'If a proxy can’t connect, the browser tries the next one in the group.',
+  ],
+  editor: [
+    'Which order?',
+    'Fastest first uses recent test times. Choose My order to move proxies with the arrows.',
   ],
   rules: [
-    'Picking websites',
-    [
-      [
-        'Just a few sites',
-        'Choose Skip the proxy as the default. Add each site with Use proxy. For one site only, the shortcut replaces your saved rules after you confirm.',
-      ],
-      [
-        'Everything except one site',
-        'Choose Use the proxy as the default. Enter the site and click Skip proxy. That site may see your normal IP address.',
-      ],
-      [
-        'What does a rule cover?',
-        'A rule for example.org includes mail.example.org. A more specific rule wins. Other domains loaded by the same page follow their own rules. Reload after changes.',
-      ],
-    ],
+    'Which rule wins?',
+    'Temporary choices win. Next comes the most specific site rule, then the browser default.',
   ],
+  pick: [
+    'Choose a proxy',
+    'Pick a group for backups, Watchdog to follow your computer, or No proxy for a direct connection.',
+  ],
+  applyTo: [
+    'Where does it apply?',
+    (firefox
+      ? 'This tab only follows you as you browse the tab.'
+      : 'A temporary choice covers this site in all tabs until you close the original tab.') +
+      ' Saved sites include subdomains. All websites keeps saved exceptions.',
+  ],
+  backups: [
+    'Automatic backups',
+    'The browser tries another proxy if it can’t connect. Login or website errors may not trigger a retry.',
+  ],
+  pc: [
+    'Follow or switch?',
+    'Follow app uses Watchdog’s connection in this browser. Switch changes it for every linked app.',
+  ],
+  auto: ['Auto-switch', 'If a server fails, Watchdog tries a backup for every app following it.'],
+  inspect: [
+    'Exit IP',
+    'Check asks what IP a website sees through your first proxy. A backup or rotating proxy can change it.',
+  ],
+  add: [
+    'Adding proxies',
+    'Paste your list, drop a TXT or CSV file, or enter details manually. Review before saving.',
+  ],
+  type: [
+    'Which proxy type?',
+    'Use the type from your provider. Smol detects http://, https:// and socks5:// automatically. Add VLESS in Watchdog.',
+  ],
+  meter: [
+    'Do I pay by the GB?',
+    'Turn this on if your provider charges for data. Smol skips this proxy in groups and bulk tests.',
+  ],
+  review: [
+    'Testing proxies',
+    'Tests use data. A pass means the proxy reached the test site. You can save just the ones that passed.',
+  ],
+  settings: [
+    'Settings',
+    'Websites sets where proxies apply. Activity shows recent changes. Watchdog app controls the shared connection.',
+  ],
+  protect: [
+    'If all proxies fail',
+    'Blocks direct retries that could reveal your IP. Sites set to No proxy still connect directly.',
+  ],
+  rtc: [
+    'What is WebRTC?',
+    'Limits direct connections during calls, even when Smol is paused. If calls fail, try turning this off.',
+  ],
+  transferPage: [
+    'Moving to another browser',
+    'Move your proxies first, then your groups and rules. Passwords and Watchdog servers stay here.',
+  ],
+  details: [
+    'Proxy details',
+    'Changing the label or country helps you find the proxy. Its connection stays the same.',
+  ],
+  activity: ['Activity', 'Clearing this session’s history keeps your proxies and site rules.'],
 };
+function hintButton(key) {
+  const title = 'Help · ' + hints[key][0];
+  return `<button type="button" class="hint" ${attr('help', key)} aria-label="${esc(title)}">${ico('help', 17)}</button>`;
+}
+const headingHelp = (title, key) =>
+  `<div class="withHint"><h2>${esc(title)}</h2>${hintButton(key)}</div>`;
+const explainControl = (control, key) =>
+  `<div class="withHint explained">${control}${hintButton(key)}</div>`;
+// Render outside the scrolling list so cards and sticky buttons cannot clip a tip.
+const tooltip = $('tooltip');
+let hintAnchor, hintTimer;
+function hideHint() {
+  clearTimeout(hintTimer);
+  const visible = !tooltip.hidden;
+  if (visible) tooltip.hidden = true;
+  hintAnchor?.removeAttribute('aria-describedby');
+  hintAnchor = null;
+  return visible;
+}
+function showHint(key, anchor) {
+  if (!anchor?.isConnected || $('dialog').open || !hints[key]) return;
+  hideHint();
+  hintAnchor = anchor;
+  tooltip.textContent = hints[key][1];
+  tooltip.hidden = false;
+  anchor.setAttribute('aria-describedby', tooltip.id);
+  positionHint();
+}
+function positionHint() {
+  if (!hintAnchor) return;
+  if (!hintAnchor.isConnected) return hideHint();
+  const box = popupRoot.getBoundingClientRect();
+  const rect = hintAnchor.getBoundingClientRect();
+  const center = rect.left + rect.width / 2 - box.left - popupRoot.clientLeft;
+  const top = rect.top - box.top - popupRoot.clientTop;
+  const width = tooltip.offsetWidth;
+  const height = tooltip.offsetHeight;
+  const left = Math.max(12, Math.min(center - width / 2, popupRoot.clientWidth - width - 12));
+  const above = top >= height + 18;
+  tooltip.classList.toggle('above', above);
+  tooltip.style.left = left + 'px';
+  tooltip.style.top = (above ? top - height - 7 : top + rect.height + 7) + 'px';
+  tooltip.style.setProperty(
+    '--arrow',
+    Math.max(12, Math.min(center - left - 1, width - 14)) + 'px',
+  );
+}
+function screenHint() {
+  const button = document.activeElement?.closest('.withHint, .shelfTitle')?.querySelector('.hint');
+  const topic = button?.dataset.id || (view === 'privacy' ? 'protect' : view);
+  const anchor =
+    button ||
+    document.querySelector('.hint[data-id="' + topic + '"]') ||
+    $('head').querySelector('h1');
+  if (hintAnchor !== anchor) showHint(topic, anchor);
+  else hideHint();
+}
+actions.help = showHint;
+
+const popupRoot = $('popup');
+popupRoot.addEventListener(
+  'pointerenter',
+  (e) => {
+    const button = e.target;
+    if (e.pointerType === 'touch' || !button.matches('.hint') || hintAnchor === button) return;
+    hideHint();
+    hintTimer = setTimeout(() => showHint(button.dataset.id, button), 150);
+  },
+  true,
+);
+popupRoot.addEventListener(
+  'pointerleave',
+  (e) => {
+    if (e.pointerType !== 'touch' && e.target.matches('.hint')) hideHint();
+  },
+  true,
+);
+popupRoot.addEventListener('focusin', (e) => {
+  if (e.target.matches('.hint:focus-visible')) showHint(e.target.dataset.id, e.target);
+  else if (e.target !== hintAnchor) hideHint();
+});
+popupRoot.addEventListener('focusout', hideHint);
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.hint')) hideHint();
+});
+document.addEventListener('scroll', hideHint, true);
+// Firefox can fire window resize on every toolbar popup mutation, including
+// showing the tip itself. Only reposition when the panel actually changes size.
+new ResizeObserver(positionHint).observe(popupRoot);
+window.addEventListener('blur', hideHint);

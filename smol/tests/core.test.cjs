@@ -128,3 +128,86 @@ test('server labels stay out of PAC data, rules cap can still be edited', () => 
   assert.throws(() => Core.rule(many, 'extra.com', 'never'), /rule_limit/);
   assert.equal(Core.rule(many, 'site1.com', 'always').rules.length, 200);
 });
+
+test('mixed app, direct, group and single routes keep the most specific exception', () => {
+  let s = Core.add(desktop, 'http://a.test:80\nsocks5://b.test:81\nhttps://c.test:82', 'http');
+  const [a, b, c] = s.proxies.map((p) => p.id);
+  s = Core.withGroup(s, { id: 'g-one', auto: false, name: 'Group', members: [a, b] });
+  s = Core.setTarget(s, 'site', 'g-one', 'work.test');
+  s = Core.setTarget(s, 'site', c, 'team.work.test');
+  s = Core.setTarget(s, 'site', 'direct', 'skip.team.work.test');
+  evaluate(s, [
+    ['work.test', 'PROXY a.test:80; SOCKS5 b.test:81'],
+    ['team.work.test', 'HTTPS c.test:82'],
+    ['cdn.skip.team.work.test', 'DIRECT'],
+    ['outside.test', socks],
+    ['localhost', 'DIRECT'],
+  ]);
+  assert.throws(() => Core.discard(s, b, []), /in_use/);
+  assert.throws(() => Core.discard(s, c, []), /in_use/);
+  assert.throws(() => Core.discard(s, 'g-one', []), /in_use/);
+  assert.equal(Core.target(s, 'team.work.test', [{ tabId: 1, id: a }], 1, true), a);
+  assert.equal(Core.target(s, 'team.work.test', [{ tabId: 1, id: a }], 2, true), c);
+  assert.equal(Core.target(s, '127.0.0.1', [{ tabId: 1, id: a }], 1, true), 'direct');
+  assert.deepEqual(Core.firefoxRoute(s, 'g-one'), [
+    { type: 'http', host: 'a.test', port: 80 },
+    { type: 'socks', host: 'b.test', port: 81, proxyDNS: true },
+  ]);
+  assert.equal(Core.firefoxRoute({ ...s, allowDirect: true }, c).at(-1).type, 'direct');
+});
+test('groups rank passed checks ahead of unknown and failed, never include metered entries', () => {
+  let s = Core.add(standalone, 'a.test:1\nb.test:2\nc.test:3\nd.test:4', 'http');
+  const [a, b, c, d] = s.proxies;
+  a.failed = true;
+  c.ms = 15;
+  d.ms = 3;
+  const group = { id: 'g-1', auto: true, name: 'First', members: s.proxies.map((p) => p.id) };
+  const next = Core.withGroup(s, group);
+  assert.deepEqual(
+    Core.members(next, group.id).map((p) => p.id),
+    [d.id, c.id, b.id, a.id],
+  );
+  assert.equal(
+    Core.chain({ ...next, allowDirect: true }, group.id),
+    'PROXY d.test:4; PROXY c.test:3; PROXY b.test:2; PROXY a.test:1; DIRECT',
+  );
+  assert.throws(() => Core.withGroup(s, { ...group, members: [a.id, a.id] }));
+  assert.throws(() => Core.withGroup(s, { ...group, members: ['unknown', a.id] }));
+  d.metered = true;
+  assert.throws(() => Core.withGroup(s, group), /bad_group/);
+});
+test('Chrome short-lived PAC entries affect only exact destinations and expire', () => {
+  const s = Core.add(desktop, 'https://p.test:123', 'http');
+  const t = [{ host: 'app.test', id: s.proxies[0].id }];
+  for (const [expiry, expected] of [
+    [Date.now() + 60000, 'HTTPS p.test:123'],
+    [1, socks],
+  ]) {
+    const c = vm.createContext({});
+    vm.runInContext(Core.pac(s, t, expiry), c);
+    assert.equal(c.FindProxyForURL('', 'app.test'), expected);
+    assert.equal(c.FindProxyForURL('', 'sub.app.test'), socks);
+  }
+});
+test('settings restore only accepts references to real library entries', () => {
+  const s = Core.add(standalone, 'a.test:101\nb.test:202', 'http');
+  const [a, b] = s.proxies.map((p) => p.id);
+  const data = {
+    keys: false,
+    allowDirect: false,
+    groups: [{ id: 'g-test', name: 'Test', members: [b, a], auto: false }],
+    rules: [{ host: 'example.org', id: 'direct' }],
+    defaultId: 'g-test',
+  };
+  const restored = Core.restore(s, data);
+  assert.equal(Core.defaultId(restored), 'g-test');
+  assert.equal(Core.chain(restored), 'PROXY b.test:202; PROXY a.test:101');
+  assert.equal(restored.enabled, false);
+  for (const change of [
+    { defaultId: 'http://evil.test:1' },
+    { rules: [{ host: 'localhost', id: b }] },
+    { allowDirect: 'true' },
+    { groups: [] },
+  ])
+    assert.throws(() => Core.restore(s, { ...data, ...change }));
+});

@@ -14,7 +14,7 @@ BASE = Path(__file__).resolve().parent
 sys.path[:0] = [str(BASE / "native"), str(BASE.parent / "src")]
 import install
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def art(out):
@@ -87,6 +87,7 @@ def manifest(browser):
             "webRequest",
             "webRequestAuthProvider",
         ],
+        optional_permissions=["privacy"],
         optional_host_permissions=["<all_urls>"],
         icons=icons,
         action=dict(default_title="Watchdog Smol", default_icon=icons, default_popup="popup.html"),
@@ -98,7 +99,10 @@ def manifest(browser):
                 gecko=dict(
                     id=install.GECKO,
                     strict_min_version="142.0",
-                    data_collection_permissions={"required": ["none"]},
+                    data_collection_permissions={
+                        "required": ["browsingActivity"],
+                        "optional": ["authenticationInfo"],
+                    },
                 )
             ),
         )
@@ -138,7 +142,13 @@ def main():
                 "popup.js",
                 "import-ui.js",
                 "import-list.js",
+                "artwork.js",
                 "hints.js",
+                "selection.js",
+                "preferences.js",
+                "library.js",
+                "desktop-groups.js",
+                "routes.js",
                 "core.js",
                 "background.js",
             ]

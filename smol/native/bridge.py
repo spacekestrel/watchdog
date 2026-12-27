@@ -29,6 +29,13 @@ def valid(msg):
         return len(msg) == 1
     if action == "auto":
         return len(msg) == 2 and type(msg.get("enabled")) is bool
+    if action == "serverGroup":
+        return (
+            set(msg) == {"action", "group", "expected"}
+            and type(msg["expected"]) is str
+            and (msg["expected"] == "" or re.fullmatch("d[a-f0-9]{32}", msg["expected"]))
+            and (msg["group"] is None or type(msg["group"]) is dict)
+        )
     if action != "hop" or set(msg) - {"action", "id", "count", "country", "fastest"}:
         return False
     if "id" in msg:
@@ -54,7 +61,7 @@ def respond(msg, controls):
     if not valid(msg):
         return dict(error="invalid_request")
     action = msg["action"]
-    if action in ("hop", "auto") and not controls:
+    if action in ("hop", "auto", "serverGroup") and not controls:
         return dict(error="read_only")
     if not (LIB / "watchdog").is_file() or LIB.parent != ROOT / "versions":
         return dict(error="install_watchdog")
@@ -80,6 +87,13 @@ def respond(msg, controls):
         return dict(ok=True)
     cli = runpy.run_path(str(LIB / "watchdog"))
     cli = cli["load_watchdog"].__globals__
+    if action == "serverGroup":
+        wd = cli["load_watchdog"]()
+        if not hasattr(wd, "change_group"):
+            return dict(error="group_upgrade")
+        if msg["group"] is not None and not policy.valid_server_group(msg["group"]):
+            return dict(error="invalid_request")
+        return wd.change_group(msg["group"], msg["expected"])
     if action == "auto":
         model.auto_switch(msg["enabled"])
         return dict(ok=True)
@@ -150,8 +164,12 @@ def respond(msg, controls):
     ):
         state = "unknown"
     rates = model.current_rates(data, time.time())
+    group = data.get("server_group")
+    group_support = hasattr(policy, "valid_server_group")
     return dict(
         ok=True,
+        groupSupport=group_support and bool(runtime.status().get("server_groups")),
+        activeGroup=group if group_support and policy.valid_server_group(group) else None,
         version=dist.VERSION,
         port=policy.ports()[0],
         state=state,
@@ -178,7 +196,7 @@ def main():
     ):
         return 2
     head = sys.stdin.buffer.read(4)
-    if len(head) != 4 or not 1 <= (size := struct.unpack("=I", head)[0]) <= 2048:
+    if len(head) != 4 or not 1 <= (size := struct.unpack("=I", head)[0]) <= 32768:
         return 2
     payload = sys.stdin.buffer.read(size)
     if len(payload) != size:
