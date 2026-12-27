@@ -1318,7 +1318,14 @@ button.mainAction:enabled {
   height: 100%;
   pointer-events: none;
 }
-button.mainAction:hover {
+.hero.paused .mainAction {
+  transition: none;
+  transform: none;
+}
+.hero.paused .mainAction canvas {
+  filter: grayscale(1);
+}
+.hero:not(.paused) .mainAction:hover {
   filter: brightness(1.09);
 }
 @media (max-width: 390px) {

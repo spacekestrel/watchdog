@@ -251,6 +251,8 @@ function bindHopHover(target) {
     frame = 0;
     pawFrame(canvas, idle);
   }
+  pawFrame(canvas, idle);
+  if (target.closest('.hero.paused')) return;
   target.addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'mouse' || still.matches || document.hidden) return;
     const startTime = performance.now();
@@ -265,5 +267,4 @@ function bindHopHover(target) {
   });
   target.addEventListener('pointerleave', reset);
   target.addEventListener('pointercancel', reset);
-  reset();
 }

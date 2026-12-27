@@ -5,6 +5,7 @@ import contextlib
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -226,7 +227,25 @@ def review(b, home):
     power()
     assert b.settings()["value"] == original
     assert not read()["config"]["enabled"]
+    frame = "return document.querySelector('.mainAction canvas').toDataURL()"
+    color = "return getComputedStyle(document.querySelector('.mainAction canvas')).filter"
+    idle = b.js(frame)
+    b.move(".mainAction")
+    b.wait("document.querySelector('.mainAction').matches(':hover')")
+    time.sleep(0.7)
+    assert b.js(color) == "grayscale(1)" and b.js(frame) == idle
+    assert b.js("return getComputedStyle(document.querySelector('.mainAction')).filter") == "none"
     b.shot("one-click-paused")
+    b.move("h1")
+    power()
+    assert b.js(color) == "none"
+    b.move(".mainAction")
+    b.wait("document.querySelector('.mainAction').matches(':hover')")
+    time.sleep(0.7)
+    assert b.js(frame) != idle
+    b.move("h1")
+    power()
+    assert b.settings()["value"] == original
     print(
         "Hop, shared scope, group controls, backup order, pause and Watchdog Desktop settings passed", flush=True
     )
