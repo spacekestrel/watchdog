@@ -154,7 +154,7 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
 
 ## Watchdog Smol
 
-**Choose which sites use your proxy in Chrome or Firefox.** Right-click a page to use the proxy just for that site, or switch it on for the whole browser and make exceptions.
+**Use your own proxies in Chrome or Firefox.** Right-click a page to send that site through a proxy or skip it. You can also use a proxy for all your browsing and add exceptions as you go.
 
 <p align="center">
   <img src="docs/smol-import.png" width="46%" alt="Smol in Chrome offers paste, file import and manual entry, with a pay-per-GB option.">
@@ -162,14 +162,40 @@ Run `watchdog`. Both dashboards share the same servers, settings and history. Pr
   <img src="docs/smol-companion.png" width="46%" alt="Smol in Firefox follows Watchdog’s Portugal server for selected sites, with controls for switching servers.">
 </p>
 
-- **Standalone** · Paste your provider’s details, drop a TXT or CSV file, or type them in. Preview the list before saving. Use HTTP, HTTPS or SOCKS5 without installing the Watchdog app.
-- **Companion** · Follow Watchdog’s active server on Linux, including VLESS and subscription profiles. Enable shared controls if you want to switch servers for every connected app from the toolbar.
+| What you want | How Smol handles it |
+| --- | --- |
+| Use a proxy without installing Watchdog | In **Standalone**, paste a list, drop a TXT or CSV file, or enter one address. Smol recognizes common formats and shows what it found before you save. Supports HTTP, HTTPS and SOCKS5. |
+| Keep a spare for the browser | Turn on **Backup proxies**. If the first proxy is unreachable, the browser can try the next one. It skips backups marked residential or pay per GB. |
+| Use a VLESS subscription in your browser | Add the subscription to Watchdog with Xray enabled. Choose **Companion** to follow the same server in your browser. |
+| Switch every app that follows Watchdog | Enable [shared controls](smol/README.md#companion). Pick a server or compare up to eight alternatives with **Find & switch**. Smol asks before changing the shared connection. |
 
 **Smol v0.1.0 · Public beta** — [Chrome ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-chrome.zip) · [Firefox ZIP](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/watchdog-smol-firefox.zip) · [Both browsers and Linux helpers](https://github.com/spacekestrel/watchdog/releases/download/smol-v0.1.0/Watchdog-Smol-0.1.0.zip)
 
 [How to install Smol](smol/README.md#load-the-extension) · [Privacy and permissions](smol/PRIVACY.md) · [Release notes](https://github.com/spacekestrel/watchdog/releases/tag/smol-v0.1.0)
 
 Chrome loads the unpacked folder. Firefox loads the ZIP temporarily until you restart the browser. Routing starts off.
+
+### Coming next · Choose your backups
+
+**Groups are in testing.** The current Watchdog 0.5.0 and Smol 0.1.0 downloads don’t include them yet.
+
+You have 31 servers. For work, you want to use just two of them, one in Germany and one in Poland. Put those two in a Watchdog group. If Germany goes offline, Watchdog tries Poland. If both fail, it waits and retries within the group.
+
+- **Watchdog groups** apply to every app following Watchdog. One group can be active at a time, even after you close the browser.
+- **Browser groups** let you give a site its own set of backups. You can use one group for work, another for streaming, and your usual connection everywhere else.
+
+<details>
+<summary><strong>See the group editor</strong> · Fastest first or your own order</summary>
+
+<p align="center">
+  <img src="docs/smol-groups.png" width="370" alt="Smol’s group editor with two sample servers, a backup order selector, a search field and a single Save changes button.">
+</p>
+
+Click a group name in **Proxies** to rename it, add or remove servers and set the order on one screen. **Fastest first** ranks by measured delay. **My order** lets you move servers up or down. Saving keeps your current connection. Use the switch beside a Watchdog group to activate it, or assign a browser group to a site.
+
+The same build adds a website rule tester, a session activity log, settings import and export, and temporary routes. Firefox can route just one tab. In Chrome, the temporary choice applies to the same hostname across tabs until you close the tab that set it.
+
+</details>
 
 ## For nerds
 
